@@ -194,7 +194,14 @@
     var remIqdEl=document.getElementById('pwaRemainderIqd');
     if(!input)return;
 
-    var amount=Number(input.value);
+    // iOS/Android can preserve pasted values with thousands separators or Arabic digits.
+    // Normalize those values before Number(), otherwise e.g. "1,000" becomes NaN.
+    var rawAmount=String(input.value==null?'':input.value).trim()
+      .replace(/[٬،]/g, ',')
+      .replace(/[٠-٩]/g, function(ch){return String(ch.charCodeAt(0)-1632);})
+      .replace(/[۰-۹]/g, function(ch){return String(ch.charCodeAt(0)-1776);})
+      .replace(/,/g, '');
+    var amount=Number(rawAmount);
     var selectedCity=appState.cities.find(function(city){return city&&city.slug===appState.selectedSlug;})||appState.cities[0]||null;
     var liveRate=rateFor(selectedCity);
     var ratePer100=Number.isFinite(Number(liveRate))&&Number(liveRate)>0?Number(liveRate):Number(appState.ratePer100);
@@ -216,7 +223,7 @@
     if(unitEl)unitEl.textContent=direction==='usd'?'USD $':'IQD د.ع';
 
     if(!Number.isFinite(ratePer100)||ratePer100<=0){ ensureCalculatorRate().then(function(ok){if(ok)calc();}); }
-    if(!Number.isFinite(ratePer100)||ratePer100<=0||input.value.trim()===''||!Number.isFinite(amount)||amount<0){
+    if(!Number.isFinite(ratePer100)||ratePer100<=0||rawAmount===''||!Number.isFinite(amount)||amount<0){
       if(resultEl)resultEl.textContent='—';
       if(breakdownEl)breakdownEl.textContent=!Number.isFinite(ratePer100)||ratePer100<=0?'بانتظار سعر الصرف حتى يظهر الحساب.':'أدخل مبلغاً صحيحاً حتى تظهر العملية والنتيجة.';
       if(paperEl)paperEl.textContent='—';
@@ -251,9 +258,13 @@
     }
 
     var usdAmount=direction==='usd'?amount:converted;
+    // Paper calculation is always based on 100 USD notes, regardless of direction.
+    // Round only display values; keep the conversion itself at full precision.
     var papers=Math.floor((usdAmount+1e-9)/100);
     var remainderUsd=Math.max(0,usdAmount-(papers*100));
+    if(remainderUsd<1e-9)remainderUsd=0;
     var remainderIqd=remainderUsd*perDollar;
+    if(Math.abs(remainderIqd)<0.5)remainderIqd=0;
     if(paperEl)paperEl.textContent=format(papers,0);
     if(remUsdEl)remUsdEl.textContent=format(remainderUsd,2)+' USD';
     if(remIqdEl)remIqdEl.textContent=format(remainderIqd,0)+' د.ع';
