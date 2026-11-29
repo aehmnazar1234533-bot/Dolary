@@ -160,6 +160,7 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
 .daily-share-button{width:100%;min-height:52px;margin-top:12px;border:0;border-radius:15px;background:linear-gradient(135deg,#2875ff,#4aa5ff);color:#fff;font:800 14px inherit;cursor:pointer;box-shadow:0 10px 25px #1769ff33;transition:transform .16s}
 .daily-share-button:active{transform:scale(.985)}
 .daily-share-note{display:block;text-align:center;color:var(--muted);font-size:11px;line-height:1.8;margin-top:8px}
+.daily-social-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.daily-social-btn{min-height:48px;border:1px solid rgba(126,171,235,.24);border-radius:14px;background:rgba(255,255,255,.055);color:#fff;font:800 13px inherit;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:.18s}.daily-social-btn:hover{transform:translateY(-2px);border-color:rgba(126,171,235,.48);background:rgba(255,255,255,.08)}.daily-social-btn:active{transform:scale(.985)}.daily-social-btn svg{width:19px;height:19px;fill:currentColor}.daily-social-btn.instagram{color:#ffd4f0}.daily-social-btn.facebook{color:#b9d7ff}@media(max-width:520px){.daily-social-actions{grid-template-columns:1fr}}
 .quick-access{padding:0 0 10px;margin-top:-20px}.quick-access-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:760px;margin:0 auto}.quick-access-link{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border:1px solid rgba(126,171,235,.20);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.035));box-shadow:0 10px 26px rgba(0,0,0,.14);transition:transform .18s,border-color .18s,background-color .18s}.quick-access-link:hover{transform:translateY(-2px);border-color:#67e8f977;background:rgba(103,232,249,.07)}.quick-access-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:11px;background:rgba(103,232,249,.10);border:1px solid rgba(103,232,249,.22);color:var(--cyan)}.quick-access-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.quick-access-icon.calculator-icon svg{stroke-width:1.55}.quick-access-icon.card-icon svg{stroke-width:1.65}.quick-access-copy{min-width:0;flex:1}.quick-access-copy strong{display:block;font-size:13px}.quick-access-copy small{display:block;color:var(--muted);font-size:10px;margin-top:2px}.quick-access-arrow{color:#a9b7cc;font-size:16px}.calc-breakdown{margin-top:10px;padding:11px 13px;border-radius:13px;border:1px solid rgba(126,171,235,.16);background:rgba(126,171,235,.06);color:#c8d7ee;font-size:12px;line-height:1.8;text-align:center;font-variant-numeric:tabular-nums;direction:ltr}.calc-breakdown b{color:#fff;font-weight:800}.calc-breakdown .unit{color:var(--cyan)}.paper-breakdown{margin-top:10px;padding:12px 13px;border-radius:13px;border:1px solid rgba(126,171,235,.16);background:rgba(126,171,235,.04);color:#c8d7ee;text-align:center}.paper-breakdown-title{font-size:12px;font-weight:900;color:#fff}.paper-breakdown-note{margin-top:3px;font-size:10px;color:var(--muted)}.paper-breakdown-result{display:flex;align-items:baseline;justify-content:center;gap:6px;margin-top:8px;direction:ltr}.paper-breakdown-result strong{font-size:22px;color:var(--cyan);font-variant-numeric:tabular-nums}.paper-breakdown-result span{font-size:11px;color:#fff}.paper-breakdown-remainder{margin-top:9px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-variant-numeric:tabular-nums;direction:rtl}.paper-remainder-row{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:9px 8px;border:1px solid rgba(126,171,235,.14);border-radius:10px;background:rgba(255,255,255,.035);min-width:0}.paper-remainder-row span{font-size:10px;color:var(--muted);line-height:1.4}.paper-remainder-row strong{font-size:14px;color:#fff;line-height:1.3;direction:ltr;unicode-bidi:plaintext;font-variant-numeric:tabular-nums}.paper-remainder-row:last-child strong{color:var(--cyan)} @media(max-width:380px){.paper-breakdown-remainder{grid-template-columns:1fr}}
 
 @media(max-width:760px){.province-rates{grid-template-columns:repeat(2,minmax(0,1fr))}.province-rate{padding:14px}.province-rate strong{font-size:17px}.nav{height:70px}.rate-shell{order:-1}.navlinks{display:none}.hero{grid-template-columns:1fr;padding:42px 0 30px;gap:35px}.hero-copy{text-align:center}.lead{margin:auto}.actions{justify-content:center}.hero-note{text-align:center}.rate-card{padding:22px}.grid,.features{grid-template-columns:1fr}.section{padding:38px 0}.download{padding:30px 20px}.footer{justify-content:center;text-align:center}.footer span{width:100%}}
@@ -311,7 +312,17 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
   <div class="daily-share-head"><div><h2>بطاقة دولاري اليومية</h2><p>اختَر محافظتك وشارك السعر بصورة أنيقة</p></div><span class="daily-share-tag">تتحدث تلقائياً</span></div>
   <div class="daily-share-frame"><canvas id="dailyShareCanvas" class="daily-share-canvas" width="1080" height="1350" role="img" aria-label="بطاقة سعر الدولار اليومية من دولاري"></canvas></div>
   <button type="button" class="daily-share-button" id="shareDailyCard">شارك بطاقة اليوم　↗</button>
-  <small class="daily-share-note">صورة جاهزة للواتساب والقصص · السعر استرشادي حسب آخر قراءة متاحة</small>
+  <div class="daily-social-actions" aria-label="خيارات نشر بطاقة دولاري">
+   <button type="button" class="daily-social-btn instagram" id="shareDailyInstagram" title="تجهيز البطاقة كمنشور إنستغرام">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"></circle></svg>
+    <span>منشور إنستغرام</span>
+   </button>
+   <button type="button" class="daily-social-btn facebook" id="shareDailyFacebook" title="تجهيز البطاقة كمنشور على صفحة دولاري في فيسبوك">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V4a22 22 0 0 0-2.5-.1c-2.5 0-4.2 1.5-4.2 4.2V10H7.5v3h2.7v8h3.4Z"></path></svg>
+    <span>منشور على فيسبوك</span>
+   </button>
+  </div>
+  <small class="daily-share-note">اختَر المنصة لتحضير الصورة والنص · النشر النهائي يتم من التطبيق نفسه</small>
  </div>
 </section>
 
@@ -776,20 +787,37 @@ function renderDailyCard(city){
  const updated=date&&!Number.isNaN(date.getTime())?date.toLocaleString("ar-IQ",{dateStyle:"short",timeStyle:"short"}):"وقت التحديث غير متاح";
  paintDolaryDailyCard(canvas,{province:city?cityName(city):"العراق",slug:city&&city.slug?city.slug:"",rate:city?pickDisplayRate(city):null,updated,stale:false});
 }
-document.getElementById("shareDailyCard").addEventListener("click",()=>{
- if(ratePer100===null||!Number.isFinite(Number(ratePer100))||Number(ratePer100)<=0){showToast("السعر غير متاح حالياً، حاول تحديث الصفحة");return;}
- const canvas=document.getElementById("dailyShareCanvas");
- canvas.toBlob(async blob=>{
-  if(!blob){showToast("تعذر تجهيز صورة البطاقة");return;}
-  const file=new File([blob],"dolary-daily-card.jpg",{type:"image/jpeg"});
+async function buildDailySharePayload(){
+ if(ratePer100===null||!Number.isFinite(Number(ratePer100))||Number(ratePer100)<=0){showToast("السعر غير متاح حالياً، حاول تحديث الصفحة");return null;}
+ const canvas=document.getElementById("dailyShareCanvas");if(!canvas)return null;
+ return await new Promise(resolve=>canvas.toBlob(async blob=>{
+  if(!blob){showToast("تعذر تجهيز صورة البطاقة");resolve(null);return;}
   const city=availableCities.find(c=>c.slug===selectedSlug),name=city?cityName(city):"العراق";
   const caption="الدولار اليوم في "+name+": "+fmt(ratePer100)+" د.ع لكل 100 دولار. تابع دولاري: "+location.origin+location.pathname;
-  try{
-   if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:"بطاقة دولاري اليومية",text:caption});
-   else{const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="dolary-daily-card.jpg";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);showToast("تم تجهيز بطاقة دولاري للمشاركة");}
-  }catch(error){if(error&&error.name!=="AbortError")showToast("تعذرت المشاركة، حاول مرة ثانية");}
- },"image/jpeg",.94);
+  try{if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(caption);}catch(_){}
+  resolve({blob,file:new File([blob],"dolary-daily-card.jpg",{type:"image/jpeg"}),caption});
+ },"image/jpeg",.94));
+}
+async function downloadDailyShareImage(payload){
+ if(!payload)return;
+ const url=URL.createObjectURL(payload.blob),a=document.createElement("a");a.href=url;a.download="dolary-daily-card.jpg";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+async function prepareDailySocialPost(platform){
+ const payload=await buildDailySharePayload();if(!payload)return;
+ await downloadDailyShareImage(payload);
+ const target=platform==="instagram"?"https://www.instagram.com/":"https://www.facebook.com/dolaryiq/";
+ try{window.open(target,"_blank","noopener,noreferrer");}catch(_){location.href=target;}
+ showToast((platform==="instagram"?"إنستغرام":"فيسبوك")+": تم تنزيل البطاقة ونسخ نص المنشور");
+}
+document.getElementById("shareDailyCard").addEventListener("click",async()=>{
+ const payload=await buildDailySharePayload();if(!payload)return;
+ try{
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[payload.file]}))await navigator.share({files:[payload.file],title:"بطاقة دولاري اليومية",text:payload.caption});
+  else{await downloadDailyShareImage(payload);showToast("تم تجهيز بطاقة دولاري للمشاركة");}
+ }catch(error){if(error&&error.name!=="AbortError")showToast("تعذرت المشاركة، حاول مرة ثانية");}
 });
+document.getElementById("shareDailyInstagram").addEventListener("click",()=>prepareDailySocialPost("instagram"));
+document.getElementById("shareDailyFacebook").addEventListener("click",()=>prepareDailySocialPost("facebook"));
 
 
  const toastElement=document.getElementById('toast');let toastTimer=null;
