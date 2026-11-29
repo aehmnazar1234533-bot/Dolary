@@ -15,6 +15,7 @@ import android.provider.Settings
 import android.graphics.Color
 import android.graphics.BitmapFactory
 import android.util.Base64
+import android.util.Log
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileOutputStream
@@ -294,11 +295,16 @@ class MainActivity : AppCompatActivity() {
             )
             banner.adListener = object : AdListener() {
                 override fun onAdLoaded() {
+                    Log.d("DolaryAds", "Banner loaded")
                     if (!isFinishing && !isDestroyed) adContainer.visibility = View.VISIBLE
                 }
 
                 override fun onAdFailedToLoad(error: com.google.android.gms.ads.LoadAdError) {
-                    // Never reserve a blank strip when AdMob has no fill or the network fails.
+                    Log.w(
+                        "DolaryAds",
+                        "Banner failed: code=" + error.code + ", domain=" + error.domain +
+                            ", message=" + error.message + ", responseInfo=" + error.responseInfo
+                    )
                     adContainer.visibility = View.GONE
                     adsRequested = false
                 }
@@ -360,6 +366,7 @@ class MainActivity : AppCompatActivity() {
     private fun loadAdsWhenReady() {
         if (!mainPageLoaded || !adConsentReady || adsRequested || isFinishing || isDestroyed) return
         val banner = adView ?: return
+        Log.d("DolaryAds", "Requesting banner + app-open ads")
         adsRequested = true
         adContainer.visibility = View.GONE
         banner.loadAd(AdRequest.Builder().build())
