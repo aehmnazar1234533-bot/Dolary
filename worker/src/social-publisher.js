@@ -9,7 +9,7 @@ const HISTORY_TTL=60*60*24*365*5;
 const STALE_MS=20*60*1000;
 
 export function socialPublishingEnabled(env){
-  return Boolean(env.PUSH_STORE&&env.BROWSER&&env.META_PAGE_ID&&env.META_PAGE_ACCESS_TOKEN&&env.META_INSTAGRAM_BUSINESS_ACCOUNT_ID&&env.META_USER_ACCESS_TOKEN);
+  return Boolean(env.PUSH_STORE&&env.BROWSER&&env.META_INSTAGRAM_BUSINESS_ACCOUNT_ID&&env.META_USER_ACCESS_TOKEN);
 }
 function imageKey(rate,slug){return IMAGE_PREFIX+slug+":"+socialRateKey(rate);}
 function imageUrl(env,rate,slug){return String(env.SOCIAL_IMAGE_BASE_URL||"").replace(/\/$/,"")+"/api/social-image/"+encodeURIComponent(slug)+"/"+encodeURIComponent(socialRateKey(rate))+".jpg";}
@@ -29,28 +29,11 @@ async function meta(path,params,token,method="POST",host="graph.facebook.com"){
 
 async function renderImage(env,rate,province,slug){
   const html=buildSocialCardHtml(rate,province,env.SOCIAL_LOGO_URL||"https://aehamtech.top/dolary/dolary-mark.svg");
-  const response=await env.BROWSER.quickAction("screenshot",{
-    html,
-    viewport:{width:1080,height:1350,deviceScaleFactor:1},
-    screenshotOptions:{type:"jpeg",quality:94,fullPage:true}
-  });
+  const response=await env.BROWSER.quickAction("screenshot",{html,viewport:{width:1080,height:1350,deviceScaleFactor:1},screenshotOptions:{type:"jpeg",quality:94,fullPage:true}});
   const bytes=await response.arrayBuffer();
   const key=imageKey(rate,slug);
   await env.PUSH_STORE.put(key,bytes,{expirationTtl:IMAGE_TTL});
   return {key,url:imageUrl(env,rate,slug)};
-}
-
-async function findFacebook(env,marker){
-  try{
-    const d=await meta(env.META_PAGE_ID+"/feed",{fields:"id,message,created_time",limit:25},env.META_PAGE_ACCESS_TOKEN,"GET");
-    return (d.data||[]).find(x=>typeof x.message==="string"&&x.message.includes(marker))?.id||null;
-  }catch(e){console.warn("Facebook duplicate check failed:",e.message);return null;}
-}
-async function publishFacebook(env,url,caption,marker){
-  const existing=await findFacebook(env,marker);if(existing)return {id:existing,deduped:true};
-  const d=await meta(env.META_PAGE_ID+"/photos",{url,caption,published:"true"},env.META_PAGE_ACCESS_TOKEN);
-  if(!d.id)throw new Error("Facebook API returned no photo id");
-  return {id:d.id,deduped:false};
 }
 
 async function findInstagram(env,marker){
@@ -90,7 +73,7 @@ export async function publishSocialRate(env,city,rate){
 
   let state=await env.PUSH_STORE.get(STATE_KEY,"json");
   if(!state||state.slug!==slug||Number(state.rate)!==n){
-    state={version:1,slug,province,rate:n,imageKey:null,imageUrl:null,facebook:{status:"pending",id:null,error:null},instagram:{status:"pending",id:null,error:null},createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+    state={version:1,slug,province,rate:n,imageKey:null,imageUrl:null,instagram:{status:"pending",id:null,error:null},createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
   }
   if(!state.imageUrl||!state.imageKey){
     const image=await renderImage(env,n,province,slug);
@@ -98,27 +81,22 @@ export async function publishSocialRate(env,city,rate){
     await env.PUSH_STORE.put(STATE_KEY,JSON.stringify(state));
   }
   const marker=socialMarker(n),caption=socialCaption(n,province)+"\n"+marker;
-  for(const [platform,publish] of [
-    ["facebook",()=>publishFacebook(env,state.imageUrl,caption,marker)],
-    ["instagram",()=>publishInstagram(env,state.imageUrl,caption,marker)]
-  ]){
-    const ps=state[platform];
-    if(ps?.id&&ps.status==="published")continue;
-    if(ps?.status==="publishing"&&ps.updatedAt&&Date.now()-Date.parse(ps.updatedAt)<STALE_MS)continue;
-    ps.status="publishing";ps.error=null;ps.updatedAt=new Date().toISOString();state.updatedAt=ps.updatedAt;
-    await env.PUSH_STORE.put(STATE_KEY,JSON.stringify(state));
-    try{
-      const r=await publish();
-      ps.status="published";ps.id=r.id;ps.deduped=Boolean(r.deduped);ps.error=null;
-    }catch(e){
-      ps.status="failed";ps.error=e?.meta||{message:String(e?.message||"unknown_error").slice(0,300)};
-      console.error("Dolary social "+platform+" publish failed:",ps.error);
-    }
-    ps.updatedAt=new Date().toISOString();state.updatedAt=ps.updatedAt;
-    await env.PUSH_STORE.put(STATE_KEY,JSON.stringify(state));
+  const ps=state.instagram;
+  if(ps?.id&&ps.status==="published")return {enabled:true,state};
+  if(ps?.status==="publishing"&&ps.updatedAt&&Date.now()-Date.parse(ps.updatedAt)<STALE_MS)return {enabled:true,state};
+  ps.status="publishing";ps.error=null;ps.updatedAt=new Date().toISOString();state.updatedAt=ps.updatedAt;
+  await env.PUSH_STORE.put(STATE_KEY,JSON.stringify(state));
+  try{
+    const r=await publishInstagram(env,state.imageUrl,caption,marker);
+    ps.status="published";ps.id=r.id;ps.deduped=Boolean(r.deduped);ps.error=null;
+  }catch(e){
+    ps.status="failed";ps.error=e?.meta||{message:String(e?.message||"unknown_error").slice(0,300)};
+    console.error("Dolary Instagram publish failed:",ps.error);
   }
-  if(state.facebook.status==="published"&&state.instagram.status==="published"){
-    await env.PUSH_STORE.put(hk,JSON.stringify({rate:n,slug,province,imageKey:state.imageKey,imageUrl:state.imageUrl,facebookId:state.facebook.id,instagramId:state.instagram.id,publishedAt:new Date().toISOString()}),{expirationTtl:HISTORY_TTL});
+  ps.updatedAt=new Date().toISOString();state.updatedAt=ps.updatedAt;
+  await env.PUSH_STORE.put(STATE_KEY,JSON.stringify(state));
+  if(ps.status==="published"){
+    await env.PUSH_STORE.put(hk,JSON.stringify({rate:n,slug,province,imageKey:state.imageKey,imageUrl:state.imageUrl,instagramId:ps.id,publishedAt:new Date().toISOString()}),{expirationTtl:HISTORY_TTL});
   }
   return {enabled:true,state};
 }
