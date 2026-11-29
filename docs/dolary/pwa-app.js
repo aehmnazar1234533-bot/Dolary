@@ -187,6 +187,11 @@
   }
   /* PWA CALCULATOR — SAME ENGINE AS THE WORKING WEBSITE CALCULATOR.
      لا يوجد محرك حساب منفصل للحاسبة القديمة. */
+  var calculatorFrame=null;
+  function scheduleCalculator(){
+    if(calculatorFrame!==null)cancelAnimationFrame(calculatorFrame);
+    calculatorFrame=requestAnimationFrame(function(){calculatorFrame=null;calc();});
+  }
   function calc(){
     var input=document.getElementById('pwaCalcAmount');
     // Robust iOS/PWA calculator: always read the live field value and current rate.
@@ -320,7 +325,9 @@
       if(screen&&screen.classList.contains('active'))scheduleCalculator();
     }
   });
-  document.querySelectorAll('#pwaCalcDirection button').forEach(function(b){b.addEventListener('click',function(){calcDir=b.getAttribute('data-dir')==='iqd'?'iqd':'usd';document.querySelectorAll('#pwaCalcDirection button').forEach(function(x){x.classList.toggle('active',x===b);});calc();});});
+  document.getElementById('pwaCalcAmount').addEventListener('input',scheduleCalculator);
+  document.getElementById('pwaCalcAmount').addEventListener('change',scheduleCalculator);
+  document.querySelectorAll('#pwaCalcDirection button').forEach(function(b){b.addEventListener('click',function(){calcDir=b.getAttribute('data-dir')==='iqd'?'iqd':'usd';document.querySelectorAll('#pwaCalcDirection button').forEach(function(x){var active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));});scheduleCalculator();});});
   document.getElementById('pwaPermissionBtn').addEventListener('click',async function(){if(!('Notification'in window)){permissionStatus();return;}try{await Notification.requestPermission();}catch(_){}permissionStatus();});
   document.getElementById('pwaSaveAlert').addEventListener('click',async function(){var slug=document.getElementById('pwaAlertProvince').value,target=Number(document.getElementById('pwaAlertTarget').value),condition=document.getElementById('pwaAlertCondition').value,city=appState.cities.find(function(c){return c.slug===slug;}),status=document.getElementById('pwaAlertStatus');if(!city||!Number.isFinite(target)||target<=0){status.textContent='اكتب سعراً مستهدفاً صحيحاً أولاً.';return;}if('Notification'in window&&Notification.permission!=='granted'){try{await Notification.requestPermission();}catch(_){}}var rule={slug:slug,province:cityName(city),condition:condition,target:target};try{localStorage.setItem(ALERT_KEY,JSON.stringify(rule));status.textContent='تم تفعيل التنبيه لمحافظة '+rule.province+'.';}catch(_){status.textContent='تعذر حفظ التنبيه على هذا الجهاز.';}});
   document.getElementById('pwaRemoveAlert').addEventListener('click',function(){try{localStorage.removeItem(ALERT_KEY);}catch(_){}renderAlertForm();});
