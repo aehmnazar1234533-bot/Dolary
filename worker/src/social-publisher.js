@@ -16,8 +16,8 @@ function imageUrl(env,rate,slug){return String(env.SOCIAL_IMAGE_BASE_URL||"").re
 function historyKey(rate,slug){return PUBLISHED_PREFIX+slug+":"+socialRateKey(rate);}
 function errInfo(data,status){const e=data&&data.error;return {status,code:(e&&e.code)??null,subcode:(e&&e.error_subcode)??null,type:(e&&e.type)??null,message:e&&e.message?String(e.message).slice(0,300):"Meta API request failed"};}
 
-async function meta(path,params,token,method="POST"){
-  const u=new URL("https://graph.facebook.com/"+GRAPH_VERSION+"/"+path.replace(/^\//,""));
+async function meta(path,params,token,method="POST",host="graph.facebook.com"){
+  const u=new URL("https://"+host+"/"+GRAPH_VERSION+"/"+path.replace(/^\//,""));
   const form=new URLSearchParams();
   for(const [k,v] of Object.entries(params||{}))if(v!==undefined&&v!==null)form.set(k,String(v));
   if(method==="GET"){form.set("access_token",token);u.search=form.toString();}
@@ -55,14 +55,14 @@ async function publishFacebook(env,url,caption,marker){
 
 async function findInstagram(env,marker){
   try{
-    const d=await meta(env.META_INSTAGRAM_BUSINESS_ACCOUNT_ID+"/media",{fields:"id,caption,timestamp",limit:25},env.META_USER_ACCESS_TOKEN,"GET");
+    const d=await meta(env.META_INSTAGRAM_BUSINESS_ACCOUNT_ID+"/media",{fields:"id,caption,timestamp",limit:25},env.META_USER_ACCESS_TOKEN,"GET","graph.instagram.com");
     return (d.data||[]).find(x=>typeof x.caption==="string"&&x.caption.includes(marker))?.id||null;
   }catch(e){console.warn("Instagram duplicate check failed:",e.message);return null;}
 }
 async function waitInstagram(env,id){
   for(let i=0;i<6;i++){
     await new Promise(r=>setTimeout(r,i===0?1500:2500));
-    const d=await meta(id,{fields:"status_code,status"},env.META_USER_ACCESS_TOKEN,"GET");
+    const d=await meta(id,{fields:"status_code,status"},env.META_USER_ACCESS_TOKEN,"GET","graph.instagram.com");
     const s=String(d.status_code||d.status||"").toUpperCase();
     if(s==="FINISHED"||s==="PUBLISHED")return;
     if(s==="ERROR"||s==="EXPIRED")throw new Error("Instagram media container status: "+s);
@@ -71,10 +71,10 @@ async function waitInstagram(env,id){
 }
 async function publishInstagram(env,url,caption,marker){
   const existing=await findInstagram(env,marker);if(existing)return {id:existing,deduped:true};
-  const c=await meta(env.META_INSTAGRAM_BUSINESS_ACCOUNT_ID+"/media",{image_url:url,caption,media_type:"IMAGE"},env.META_USER_ACCESS_TOKEN);
+  const c=await meta(env.META_INSTAGRAM_BUSINESS_ACCOUNT_ID+"/media",{image_url:url,caption,media_type:"IMAGE"},env.META_USER_ACCESS_TOKEN,"POST","graph.instagram.com");
   if(!c.id)throw new Error("Instagram API returned no creation id");
   await waitInstagram(env,c.id);
-  const p=await meta(env.META_INSTAGRAM_BUSINESS_ACCOUNT_ID+"/media_publish",{creation_id:c.id},env.META_USER_ACCESS_TOKEN);
+  const p=await meta(env.META_INSTAGRAM_BUSINESS_ACCOUNT_ID+"/media_publish",{creation_id:c.id},env.META_USER_ACCESS_TOKEN,"POST","graph.instagram.com");
   if(!p.id)throw new Error("Instagram API returned no published media id");
   return {id:p.id,deduped:false};
 }
