@@ -510,17 +510,18 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
   if(oldFrame)cancelAnimationFrame(oldFrame);
   element.dataset.currentValue=String(nextValue);
   element.classList.remove('number-change');
-  if(!changed||reduceMotion){
+  if(reduceMotion){
    element.textContent=prefix+(element===convertedEl?fmtCalc:fmt)(nextValue,fractionDigits)+suffix;
    return;
   }
   const duration=element===rateEl?720:380;
+  const startValue=hasPrevious?previousValue:0;
   const startedAt=performance.now();
   element.classList.add('number-change');
   const step=now=>{
    const progress=Math.min(1,(now-startedAt)/duration);
    const eased=1-Math.pow(1-progress,3);
-   const value=previousValue+(nextValue-previousValue)*eased;
+   const value=startValue+(nextValue-startValue)*eased;
    const formatter=element===convertedEl?fmtCalc:fmt;
    element.textContent=formatter(value,fractionDigits)+suffix;
    if(progress<1){
