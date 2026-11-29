@@ -65,6 +65,22 @@ test("IQD to USD calculation returns a whole-dollar result by default", () => {
   assert.match(values.pwaCalcBreakdown.innerHTML, /169,450/);
 });
 
+test("USD paper calculator handles thousands and keeps the remainder correct", () => {
+  const values = createCalculator(166950, "1250", "usd");
+  assert.equal(values.pwaCalcResult.textContent, "2,086,875 د.ع");
+  assert.equal(values.pwaPaperCount.textContent, "12");
+  assert.equal(values.pwaRemainderUsd.textContent, "50.00 USD");
+  assert.equal(values.pwaRemainderIqd.textContent, "83,475 د.ع");
+});
+
+test("Calculator accepts pasted thousands separators and Arabic digits", () => {
+  const values = createCalculator(166950, "١٬٢٥٠", "usd");
+  assert.equal(values.pwaCalcResult.textContent, "2,086,875 د.ع");
+  assert.equal(values.pwaPaperCount.textContent, "12");
+  assert.equal(values.pwaRemainderUsd.textContent, "50.00 USD");
+});
+
+
 test("Blank calculator input never becomes zero", () => {
   const values = createCalculator(169450, "", "usd");
   assert.equal(values.pwaCalcResult.textContent, "—");
