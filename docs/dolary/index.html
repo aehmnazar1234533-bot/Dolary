@@ -805,8 +805,6 @@ document.getElementById("shareDailyCard").addEventListener("click",async()=>{
   else{await downloadDailyShareImage(payload);showToast("تم تجهيز بطاقة دولاري للمشاركة");}
  }catch(error){if(error&&error.name!=="AbortError")showToast("تعذرت المشاركة، حاول مرة ثانية");}
 });
-document.getElementById("shareDailyInstagram").addEventListener("click",()=>prepareDailySocialPost("instagram"));
-document.getElementById("shareDailyFacebook").addEventListener("click",()=>prepareDailySocialPost("facebook"));
 
 
  const toastElement=document.getElementById('toast');let toastTimer=null;
