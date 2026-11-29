@@ -64,7 +64,12 @@ async function publishInstagram(env,url,caption,marker){
 
 export async function publishSocialRate(env,city,rate){
   if(!socialPublishingEnabled(env))return {enabled:false,skipped:"not_configured"};
-  const n=normalizeSocialRate(rate);if(n==null)return {enabled:false,skipped:"invalid_rate"};
+
+  // App source rate is 1 USD. Social card is always for 100 USD.
+  const oneDollarRate=normalizeSocialRate(rate);
+  if(oneDollarRate==null)return {enabled:false,skipped:"invalid_rate"};
+  const n=oneDollarRate*100;
+
   const slug=String(city?.slug||env.SOCIAL_RATE_SLUG||"baghdad");
   const province=String(city?.name_ar||city?.province||city?.name||city?.label||"بغداد").slice(0,60);
   const hk=historyKey(n,slug);
@@ -73,7 +78,7 @@ export async function publishSocialRate(env,city,rate){
 
   let state=await env.PUSH_STORE.get(STATE_KEY,"json");
   if(!state||state.slug!==slug||Number(state.rate)!==n){
-    state={version:1,slug,province,rate:n,imageKey:null,imageUrl:null,instagram:{status:"pending",id:null,error:null},createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+    state={version:2,slug,province,rate:n,sourceRate:oneDollarRate,imageKey:null,imageUrl:null,instagram:{status:"pending",id:null,error:null},createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
   }
   if(!state.imageUrl||!state.imageKey){
     const image=await renderImage(env,n,province,slug);
@@ -96,7 +101,7 @@ export async function publishSocialRate(env,city,rate){
   ps.updatedAt=new Date().toISOString();state.updatedAt=ps.updatedAt;
   await env.PUSH_STORE.put(STATE_KEY,JSON.stringify(state));
   if(ps.status==="published"){
-    await env.PUSH_STORE.put(hk,JSON.stringify({rate:n,slug,province,imageKey:state.imageKey,imageUrl:state.imageUrl,instagramId:ps.id,publishedAt:new Date().toISOString()}),{expirationTtl:HISTORY_TTL});
+    await env.PUSH_STORE.put(hk,JSON.stringify({rate:n,sourceRate:oneDollarRate,slug,province,imageKey:state.imageKey,imageUrl:state.imageUrl,instagramId:ps.id,publishedAt:new Date().toISOString()}),{expirationTtl:HISTORY_TTL});
   }
   return {enabled:true,state};
 }
