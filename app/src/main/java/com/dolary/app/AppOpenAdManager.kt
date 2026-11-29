@@ -3,6 +3,7 @@ package com.dolary.app
 import android.app.Activity
 import android.content.SharedPreferences
 import android.os.SystemClock
+import android.util.Log
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
@@ -39,11 +40,17 @@ class AppOpenAdManager(private val prefs: SharedPreferences) {
                 override fun onAdLoaded(ad: AppOpenAd) {
                     isLoading = false
                     appOpenAd = ad
+                    Log.d("DolaryAds", "App Open loaded")
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     isLoading = false
                     appOpenAd = null
+                    Log.w(
+                        "DolaryAds",
+                        "App Open failed: code=" + error.code + ", domain=" + error.domain +
+                            ", message=" + error.message + ", responseInfo=" + error.responseInfo
+                    )
                 }
             }
         )
@@ -84,6 +91,7 @@ class AppOpenAdManager(private val prefs: SharedPreferences) {
             }
 
             override fun onAdFailedToShowFullScreenContent(adError: com.google.android.gms.ads.AdError) {
+                Log.w("DolaryAds", "App Open show failed: code=" + adError.code + ", message=" + adError.message)
                 appOpenAd = null
                 isShowing = false
                 prefs.edit().putLong(KEY_LAST_AD_SHOWN_AT, lastShown).apply()
