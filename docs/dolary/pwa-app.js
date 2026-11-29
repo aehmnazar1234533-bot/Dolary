@@ -46,18 +46,12 @@
             <div class="daily-share-head"><div><h2>بطاقة دولاري اليومية</h2><p>نفس بطاقة تطبيق دولاري، جاهزة للمشاركة</p></div><span class="daily-share-tag">تتحدث تلقائياً</span></div>
             <div class="daily-share-frame"><canvas id="pwaDailyShareCanvas" class="daily-share-canvas" width="1080" height="1350" role="img" aria-label="بطاقة سعر الدولار اليومية من دولاري"></canvas></div>
             <button type="button" class="daily-share-button" id="pwaShareDailyCard">شارك بطاقة اليوم　↗</button>
-            <div class="daily-social-actions" aria-label="خيارات نشر بطاقة دولاري">
-              <button type="button" class="daily-social-btn instagram" id="pwaShareDailyInstagram" title="تجهيز البطاقة كمنشور إنستغرام">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"></circle></svg>
-                <span>منشور إنستغرام</span>
-              </button>
-              <button type="button" class="daily-social-btn facebook" id="pwaShareDailyFacebook" title="تجهيز البطاقة كمنشور على صفحة دولاري في فيسبوك">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V4a22 22 0 0 0-2.5-.1c-2.5 0-4.2 1.5-4.2 4.2V10H7.5v3h2.7v8h3.4Z"></path></svg>
-                <span>منشور على فيسبوك</span>
-              </button>
+            <div class="daily-share-actions" id="pwaDailyShareActions" hidden aria-label="خيارات مشاركة بطاقة دولاري">
+              <button type="button" class="daily-share-option" id="pwaShareDailySend">إرسال / واتساب</button>
+              <button type="button" class="daily-share-option" id="pwaShareDailyInstagram">بوست إنستغرام</button>
+              <button type="button" class="daily-share-option" id="pwaShareDailyFacebook">بوست فيسبوك</button>
             </div>
-            <small class="daily-share-note">اختَر المنصة لتحضير الصورة والنص · النشر النهائي يتم من التطبيق نفسه</small>
-          </div>
+            <small class="daily-share-note">اضغط «شارك بطاقة اليوم» لاختيار طريقة المشاركة</small>          </div>
         </section>
         <div class="pwa-section-title"><div><h2>آخر الأسعار</h2><p>المحافظات المتاحة من المصدر</p></div></div><div class="pwa-list" id="pwaHomeRates"></div>
       </section>
@@ -306,32 +300,20 @@
     button.querySelector('span').textContent=opening?'إخفاء بطاقة السعر':'مشاركة السعر';
     if(opening){setTimeout(function(){card.scrollIntoView({behavior:'smooth',block:'start'});},40);}
   });
-  document.getElementById('pwaShareDailyCard').addEventListener('click',sharePwaDailyCard);
-  document.getElementById('pwaShareDailyInstagram').addEventListener('click',function(){preparePwaSocialPost('instagram');});
-  document.getElementById('pwaShareDailyFacebook').addEventListener('click',function(){preparePwaSocialPost('facebook');});
-  document.getElementById('pwaProvinceSelect').addEventListener('change',function(){appState.selectedSlug=this.value;try{localStorage.setItem('dolary.pwaSelectedProvince.v1',this.value);}catch(_){}var c=appState.cities.find(function(x){return x.slug===appState.selectedSlug;});if(c){appState.ratePer100=rateFor(c);appState.updatedAt=c.updated_at||appState.updatedAt;}renderHome();renderFavorites();calc();renderAlertForm();});
-  var pwaCalcInput=document.getElementById('pwaCalcAmount');
-  function scheduleCalculator(){
-    setTimeout(calc,0);
-    if(window.requestAnimationFrame)window.requestAnimationFrame(calc);
-  }
-  if(pwaCalcInput){
-    ['input','change','keyup','blur'].forEach(function(eventName){
-      pwaCalcInput.addEventListener(eventName,calc,{passive:true});
-    });
-    // iOS can delay the first input event after switching screens.
-    pwaCalcInput.addEventListener('focus',scheduleCalculator);
-    pwaCalcInput.addEventListener('compositionend',calc,{passive:true});
-  }
-  // Recalculate whenever the calculator becomes visible or the PWA returns from background.
-  document.addEventListener('click',function(e){
-    var nav=e.target.closest&&e.target.closest('[data-pwa-screen="pwaCalculatorScreen"]');
-    if(nav)scheduleCalculator();
-  },{passive:true});
-  window.addEventListener('pageshow',function(){
-    var screen=document.getElementById('pwaCalculatorScreen');
-    if(screen&&screen.classList.contains('active'))scheduleCalculator();
+  const pwaDailyShareActions=document.getElementById('pwaDailyShareActions');
+  document.getElementById('pwaShareDailyCard').addEventListener('click',()=>{
+    if(pwaDailyShareActions)pwaDailyShareActions.hidden=!pwaDailyShareActions.hidden;
   });
+  document.getElementById('pwaShareDailySend').addEventListener('click',async()=>{
+    const payload=await buildPwaDailySharePayload();
+    if(!payload)return;
+    try{
+      if(navigator.share&&navigator.canShare&&navigator.canShare({files:[payload.file]}))await navigator.share({files:[payload.file],title:'بطاقة دولاري اليومية',text:payload.caption});
+      else{await downloadPwaDailyShareImage(payload);showPwaToast('تم تجهيز بطاقة دولاري للمشاركة');}
+    }catch(error){if(error&&error.name!=='AbortError')showPwaToast('تعذرت المشاركة، حاول مرة ثانية');}
+  });
+  document.getElementById('pwaShareDailyInstagram').addEventListener('click',()=>preparePwaSocialPost('instagram'));
+  document.getElementById('pwaShareDailyFacebook').addEventListener('click',()=>preparePwaSocialPost('facebook'));
   document.addEventListener('visibilitychange',function(){
     if(!document.hidden){
       var screen=document.getElementById('pwaCalculatorScreen');
