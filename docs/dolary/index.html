@@ -485,7 +485,7 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
  let refreshTimer=null;
  const numberFrames=new WeakMap();
  const cityName=city=>city&&city.name&&city.name.ar?city.name.ar:(city&&city.slug?city.slug:'محافظة');
- const fmt=(value,max=0)=>new Intl.NumberFormat('ar-IQ',{maximumFractionDigits:max}).format(value);
+ const fmt=(value,max=0)=>new Intl.NumberFormat('en-US',{maximumFractionDigits:max,minimumFractionDigits:0}).format(value);
  const fmtCalc=(value,max=0)=>new Intl.NumberFormat('en-US',{maximumFractionDigits:max,minimumFractionDigits:max?Math.min(max,2):0}).format(value);
  function pickDisplayRate(city){
   if(!city||typeof city!=='object')return null;
