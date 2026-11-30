@@ -623,7 +623,7 @@ html[dir=ltr]{--dx:1}
           </div>
           <label class="calculator-field-label" for="converterAmount">المبلغ</label>
           <div class="calculator-input-wrap">
-            <input id="converterAmount" type="number" min="0" step="any" inputmode="decimal" value="100" placeholder="اكتب المبلغ" aria-label="المبلغ المراد تحويله">
+            <input id="converterAmount" type="text" inputmode="none" autocomplete="off" autocorrect="off" spellcheck="false" value="100" placeholder="اكتب المبلغ" aria-label="المبلغ المراد تحويله" readonly>
             <span id="calculatorInputUnit">USD</span>
           </div>
           <div class="calculator-result-card">
@@ -1961,10 +1961,20 @@ function updatePaperCalculator(usdAmount,perDollar){const countEl=document.getEl
   });
 
   input.addEventListener("focus",()=>{
+    input.setAttribute("readonly","readonly");
     if(selectOnNextFocus){
       selectOnNextFocus=false;
       try{input.select();}catch(e){}
     }
+  });
+
+  input.addEventListener("keydown",(event)=>{
+    // لا نسمح بكيبورد الجهاز؛ الإدخال يتم حصراً من لوحة دولاري.
+    event.preventDefault();
+  });
+
+  input.addEventListener("beforeinput",(event)=>{
+    event.preventDefault();
   });
 
   input.addEventListener("click",()=>{
