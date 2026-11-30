@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'docs/dolary/branding/dolary-master.svg'
+      - '.github/workflows/fix-pwa-icon.yml'
   workflow_dispatch:
 
 permissions:
