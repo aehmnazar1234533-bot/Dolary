@@ -83,7 +83,7 @@
   var launchSplash=document.createElement('div');
   launchSplash.className='pwa-launch-splash';
   launchSplash.setAttribute('aria-label','دولاري');
-  launchSplash.innerHTML='<div class="pwa-launch-splash-inner"><img class="pwa-launch-splash-logo" src="./branding/dolary-master.svg?v=brand" alt="دولاري"><div class="pwa-launch-splash-name">دولاري</div></div>';
+  launchSplash.innerHTML='<div class="pwa-launch-splash-inner"><img class="pwa-launch-splash-logo" src="./branding/dolary-visual.png?v=brand" alt="دولاري"><div class="pwa-launch-splash-name">دولاري</div></div>'; const splashLogo=launchSplash.querySelector(".pwa-launch-splash-logo"); splashLogo.onerror=()=>{splashLogo.onerror=null;splashLogo.src="./branding/dolary-master.svg?v=brand";};
   (document.body||document.documentElement).appendChild(launchSplash);
   var launchReduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var launchDuration=launchReduced?450:1250;
