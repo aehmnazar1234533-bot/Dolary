@@ -176,8 +176,10 @@
   function toggleFavorite(slug){var f=favorites(),i=f.indexOf(slug);if(i>=0)f.splice(i,1);else f.unshift(slug);try{localStorage.setItem(FAV_KEY,JSON.stringify(f));}catch(_){}renderHome();renderFavorites();}
   var pwaDailyCardLogo=new Image();
   pwaDailyCardLogo.crossOrigin="anonymous";
+  pwaDailyCardLogo.dataset.role="visual";
   pwaDailyCardLogo.decoding="async";
-  pwaDailyCardLogo.src="./branding/dolary-master.svg?v=brand";
+  pwaDailyCardLogo.onerror=function(){pwaDailyCardLogo.onerror=null;pwaDailyCardLogo.src="./branding/dolary-master.svg?v=brand";};
+  pwaDailyCardLogo.src="./branding/dolary-visual.png?v=brand";
   function paintPwaDailyCard(canvas,info){
     if(!canvas)return;var ctx=canvas.getContext("2d");if(!ctx)return;var w=canvas.width,h=canvas.height;
     function rounded(x,y,width,height,r){var q=Math.min(r,width/2,height/2);ctx.beginPath();ctx.moveTo(x+q,y);ctx.arcTo(x+width,y,x+width,y+height,q);ctx.arcTo(x+width,y+height,x,y+height,q);ctx.arcTo(x,y+height,x,y,q);ctx.arcTo(x,y,x+width,y,q);ctx.closePath();}
