@@ -1,31 +1,71 @@
-name: Fix Dolary PWA icon
+name: Sync Dolary branding
+
 on:
   push:
     branches: [main]
     paths:
-      - 'docs/dolary/pwa-icon.svg'
-      - '.github/workflows/fix-pwa-icon.yml'
+      - 'docs/dolary/branding/dolary-master.svg'
+  workflow_dispatch:
+
 permissions:
   contents: write
+
 jobs:
-  build-icon:
+  sync-branding:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build 180x180 iPhone icon with ImageMagick
+
+      - name: Install image tools
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick librsvg2-bin && magick docs/dolary/pwa-icon.svg -background '#111827' -alpha remove -alpha off -resize 180x180 docs/dolary/apple-touch-icon.png
-      - name: Refresh icon references
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick librsvg2-bin
+
+      - name: Generate web branding variants
+        shell: bash
         run: |
-          sed -i 's/apple-touch-icon\.png?v=[0-9]*/apple-touch-icon.png?v=8/g' docs/dolary/index.html
-          sed -i 's/apple-touch-icon\.png?v=[0-9]*/apple-touch-icon.png?v=8/g' docs/dolary/manifest.webmanifest
-          sed -i "s/dolary-pwa-v[0-9]*/dolary-pwa-v40/g" docs/dolary/service-worker.js
-          sed -i 's/manifest\.webmanifest?v=[0-9]*/manifest.webmanifest?v=21/g' docs/dolary/service-worker.js
-          sed -i 's/apple-touch-icon\.png?v=[0-9]*/apple-touch-icon.png?v=8/g' docs/dolary/service-worker.js
-      - name: Commit generated icon
+          set -euo pipefail
+          SRC="docs/dolary/branding/dolary-master.svg"
+
+          magick "$SRC" -background none -resize 512x512 -quality 92 docs/dolary/dolary-512.webp
+          magick "$SRC" -background none -resize 192x192 -quality 92 docs/dolary/dolary-192.webp
+          magick "$SRC" -background none -resize 180x180 docs/dolary/dolary-card-logo-180.png
+          magick "$SRC" -background '#111827' -alpha remove -alpha off -resize 180x180 docs/dolary/apple-touch-icon.png
+          magick "$SRC" -background none -resize 512x512 docs/dolary/pwa-icon-512.png
+
+          cat > docs/dolary/dolary-mark.svg <<'EOF'
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="دولاري"><image href="./branding/dolary-master.svg" x="0" y="0" width="512" height="512" preserveAspectRatio="none"/></svg>
+          EOF
+
+          cat > docs/dolary/pwa-icon.svg <<'EOF'
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="دولاري"><image href="./branding/dolary-master.svg" x="0" y="0" width="512" height="512" preserveAspectRatio="none"/></svg>
+          EOF
+
+          cat > docs/dolary/apple-touch-icon.svg <<'EOF'
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="دولاري"><image href="./branding/dolary-master.svg" x="0" y="0" width="512" height="512" preserveAspectRatio="none"/></svg>
+          EOF
+
+      - name: Sync Android branding asset
+        shell: bash
         run: |
+          set -euo pipefail
+          SRC="docs/dolary/branding/dolary-master.svg"
+          mkdir -p app/src/main/assets/branding
+          cp "$SRC" app/src/main/assets/branding/dolary-master.svg
+          magick "$SRC" -background none -resize 512x512 app/src/main/res/drawable-nodpi/dolary_brand_foreground_image.webp
+
+      - name: Refresh PWA cache version
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed -i "s/const CACHE_NAME = \"dolary-pwa-[^\"]*\";/const CACHE_NAME = \"dolary-pwa-brand-v${GITHUB_RUN_NUMBER}\";/" docs/dolary/service-worker.js
+
+      - name: Commit generated branding files
+        shell: bash
+        run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/dolary/apple-touch-icon.png docs/dolary/index.html docs/dolary/manifest.webmanifest docs/dolary/service-worker.js
-          git diff --cached --quiet || git commit -m "Fix Dolary iPhone PWA icon with ImageMagick"
+          git add docs/dolary app/src/main/assets/branding/dolary-master.svg app/src/main/res/drawable-nodpi/dolary_brand_foreground_image.webp
+          git diff --cached --quiet || git commit -m "Sync Dolary branding derivatives"
           git push
