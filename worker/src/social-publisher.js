@@ -28,7 +28,7 @@ async function meta(path,params,token,method="POST",host="graph.facebook.com"){
 }
 
 async function renderImage(env,rate,province,slug){
-  const html=buildSocialCardHtml(rate,province,env.SOCIAL_LOGO_URL||"https://aehamtech.top/dolary/branding/dolary-master.svg?v=1");
+  const html=buildSocialCardHtml(rate,province,env.SOCIAL_LOGO_URL||"https://aehamtech.top/dolary/branding/dolary-visual.png?v=brand");
   const response=await env.BROWSER.quickAction("screenshot",{html,viewport:{width:1080,height:1350,deviceScaleFactor:1},screenshotOptions:{type:"jpeg",quality:94,fullPage:true}});
   const bytes=await response.arrayBuffer();
   const key=imageKey(rate,slug);
