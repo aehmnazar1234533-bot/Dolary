@@ -1,22 +1,22 @@
 'use strict';
-const CACHE_NAME = "dolary-pwa-v98";
+const CACHE_NAME = "dolary-pwa-brand-v1";
 const APP_SHELL = './';
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.add(new Request(APP_SHELL, { cache: 'reload' })).catch(() => {});
-    await cache.add(new Request('./manifest.webmanifest?v=23', { cache: 'reload' })).catch(() => {});
+    await cache.add(new Request('./manifest.webmanifest?v=brand', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./pwa-app.css?v=12', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./pwa-app.js?v=53', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./calculator.js?v=3', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./pwa-push-config.js?v=3', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./pwa-push.js?v=11', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./privacy_policy.html', { cache: 'reload' })).catch(() => {});
-    await cache.add(new Request('./dolary-mark.svg?v=4', { cache: 'reload' })).catch(() => {});
-    await cache.add(new Request('./dolary-192.webp?v=4', { cache: 'reload' })).catch(() => {});
-    await cache.add(new Request('./dolary-512.webp?v=4', { cache: 'reload' })).catch(() => {});
-    await cache.add(new Request('./pwa-icon.svg?v=4', { cache: 'reload' })).catch(() => {});
+    await cache.add(new Request('./branding/dolary-master.svg?v=1', { cache: 'reload' })).catch(() => {});
+    await cache.add(new Request('./dolary-192.webp?v=brand', { cache: 'reload' })).catch(() => {});
+    await cache.add(new Request('./dolary-512.webp?v=brand', { cache: 'reload' })).catch(() => {});
+    await cache.add(new Request('./branding/dolary-master.svg?v=1', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./dolary-notification.png', { cache: 'reload' })).catch(() => {});
     await self.skipWaiting();
   })());
@@ -118,7 +118,7 @@ function storePushHistory(record) {
 }
 self.addEventListener('push',event=>{ event.waitUntil((async()=>{ let data={}; try{data=event.data?event.data.json():{}}catch(_){data={title:'دولاري',body:event.data?event.data.text():'لديك تنبيه جديد.'}};
   const title=data.title||'دولاري',broadcastId=String(data.broadcastId||data.notificationId||data.id||''); if(!broadcastId||!(await claimPushId(broadcastId)))return;
-  const options={body:data.body||'لديك تنبيه جديد من دولاري.',icon:'./dolary-192.webp?v=4',badge:'./dolary-notification.png',tag:broadcastId,renotify:false,data:{url:data.url||new URL('./?pwa-notifications=1#pwa-notifications',self.location.href).href}};
+  const options={body:data.body||'لديك تنبيه جديد من دولاري.',icon:'./dolary-192.webp?v=brand',badge:'./dolary-notification.png',tag:broadcastId,renotify:false,data:{url:data.url||new URL('./?pwa-notifications=1#pwa-notifications',self.location.href).href}};
   await self.registration.showNotification(title,options); await changeBadgeCount(1);
   const record={id:broadcastId,title:String(data.title||title),body:String(data.body||'لديك تنبيه جديد من دولاري.'),province:data.province?String(data.province):'',rate:Number.isFinite(Number(data.rate))?Number(data.rate):null,message:String(data.message||data.body||'تنبيه جديد من دولاري'),at:String(data.at||new Date().toISOString()),url:options.data.url};
   try{await storePushHistory(record);const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of clients)client.postMessage({type:'DOLARY_PUSH_RECEIVED',record})}catch(_){}
