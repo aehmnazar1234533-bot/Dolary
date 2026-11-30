@@ -145,15 +145,27 @@ class MainActivity : AppCompatActivity() {
         // Edge-to-edge is enforced on recent Android versions: size the coloured bars from the real insets.
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val root = findViewById<View>(R.id.root)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+        var appliedTopInset = -1
+        var appliedBottomInset = -1
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            // Keep the WebView viewport stable. Only real system-bar size changes may
+            // update the outer spacers; repeated inset callbacks during WebView/page
+            // navigation must not trigger a new layout pass.
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            statusSpacer.layoutParams.height = bars.top
-            navSpacer.layoutParams.height = bars.bottom
-            v.setPadding(bars.left, 0, bars.right, 0)
-            statusSpacer.requestLayout()
-            navSpacer.requestLayout()
+            if (bars.top != appliedTopInset) {
+                appliedTopInset = bars.top
+                statusSpacer.layoutParams = statusSpacer.layoutParams.apply {
+                    height = appliedTopInset
+                }
+            }
+            if (bars.bottom != appliedBottomInset) {
+                appliedBottomInset = bars.bottom
+                navSpacer.layoutParams = navSpacer.layoutParams.apply {
+                    height = appliedBottomInset
+                }
+            }
             insets
         }
         ViewCompat.requestApplyInsets(root)
