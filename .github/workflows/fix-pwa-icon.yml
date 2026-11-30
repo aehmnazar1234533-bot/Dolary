@@ -58,7 +58,7 @@ jobs:
           mkdir -p app/src/main/assets/branding
           cp "$SRC" app/src/main/assets/branding/dolary-master.svg
           rm -f app/src/main/assets/dolary-mark.svg app/src/main/assets/dolary-brand-512.webp
-          magick "$SRC" -alpha on -fuzz 18% -fill none -draw "color 0,0 floodfill" -resize 512x512 app/src/main/res/drawable-nodpi/dolary_brand_foreground_image.webp
+          magick /tmp/dolary-master-512.png -alpha on -fuzz 18% -fill none -draw "color 0,0 floodfill" -resize 512x512 app/src/main/res/drawable-nodpi/dolary_brand_foreground_image.webp
 
       - name: Refresh branding cache versions
         shell: bash
