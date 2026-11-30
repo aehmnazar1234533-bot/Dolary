@@ -15,7 +15,6 @@ self.addEventListener('install', event => {
     await cache.add(new Request('./privacy_policy.html', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./branding/dolary-master.svg?v=brand', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./branding/dolary-visual.png?v=brand', { cache: 'reload' })).catch(() => {});
-    await cache.add(new Request('./branding/dolary-master.svg?v=brand', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./dolary-512.webp?v=brand', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./dolary-notification.png', { cache: 'reload' })).catch(() => {});
     await self.skipWaiting();
