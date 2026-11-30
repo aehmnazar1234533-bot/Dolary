@@ -44,12 +44,29 @@
     }).format(value);
   }
 
-  function selectedSlug() {
+  function getAppState() {
     try {
-      return localStorage.getItem('dolary.pwaSelectedProvince.v1') || 'baghdad';
+      return window.__dolaryAppState || null;
     } catch (_) {
-      return 'baghdad';
+      return null;
     }
+  }
+
+  function selectedSlug() {
+    var state = getAppState();
+    return state && typeof state.selectedSlug === 'string' && state.selectedSlug ? state.selectedSlug : null;
+  }
+
+  function selectedAppRate() {
+    var state = getAppState();
+    if (!state) return null;
+    var slug = selectedSlug();
+    var cities = Array.isArray(state.cities) ? state.cities : [];
+    var city = cities.find(function (item) { return item && item.slug === slug; });
+    var cityValue = cityRate(city);
+    if (Number.isFinite(cityValue) && cityValue > 0) return cityValue;
+    var stateRate = Number(state.ratePer100);
+    return Number.isFinite(stateRate) && stateRate > 0 ? stateRate : null;
   }
 
   function cityRate(city) {
@@ -68,67 +85,72 @@
   }
 
   function extractRate(data) {
+    var liveRate = selectedAppRate();
+    if (Number.isFinite(liveRate) && liveRate > 0) return liveRate;
     if (!data || typeof data !== 'object') return null;
     var slug = selectedSlug();
+    if (!slug) return null;
     if (Array.isArray(data.cities)) {
       var city = data.cities.find(function (item) { return item && item.slug === slug; });
       var cityRateValue = cityRate(city);
       if (cityRateValue) return cityRateValue;
     }
-    var globalRate = Number(data.usd && data.usd.iqd_per_100);
-    return Number.isFinite(globalRate) && globalRate > 0 ? globalRate : null;
+    return null;
+  }
+
+
+  var rateWaitRequest = null;
+
+  function waitForSelectedAppRate() {
+    var liveRate = selectedAppRate();
+    if (Number.isFinite(liveRate) && liveRate > 0) {
+      ratePer100 = liveRate;
+      return Promise.resolve(liveRate);
+    }
+    if (rateWaitRequest) return rateWaitRequest;
+    rateWaitRequest = new Promise(function (resolve) {
+      var settled = false;
+      var timer = null;
+      function finish(value) {
+        if (settled) return;
+        settled = true;
+        if (timer) clearInterval(timer);
+        window.removeEventListener('dolary-calculator-state', onState);
+        var n = Number(value);
+        if (Number.isFinite(n) && n > 0) {
+          ratePer100 = n;
+          resolve(n);
+        } else resolve(null);
+      }
+      function check() {
+        var value = selectedAppRate();
+        if (Number.isFinite(value) && value > 0) finish(value);
+      }
+      function onState() { check(); }
+      window.addEventListener('dolary-calculator-state', onState);
+      check();
+      // Wait for the existing PWA state; no calculator API/cache/default province.
+      timer = setInterval(check, 150);
+      setTimeout(function () { finish(selectedAppRate()); }, 10000);
+    }).finally(function () { rateWaitRequest = null; });
+    return rateWaitRequest;
   }
 
   async function fetchRate() {
-    if (Number.isFinite(ratePer100) && ratePer100 > 0) return ratePer100;
-    if (rateRequest) return rateRequest;
-
-    rateRequest = (async function () {
-      var urls = [
-        'https://xeiqd.com/rates.json',
-        'https://dolary.aehmnazar-1234533.workers.dev/api/rates'
-      ];
-
-      for (var i = 0; i < urls.length; i++) {
-        try {
-          var response = await fetch(urls[i], {
-            cache: 'no-store',
-            headers: { Accept: 'application/json' }
-          });
-          if (!response.ok) continue;
-          var data = await response.json();
-          var found = extractRate(data);
-          if (found) {
-            ratePer100 = found;
-            return found;
-          }
-        } catch (_) {}
-      }
-
-      // Last-resort cache. This keeps the calculator usable offline without
-      // coupling it to the main PWA state.
-      try {
-        var cached = JSON.parse(localStorage.getItem('dolary.pwaRatesCache.v1') || 'null');
-        var cachedRate = extractRate(cached && cached.data);
-        if (cachedRate) {
-          ratePer100 = cachedRate;
-          return cachedRate;
-        }
-      } catch (_) {}
-
-      return null;
-    })();
-
-    try {
-      return await rateRequest;
-    } finally {
-      rateRequest = null;
-    }
+    return waitForSelectedAppRate();
   }
 
   function setText(id, value) {
     var el = document.getElementById(id);
     if (el) el.textContent = value;
+  }
+
+  function animateNumber(id) {
+    var el = document.getElementById(id);
+    if (!el || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    el.classList.remove('dolary-calc-animate');
+    void el.offsetWidth;
+    el.classList.add('dolary-calc-animate');
   }
 
   function renderWaiting() {
@@ -145,6 +167,8 @@
     if (!input) return;
 
     var amount = numberFrom(input.value);
+    var liveRate = selectedAppRate();
+    if (Number.isFinite(liveRate) && liveRate > 0) ratePer100 = liveRate;
     var rate = Number(ratePer100);
     var result = document.getElementById(RESULT_ID);
 
@@ -183,6 +207,7 @@
     setText(UNIT_ID, direction === 'usd' ? 'USD' : 'IQD د.ع');
     setText(RATE_ID, 'السعر: ' + shownRate + ' د.ع لكل 100 دولار');
     setText(RESULT_ID, direction === 'usd' ? shownResult + ' د.ع' : 'USD ' + shownResult);
+    animateNumber(RESULT_ID);
 
     setText(BREAKDOWN_ID, direction === 'usd'
       ? shownAmount + ' USD × ' + shownRate + ' د.ع / 100 USD = ' + shownResult + ' د.ع'
@@ -194,6 +219,7 @@
     if (remainderUsd < 1e-9) remainderUsd = 0;
 
     setText(PAPER_ID, format(papers, 0));
+    animateNumber(PAPER_ID);
     setText(REM_USD_ID, format(remainderUsd, 2) + ' USD');
     setText(REM_IQD_ID, format(remainderUsd * perDollar, 0) + ' د.ع');
     setText(STATUS_ID, 'السعر مأخوذ من XEIQD، مع بديل خادمي عند الحاجة.');
@@ -242,6 +268,9 @@
       '#dolaryStandaloneCalcCard .dolary-rem small{display:block;color:#8fa0b9;font-size:10px;line-height:1.6}',
       '#dolaryStandaloneCalcCard .dolary-rem strong{display:block;margin-top:4px;font-size:14px}',
       '#dolaryStandaloneCalcCard .dolary-calc-status{display:block;margin-top:11px;color:#8fa0b9;font-size:10px;line-height:1.7}',
+      '#dolaryStandaloneCalcCard .dolary-calc-animate{animation:dolaryCalcNumberIn .3s ease both}',
+      '@keyframes dolaryCalcNumberIn{from{opacity:.35;transform:translateY(4px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}',
+      '@media(prefers-reduced-motion:reduce){#dolaryStandaloneCalcCard .dolary-calc-animate{animation:none!important}}',
       '@media(max-width:420px){#dolaryStandaloneCalcCard input{font-size:30px}.dolary-rem{grid-template-columns:1fr 1fr}}'
     ].join('');
     document.head.appendChild(style);
@@ -291,6 +320,16 @@
     renderWaiting();
     fetchRate().then(function () { calculate(); });
   }
+
+  window.addEventListener('dolary-calculator-state', function () {
+    var liveRate = selectedAppRate();
+    if (Number.isFinite(liveRate) && liveRate > 0) {
+      ratePer100 = liveRate;
+      calculate();
+    } else {
+      renderWaiting();
+    }
+  });
 
   // pwa-app.js builds the screen markup dynamically after DOMContentLoaded.
   // Wait for that screen instead of racing the main app.
