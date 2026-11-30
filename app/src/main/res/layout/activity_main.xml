@@ -38,7 +38,24 @@
             android:layout_height="match_parent"
             android:background="#09111E"
             android:clickable="true"
+            android:elevation="12dp"
             android:focusable="true">
+
+            <View
+                android:id="@+id/splashGlow"
+                android:layout_width="310dp"
+                android:layout_height="310dp"
+                android:layout_gravity="center"
+                android:alpha="0.72"
+                android:background="@drawable/splash_glow" />
+
+            <View
+                android:id="@+id/splashOrbit"
+                android:layout_width="205dp"
+                android:layout_height="205dp"
+                android:layout_gravity="center"
+                android:alpha="0.42"
+                android:background="@drawable/splash_orbit" />
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -49,9 +66,8 @@
 
                 <ImageView
                     android:id="@+id/splashLogo"
-                    android:layout_width="128dp"
-                    android:layout_height="128dp"
-                    android:alpha="0.98"
+                    android:layout_width="138dp"
+                    android:layout_height="138dp"
                     android:contentDescription="@string/app_name"
                     android:scaleType="centerInside"
                     android:src="@drawable/dolary_visual" />
@@ -60,15 +76,59 @@
                     android:id="@+id/splashTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="16dp"
                     android:alpha="0"
                     android:fontFamily="sans-serif-medium"
                     android:letterSpacing="0.02"
                     android:text="@string/app_name"
                     android:textColor="#F4F8FF"
-                    android:textSize="30sp"
+                    android:textSize="31sp"
                     android:textStyle="bold" />
 
+                <TextView
+                    android:id="@+id/splashSubtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:alpha="0"
+                    android:fontFamily="sans-serif"
+                    android:text="أسعار الدولار في العراق"
+                    android:textColor="#9EB3D2"
+                    android:textSize="14sp" />
+
+                <LinearLayout
+                    android:id="@+id/splashDots"
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:layout_marginTop="18dp"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:id="@+id/splashDot1"
+                        android:layout_width="5dp"
+                        android:layout_height="5dp"
+                        android:layout_marginHorizontal="4dp"
+                        android:alpha="0.35"
+                        android:background="@drawable/splash_dot" />
+
+                    <View
+                        android:id="@+id/splashDot2"
+                        android:layout_width="5dp"
+                        android:layout_height="5dp"
+                        android:layout_marginHorizontal="4dp"
+                        android:alpha="0.35"
+                        android:background="@drawable/splash_dot" />
+
+                    <View
+                        android:id="@+id/splashDot3"
+                        android:layout_width="5dp"
+                        android:layout_height="5dp"
+                        android:layout_marginHorizontal="4dp"
+                        android:alpha="0.35"
+                        android:background="@drawable/splash_dot" />
+
+                </LinearLayout>
             </LinearLayout>
         </FrameLayout>
     </FrameLayout>
