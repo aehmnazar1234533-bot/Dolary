@@ -461,6 +461,7 @@ class MainActivity : AppCompatActivity() {
                         // The ad slot is reserved from app startup, so loading
                         // the ad never changes the WebView height or moves the fixed HTML nav.
                         banner.visibility = View.VISIBLE
+                        adContainer.visibility = View.VISIBLE
                     }
                 }
 
@@ -535,12 +536,23 @@ class MainActivity : AppCompatActivity() {
         if (!mainPageLoaded || !adConsentReady || adsRequested || isFinishing || isDestroyed) return
         val banner = adView ?: return
         Log.d("DolaryAds", "Requesting banner + app-open ads")
-        adsRequested = true
-        // Keep the slot reserved; only the AdView itself changes visibility.
-        banner.visibility = View.INVISIBLE
-        adContainer.visibility = View.VISIBLE
-        banner.loadAd(AdRequest.Builder().build())
-        appOpenAdManager.loadAd(this)
+        // Calculator owns the full fixed viewport, so the banner must not be
+        // requested or shown while the calculator screen is active.
+        webView.evaluateJavascript(
+            "(document.getElementById('calculatorScreen')?.classList.contains('active') === true).toString()",
+        ) { result ->
+            val calculatorActive = result == ""true""
+            if (calculatorActive) {
+                banner.visibility = View.INVISIBLE
+                adContainer.visibility = View.GONE
+                return@evaluateJavascript
+            }
+            adsRequested = true
+            banner.visibility = View.VISIBLE
+            adContainer.visibility = View.VISIBLE
+            banner.loadAd(AdRequest.Builder().build())
+            appOpenAdManager.loadAd(this)
+        }
     }
 
     private fun getAdaptiveBannerSize(): AdSize {
