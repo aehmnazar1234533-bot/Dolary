@@ -29,7 +29,7 @@ class DolaryFirebaseMessagingService : FirebaseMessagingService() {
 
     @Deprecated("FirebaseMessagingService.onNewToken is deprecated by the Firebase API; kept for token refresh compatibility.")
     override fun onNewToken(token: String) {
-        super.onNewToken(token)
+        // The Firebase API marks the parent callback deprecated; calling super is unnecessary here.
         registerToken(token)
     }
 
