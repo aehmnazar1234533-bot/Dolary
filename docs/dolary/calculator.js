@@ -135,12 +135,48 @@
     if (el) el.textContent = value;
   }
 
-  function animateNumber(id) {
+  function animateNumber(id, textValue) {
     var el = document.getElementById(id);
-    if (!el || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    if (!el) return;
+    var targetText = String(textValue == null ? el.textContent : textValue);
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var targetMatch = targetText.match(/-?[\\d,]+(?:\\.\\d+)?/);
+    if (reduceMotion || !targetMatch) {
+      el.textContent = targetText;
+      return;
+    }
+    var target = Number(targetMatch[0].replace(/,/g, ''));
+    if (!Number.isFinite(target)) {
+      el.textContent = targetText;
+      return;
+    }
+    var previous = Number(el.dataset.calcAnimValue);
+    if (!Number.isFinite(previous)) previous = target;
+    var prefix = targetText.slice(0, targetMatch.index);
+    var suffix = targetText.slice(targetMatch.index + targetMatch[0].length);
+    var start = performance.now();
+    var duration = 360;
     el.classList.remove('dolary-calc-animate');
     void el.offsetWidth;
     el.classList.add('dolary-calc-animate');
+    function frame(now) {
+      var progress = Math.min(1, (now - start) / duration);
+      var eased = 1 - Math.pow(1 - progress, 3);
+      var value = previous + (target - previous) * eased;
+      var decimals = /\\.\\d+/.test(targetMatch[0]) ? Math.min(2, targetMatch[0].split('.')[1].length) : 0;
+      var shown = new Intl.NumberFormat('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      }).format(value);
+      el.textContent = prefix + shown + suffix;
+      if (progress < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        el.dataset.calcAnimValue = String(target);
+        el.textContent = targetText;
+      }
+    }
+    requestAnimationFrame(frame);
   }
 
   function renderWaiting() {
@@ -196,8 +232,8 @@
       : 'القيمة التقريبية بالدولار الأمريكي');
     setText(UNIT_ID, direction === 'usd' ? 'USD' : 'IQD د.ع');
     setText(RATE_ID, 'السعر: ' + shownRate + ' د.ع لكل 100 دولار');
-    setText(RESULT_ID, direction === 'usd' ? shownResult + ' د.ع' : 'USD ' + shownResult);
-    animateNumber(RESULT_ID);
+    var resultText = direction === 'usd' ? shownResult + ' د.ع' : 'USD ' + shownResult;
+    animateNumber(RESULT_ID, resultText);
 
     setText(BREAKDOWN_ID, direction === 'usd'
       ? shownAmount + ' USD × ' + shownRate + ' د.ع / 100 USD = ' + shownResult + ' د.ع'
@@ -208,8 +244,7 @@
     var remainderUsd = Math.max(0, usdAmount - papers * 100);
     if (remainderUsd < 1e-9) remainderUsd = 0;
 
-    setText(PAPER_ID, format(papers, 0));
-    animateNumber(PAPER_ID);
+    animateNumber(PAPER_ID, format(papers, 0));
     setText(REM_USD_ID, format(remainderUsd, 2) + ' USD');
     setText(REM_IQD_ID, format(remainderUsd * perDollar, 0) + ' د.ع');
     setText(STATUS_ID, 'السعر مأخوذ من حالة المحافظة الحالية في دولاري.');
@@ -233,35 +268,41 @@
     var style = document.createElement('style');
     style.id = 'dolary-standalone-calculator-style';
     style.textContent = [
-      '#dolaryStandaloneCalcCard{padding:18px;border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.045));border:1px solid rgba(255,255,255,.12);box-shadow:0 20px 60px rgba(0,0,0,.25)}',
-      '#dolaryStandaloneCalcCard .dolary-calc-seg{display:flex;gap:8px;margin-bottom:16px}',
-      '#dolaryStandaloneCalcCard .dolary-calc-seg button{flex:1;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.04);color:#f4f7ff;border-radius:14px;padding:12px 8px;font:700 13px inherit;cursor:pointer}',
-      '#dolaryStandaloneCalcCard .dolary-calc-seg button.active{border-color:#67e8f9;background:rgba(103,232,249,.12);color:#67e8f9}',
+      '#dolaryStandaloneCalcCard{position:relative;overflow:hidden;padding:16px;border-radius:24px;background:linear-gradient(155deg,rgba(19,39,72,.96),rgba(8,13,27,.98));border:1px solid rgba(120,199,255,.16);box-shadow:0 20px 55px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.07);isolation:isolate}', 
+      '#dolaryStandaloneCalcCard:before{content:"";position:absolute;inset:-80px auto auto -70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(103,200,255,.14),rgba(103,200,255,0) 70%);pointer-events:none;z-index:-1}',
+      '#dolaryStandaloneCalcCard .dolary-calc-seg{display:flex;gap:8px;margin-bottom:14px;padding:4px;border-radius:17px;background:rgba(0,0,0,.16);border:1px solid rgba(255,255,255,.06)}',
+      '#dolaryStandaloneCalcCard .dolary-calc-seg button{flex:1;min-height:44px;border:1px solid transparent;background:transparent;color:#9eabc0;border-radius:13px;padding:10px 8px;font:800 12px "IBM Plex Sans Arabic",Tahoma,sans-serif;cursor:pointer;transition:transform .18s ease,background .22s ease,color .22s ease,border-color .22s ease;touch-action:manipulation;-webkit-tap-highlight-color:transparent}',
+      '#dolaryStandaloneCalcCard .dolary-calc-seg button.active{border-color:rgba(103,232,249,.24);background:linear-gradient(135deg,rgba(103,232,249,.16),rgba(130,156,255,.10));color:#8feaff;box-shadow:0 7px 18px rgba(67,183,255,.10)}',
+      '#dolaryStandaloneCalcCard .dolary-calc-seg button:active{transform:scale(.97)}',
       '#dolaryStandaloneCalcCard .dolary-calc-label{display:block;color:#b9c5d8;font-size:13px;margin:4px 0 8px}',
-      '#dolaryStandaloneCalcCard .dolary-calc-input{display:flex;align-items:center;gap:10px;background:#070c18aa;border:1px solid rgba(255,255,255,.13);border-radius:16px;padding:0 15px}',
+      '#dolaryStandaloneCalcCard .dolary-calc-input{display:flex;align-items:center;gap:10px;background:rgba(3,9,20,.56);border:1px solid rgba(255,255,255,.10);border-radius:17px;padding:0 14px;transition:border-color .22s ease,box-shadow .22s ease,transform .22s ease}',
+      '#dolaryStandaloneCalcCard .dolary-calc-input:focus-within{border-color:rgba(103,232,249,.42);box-shadow:0 0 0 4px rgba(103,232,249,.07),0 10px 26px rgba(0,0,0,.16);transform:translateY(-1px)}',
       '#dolaryStandaloneCalcCard input{width:100%;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:700 34px/1.2 Tahoma,Arial,sans-serif;padding:13px 0;text-align:right}',
       '#dolaryStandaloneCalcCard .dolary-calc-input span{color:#67e8f9;font-size:13px;white-space:nowrap}',
-      '#dolaryStandaloneCalcCard .dolary-calc-result{margin-top:14px;padding:18px;border-radius:17px;background:rgba(103,232,249,.06);border:1px solid rgba(103,232,249,.20)}',
+      '#dolaryStandaloneCalcCard .dolary-calc-result{position:relative;margin-top:12px;padding:16px;border-radius:18px;background:linear-gradient(135deg,rgba(54,145,255,.13),rgba(103,232,249,.055));border:1px solid rgba(103,200,255,.18);box-shadow:inset 0 1px rgba(255,255,255,.04);overflow:hidden}',
+      '#dolaryStandaloneCalcCard .dolary-calc-result:after{content:"";position:absolute;top:-55px;left:-35px;width:130px;height:130px;border-radius:50%;background:rgba(103,232,249,.07);filter:blur(3px);pointer-events:none}',
       '#dolaryStandaloneCalcCard .dolary-calc-result small{display:block;color:#a9b7cb;line-height:1.8}',
-      '#dolaryStandaloneCalcCard .dolary-calc-result strong{display:block;font-size:29px;margin-top:5px;overflow-wrap:anywhere}',
+      '#dolaryStandaloneCalcCard .dolary-calc-result strong{display:flex;align-items:center;justify-content:center;min-height:54px;width:100%;font-size:clamp(25px,7.5vw,34px);line-height:1.2;margin-top:5px;color:#fff;font-weight:900;direction:ltr;unicode-bidi:plaintext;text-align:center;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;word-break:break-word;letter-spacing:-.5px}',
       '#dolaryStandaloneCalcCard .dolary-calc-breakdown{display:block;margin-top:8px;color:#8fa0b9;font-size:11px;line-height:1.8}',
       '#dolaryStandaloneCalcCard .dolary-calc-rate{margin-top:10px;color:#f6d58b;font-size:11px}',
-      '#dolaryStandaloneCalcCard .dolary-paper{margin-top:14px;padding:16px;border-radius:17px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.10)}',
+      '#dolaryStandaloneCalcCard .dolary-paper{margin-top:10px;padding:14px;border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px rgba(255,255,255,.035)}',
       '#dolaryStandaloneCalcCard .dolary-paper-head{display:flex;justify-content:space-between;align-items:center}',
       '#dolaryStandaloneCalcCard .dolary-paper-head strong{display:block;font-size:15px}',
       '#dolaryStandaloneCalcCard .dolary-paper-head small{display:block;color:#8fa0b9;margin-top:3px}',
       '#dolaryStandaloneCalcCard .dolary-paper-count{text-align:center;padding:13px 0}',
-      '#dolaryStandaloneCalcCard .dolary-paper-count strong{font-size:34px}',
+      '#dolaryStandaloneCalcCard .dolary-paper-count strong{font-size:36px;font-weight:900;font-variant-numeric:tabular-nums}',
       '#dolaryStandaloneCalcCard .dolary-paper-count span{color:#67e8f9;margin-right:7px}',
       '#dolaryStandaloneCalcCard .dolary-rem{display:grid;grid-template-columns:1fr 1fr;gap:9px}',
       '#dolaryStandaloneCalcCard .dolary-rem>div{padding:11px;border-radius:13px;background:rgba(0,0,0,.16);border:1px solid rgba(255,255,255,.07)}',
       '#dolaryStandaloneCalcCard .dolary-rem small{display:block;color:#8fa0b9;font-size:10px;line-height:1.6}',
       '#dolaryStandaloneCalcCard .dolary-rem strong{display:block;margin-top:4px;font-size:14px}',
       '#dolaryStandaloneCalcCard .dolary-calc-status{display:block;margin-top:11px;color:#8fa0b9;font-size:10px;line-height:1.7}',
-      '#dolaryStandaloneCalcCard .dolary-calc-animate{animation:dolaryCalcNumberIn .3s ease both}',
-      '@keyframes dolaryCalcNumberIn{from{opacity:.35;transform:translateY(4px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}',
+      '#dolaryStandaloneCalcCard .dolary-calc-animate{animation:dolaryCalcNumberIn .42s cubic-bezier(.22,.8,.24,1) both}',
+      '#dolaryStandaloneCalcCard .dolary-calc-status{transition:opacity .22s ease,color .22s ease}',
+      '@keyframes dolaryCalcNumberIn{0%{opacity:.35;transform:translateY(5px) scale(.96);filter:blur(1px)}55%{opacity:1;transform:translateY(-1px) scale(1.015);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}',
       '@media(prefers-reduced-motion:reduce){#dolaryStandaloneCalcCard .dolary-calc-animate{animation:none!important}}',
-      '@media(max-width:420px){#dolaryStandaloneCalcCard input{font-size:30px}.dolary-rem{grid-template-columns:1fr 1fr}}'
+      '@media(max-width:420px){#dolaryStandaloneCalcCard{padding:14px}#dolaryStandaloneCalcCard input{font-size:30px}.dolary-rem{grid-template-columns:1fr 1fr}}',
+      '@media(prefers-reduced-motion:reduce){#dolaryStandaloneCalcCard *{scroll-behavior:auto!important}#dolaryStandaloneCalcCard .dolary-calc-seg button,#dolaryStandaloneCalcCard .dolary-calc-input,#dolaryStandaloneCalcCard .dolary-calc-status{transition:none!important}}'
     ].join('');
     document.head.appendChild(style);
   }
