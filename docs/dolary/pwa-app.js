@@ -24,7 +24,7 @@
   app.className='pwa-only';
   app.innerHTML=`
     <header class="pwa-topbar">
-      <div class="pwa-brand"><img src="./branding/dolary-master.svg?v=brand-17" alt="دولاري"><div class="pwa-brand-copy"><small>أسعار السوق</small><strong>دولاري</strong></div></div>
+      <div class="pwa-brand"><img src="./branding/dolary-master.svg?v=brand-19" alt="دولاري"><div class="pwa-brand-copy"><small>أسعار السوق</small><strong>دولاري</strong></div></div>
       <div class="pwa-top-actions">
         <button type="button" class="pwa-icon-btn pwa-bell" id="pwaNotificationBell" aria-label="التنبيهات"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="pwa-badge" id="pwaNotificationCount">0</span></button>
         <button type="button" class="pwa-icon-btn" id="pwaRefreshBtn" aria-label="تحديث الأسعار"><svg viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0-14.9-3.9L3 10"/><path d="M3 4v6h6"/><path d="M4 13a8.1 8.1 0 0 0 14.9 3.9L21 14"/><path d="M21 20v-6h-6"/></svg></button>
@@ -83,7 +83,7 @@
   var launchSplash=document.createElement('div');
   launchSplash.className='pwa-launch-splash';
   launchSplash.setAttribute('aria-label','دولاري');
-  launchSplash.innerHTML='<div class="pwa-launch-splash-inner"><img class="pwa-launch-splash-logo" src="./branding/dolary-visual.png?v=brand" alt="دولاري"><div class="pwa-launch-splash-name">دولاري</div></div>'; const splashLogo=launchSplash.querySelector(".pwa-launch-splash-logo"); splashLogo.onerror=()=>{splashLogo.onerror=null;splashLogo.src="./branding/dolary-master.svg?v=brand-17";};
+  launchSplash.innerHTML='<div class="pwa-launch-splash-inner"><img class="pwa-launch-splash-logo" src="./branding/dolary-visual.png?v=brand" alt="دولاري"><div class="pwa-launch-splash-name">دولاري</div></div>'; const splashLogo=launchSplash.querySelector(".pwa-launch-splash-logo"); splashLogo.onerror=()=>{splashLogo.onerror=null;splashLogo.src="./branding/dolary-master.svg?v=brand-19";};
   (document.body||document.documentElement).appendChild(launchSplash);
   var launchReduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var launchDuration=launchReduced?450:1250;
@@ -178,7 +178,7 @@
   pwaDailyCardLogo.crossOrigin="anonymous";
   pwaDailyCardLogo.dataset.role="visual";
   pwaDailyCardLogo.decoding="async";
-  pwaDailyCardLogo.onerror=function(){pwaDailyCardLogo.onerror=null;pwaDailyCardLogo.src="./branding/dolary-master.svg?v=brand-17";};
+  pwaDailyCardLogo.onerror=function(){pwaDailyCardLogo.onerror=null;pwaDailyCardLogo.src="./branding/dolary-master.svg?v=brand-19";};
   pwaDailyCardLogo.onload=function(){try{var city=appState.cities.find(function(c){return c.slug===appState.selectedSlug;});if(city)renderPwaDailyCard(city);}catch(_){}};
   pwaDailyCardLogo.src="./branding/dolary-visual.png?v=brand";
   function paintPwaDailyCard(canvas,info){
