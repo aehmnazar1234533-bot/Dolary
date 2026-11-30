@@ -222,7 +222,7 @@ button:focus-visible,.nav-item:focus-visible{outline:3px solid rgba(23,105,255,.
 .daily-share-button:active{transform:scale(.98);filter:brightness(.95)}
 .daily-share-note{display:block;margin-top:8px;text-align:center;font-size:9.5px;color:var(--muted);line-height:1.7}
 
-.bottom-nav{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(496px,calc(100% - 24px));height:64px;background:var(--nav-bg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:24px;box-shadow:0 12px 32px rgba(18,38,76,.16);display:grid;grid-template-columns:repeat(4,1fr);gap:4px;z-index:30;padding:6px}
+.bottom-nav{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:12px;right:12px;width:auto;max-width:496px;margin-left:auto;margin-right:auto;height:64px;background:var(--nav-bg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:24px;box-shadow:0 12px 32px rgba(18,38,76,.16);display:grid;grid-template-columns:repeat(4,1fr);gap:4px;z-index:30;padding:6px}
 .nav-item{position:relative;min-height:48px;border:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:800;cursor:pointer;border-radius:18px;transition:background .28s cubic-bezier(.22,.8,.2,1),color .28s cubic-bezier(.22,.8,.2,1),transform .18s ease,box-shadow .28s ease;will-change:background,color,transform}
 .nav-item:active{transform:scale(.94)}
 .nav-item svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .32s cubic-bezier(.22,.8,.2,1),stroke-width .25s ease}
@@ -311,7 +311,7 @@ button:focus-visible,.nav-item:focus-visible{outline:3px solid rgba(23,105,255,.
   .stats-row{gap:6px}
   .stat{padding-inline:8px}
   .stat strong{font-size:13px}
-  .bottom-nav{width:calc(100% - 16px);height:62px;border-radius:21px}
+  .bottom-nav{left:8px;right:8px;width:auto;height:62px;border-radius:21px}
   .nav-item{font-size:9.5px}
   .calculator-card{padding:13px}
   .calculator-result-card strong{font-size:25px}
