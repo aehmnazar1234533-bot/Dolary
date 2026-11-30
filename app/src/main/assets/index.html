@@ -228,9 +228,9 @@ button:focus-visible,.nav-item:focus-visible{outline:3px solid rgba(23,105,255,.
 .nav-item svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .32s cubic-bezier(.22,.8,.2,1),stroke-width .25s ease}
 .nav-item span{transition:transform .32s cubic-bezier(.22,.8,.2,1),opacity .22s ease}
 .nav-item.active{color:var(--primary);background:var(--primary-soft);box-shadow:0 5px 16px rgba(23,105,255,.08);position:relative}.nav-item.active:before{content:"";position:absolute;inset:3px;border-radius:15px;border:1px solid color-mix(in srgb,var(--primary) 18%,transparent);pointer-events:none;animation:nav-pill-in .3s cubic-bezier(.22,.8,.2,1) both}
-.nav-item.active svg{transform:translateY(-1px) scale(1.08);stroke-width:2}
+.nav-item.active svg{stroke-width:2}
 .nav-item.active span{transform:translateY(-.5px)}
-.nav-item:not(.active) svg{transform:scale(.96)}
+.nav-item:not(.active) svg{transform:none}
 .nav-item:not(.active) span{opacity:.92}
 
 .modal.hidden{display:none!important;pointer-events:none!important}.modal{position:fixed;inset:0;z-index:50;pointer-events:auto}
