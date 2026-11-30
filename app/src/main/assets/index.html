@@ -71,6 +71,14 @@ h1,h2,p{margin:0}
 @keyframes motion-surface-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @keyframes price-pop{0%{opacity:.72;transform:translateY(3px) scale(.985)}55%{opacity:1;transform:translateY(-1px) scale(1.018)}100%{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes nav-pill-in{from{opacity:.55;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+@keyframes digit-roll{0%{opacity:.45;transform:translateY(5px) scale(.98)}55%{opacity:1;transform:translateY(-2px) scale(1.015)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes switch-bounce{0%{transform:translateX(-20px) scale(.92)}55%{transform:translateX(-20px) scale(1.08)}100%{transform:translateX(-20px) scale(1)}}
+@keyframes star-pop{0%{transform:scale(.82) rotate(-8deg)}55%{transform:scale(1.18) rotate(5deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes refresh-flash{0%{box-shadow:0 0 0 0 rgba(23,105,255,.28)}100%{box-shadow:0 0 0 10px rgba(23,105,255,0)}}
+.switch input:checked+span:before{animation:switch-bounce .34s cubic-bezier(.22,.8,.2,1) both}
+.star-btn.active{animation:star-pop .34s cubic-bezier(.22,.8,.2,1) both}
+.icon-btn.spinning{box-shadow:0 0 0 0 rgba(23,105,255,.18);animation:refresh-flash .8s ease-out}
+
 .screen.active .hero-card,.screen.active .stats-row,.screen.active .section-head,.screen.active .rate-list,.screen.active .info-card,.screen.active .daily-share-section,.screen.active .page-title,.screen.active .settings-card,.screen.active .about-card,.screen.active .notify-master,.screen.active .notification-feed,.screen.active .notification-page-title,.screen.active .notification-page-head-card{animation:motion-surface-in .34s cubic-bezier(.22,.8,.2,1) both}
 .screen.active .stats-row{animation-delay:35ms}.screen.active .section-head,.screen.active .page-title{animation-delay:55ms}.screen.active .rate-list,.screen.active .settings-card,.screen.active .notification-feed{animation-delay:75ms}
 .hero-price.rate-changed{animation:price-pop .48s cubic-bezier(.22,.8,.2,1) both}
