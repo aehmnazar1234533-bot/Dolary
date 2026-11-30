@@ -1434,6 +1434,12 @@ function activateScreen(nextId, options = {}){
   // Explicit display state keeps navigation reliable even if a page-specific
   // CSS rule overrides the generic .screen/.screen.active rules.
   nextEl.style.display = "block";
+
+  // Android banner follows the active screen. The calculator uses the full
+  // fixed viewport, so release the native banner slot while it is open.
+  if (window.AndroidBridge && AndroidBridge.setCalculatorBannerVisible) {
+    AndroidBridge.setCalculatorBannerVisible(nextId !== "calculatorScreen");
+  }
   nextEl.classList.add("active", dir);
 
   document.querySelectorAll(".nav-item").forEach(x => {
