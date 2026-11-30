@@ -937,6 +937,25 @@ body:has(#calculatorScreen.active){overflow:hidden}
   #calculatorScreen .calculator-keypad-main{gap:4px!important}
 }
 </style>
+<style id="dolary-calculator-header-remove">
+/* Compact calculator: remove decorative header to maximize usable height. */
+#calculatorScreen{
+  padding-top:2px!important;
+}
+#calculatorScreen .calculator-fixed-shell{
+  gap:5px!important;
+}
+#calculatorScreen .calculator-header{
+  display:none!important;
+}
+#calculatorScreen .calculator-summary-grid{
+  margin-top:0!important;
+}
+@media(max-height:700px){
+  #calculatorScreen{padding-top:2px!important}
+  #calculatorScreen .calculator-fixed-shell{gap:4px!important}
+}
+</style>
 </style>
 </head>
 <body>
@@ -1055,17 +1074,6 @@ body:has(#calculatorScreen.active){overflow:hidden}
 
       <section id="calculatorScreen" class="screen">
         <div class="calculator-fixed-shell">
-          <div class="calculator-header">
-            <div class="calculator-header-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><rect x="5" y="2.8" width="14" height="18.4" rx="2.8"/><path d="M8 6.5h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18.2h.01M12 18.2h.01M15.5 18.2h.01"/></svg>
-            </div>
-            <div class="calculator-header-copy">
-              <h2>حاسبة الورق</h2>
-              <p>احسب مبلغك بالدولار وعدد الأوراق</p>
-            </div>
-            <div class="calculator-header-info" aria-hidden="true">i</div>
-          </div>
-
           <div class="calculator-summary-grid" aria-label="ملخص الحاسبة">
             <div class="calculator-summary-card amount-card">
               <div class="calculator-summary-icon dollar-icon" aria-hidden="true">$</div>
