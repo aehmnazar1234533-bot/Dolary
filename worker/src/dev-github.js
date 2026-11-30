@@ -10,15 +10,22 @@ async function gh(env,path,options={},stage="github_request"){
   if(!r.ok){
     const detail=String(d?.message||"request_failed").slice(0,180);
     const reqId=r.headers.get("x-github-request-id")||"";
-    const e=new Error("github_"+r.status+":"+stage+":"+detail+(reqId?":request_id="+reqId:""));
+    const accepted=r.headers.get("x-accepted-github-permissions")||"";
+    const remaining=r.headers.get("x-ratelimit-remaining")||"";
+    const resource=r.headers.get("x-ratelimit-resource")||"";
+    const e=new Error("github_"+r.status+":"+stage+":"+detail+
+      (accepted?":accepted="+accepted:"")+
+      (remaining?":remaining="+remaining:"")+
+      (resource?":resource="+resource:"")+
+      (reqId?":request_id="+reqId:""));
     e.code="github_"+r.status;
     throw e;
   }
   return d;
 }
 export async function readBranchHead(env){
-  const ref=await gh(env,"/git/ref/heads/"+encodeURIComponent(branch(env)),{},"read_ref");
-  const c=await gh(env,"/git/commits/"+ref.object.sha,{},"read_commit");
+  const ref=await gh(env,"/git/ref/heads/"+encodeURIComponent(branch(env)),{}, "read_ref");
+  const c=await gh(env,"/git/commits/"+ref.object.sha,{}, "read_commit");
   return{sha:ref.object.sha,treeSha:c.tree.sha};
 }
 export async function publishFilesAtomically(env,changes,message,expectedHead=null){
