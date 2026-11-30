@@ -242,10 +242,14 @@ class MainActivity : AppCompatActivity() {
 
         splashLogo.animate()
             .alpha(1f)
-            .scaleX(1f)
-            .scaleY(1f)
-            .setDuration(420L)
+            .scaleX(1.04f)
+            .scaleY(1.04f)
+            .rotation(0.5f)
+            .setDuration(520L)
             .setInterpolator(android.view.animation.DecelerateInterpolator())
+            .withEndAction {
+                splashLogo.animate().scaleX(1f).scaleY(1f).rotation(0f).setDuration(180L).start()
+            }
             .start()
 
         splashTitle.animate()
