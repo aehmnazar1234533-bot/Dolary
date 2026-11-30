@@ -24,7 +24,7 @@
   app.className='pwa-only';
   app.innerHTML=`
     <header class="pwa-topbar">
-      <div class="pwa-brand"><img src="./branding/dolary-master.svg?v=4" alt="دولاري"><div class="pwa-brand-copy"><small>أسعار السوق</small><strong>دولاري</strong></div></div>
+      <div class="pwa-brand"><img src="./branding/dolary-master.svg?v=brand" alt="دولاري"><div class="pwa-brand-copy"><small>أسعار السوق</small><strong>دولاري</strong></div></div>
       <div class="pwa-top-actions">
         <button type="button" class="pwa-icon-btn pwa-bell" id="pwaNotificationBell" aria-label="التنبيهات"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="pwa-badge" id="pwaNotificationCount">0</span></button>
         <button type="button" class="pwa-icon-btn" id="pwaRefreshBtn" aria-label="تحديث الأسعار"><svg viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0-14.9-3.9L3 10"/><path d="M3 4v6h6"/><path d="M4 13a8.1 8.1 0 0 0 14.9 3.9L21 14"/><path d="M21 20v-6h-6"/></svg></button>
@@ -83,7 +83,7 @@
   var launchSplash=document.createElement('div');
   launchSplash.className='pwa-launch-splash';
   launchSplash.setAttribute('aria-label','دولاري');
-  launchSplash.innerHTML='<div class="pwa-launch-splash-inner"><img class="pwa-launch-splash-logo" src="./branding/dolary-master.svg?v=4" alt="دولاري"><div class="pwa-launch-splash-name">دولاري</div></div>';
+  launchSplash.innerHTML='<div class="pwa-launch-splash-inner"><img class="pwa-launch-splash-logo" src="./branding/dolary-master.svg?v=brand" alt="دولاري"><div class="pwa-launch-splash-name">دولاري</div></div>';
   (document.body||document.documentElement).appendChild(launchSplash);
   var launchReduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var launchDuration=launchReduced?450:1250;
@@ -177,7 +177,7 @@
   var pwaDailyCardLogo=new Image();
   pwaDailyCardLogo.crossOrigin="anonymous";
   pwaDailyCardLogo.decoding="async";
-  pwaDailyCardLogo.src="./branding/dolary-master.svg?v=4";
+  pwaDailyCardLogo.src="./branding/dolary-master.svg?v=brand";
   function paintPwaDailyCard(canvas,info){
     if(!canvas)return;var ctx=canvas.getContext("2d");if(!ctx)return;var w=canvas.width,h=canvas.height;
     function rounded(x,y,width,height,r){var q=Math.min(r,width/2,height/2);ctx.beginPath();ctx.moveTo(x+q,y);ctx.arcTo(x+width,y,x+width,y+height,q);ctx.arcTo(x+width,y+height,x,y+height,q);ctx.arcTo(x,y+height,x,y,q);ctx.arcTo(x,y,x+width,y,q);ctx.closePath();}
