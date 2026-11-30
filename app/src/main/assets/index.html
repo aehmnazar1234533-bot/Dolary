@@ -422,14 +422,11 @@ html[dir=ltr]{--dx:1}
   padding:8px 10px!important;
   box-sizing:border-box!important;
   overflow:hidden!important;
-  display:block!important;
   background:#07111f!important;
   z-index:20!important;
   transform:none!important;
   animation:none!important;
 }
-#calculatorScreen.screen:not(.active){display:none!important}
-#calculatorScreen.screen.active{display:block!important}
 #calculatorScreen,
 #calculatorScreen *,
 #calculatorScreen.screen.active>*{
@@ -1426,7 +1423,6 @@ function activateScreen(nextId, options = {}){
 
   document.querySelectorAll(".screen").forEach(x => {
     x.classList.remove("active","in-fwd","in-back");
-    x.style.removeProperty("display");
   });
   const nextEl = document.getElementById(nextId);
   if (!nextEl) return;
