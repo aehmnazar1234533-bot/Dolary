@@ -259,92 +259,83 @@ class MainActivity : AppCompatActivity() {
         splashOverlay.visibility = View.VISIBLE
         splashOverlay.alpha = 1f
 
-        // Premium motion: one calm, continuous easing curve instead of abrupt spring-like jumps.
-        val smooth = android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f)
-        val soft = android.view.animation.PathInterpolator(0.33f, 1f, 0.68f, 1f)
+        // Stable premium splash: no infinite animator and no competing property animations.
+        // This keeps startup smooth while avoiding animation-related startup crashes.
+        val enter = android.view.animation.PathInterpolator(0.20f, 0.90f, 0.30f, 1.00f)
+        val fade = android.view.animation.PathInterpolator(0.22f, 1.00f, 0.36f, 1.00f)
 
-        splashGlow.alpha = 0.18f
-        splashGlow.scaleX = 0.78f
-        splashGlow.scaleY = 0.78f
+        splashGlow.alpha = 0.16f
+        splashGlow.scaleX = 0.82f
+        splashGlow.scaleY = 0.82f
 
         splashOrbit.alpha = 0f
-        splashOrbit.scaleX = 0.88f
-        splashOrbit.scaleY = 0.88f
-        splashOrbit.rotation = -8f
+        splashOrbit.scaleX = 0.92f
+        splashOrbit.scaleY = 0.92f
+        splashOrbit.rotation = -5f
 
         splashInnerRing.alpha = 0f
-        splashInnerRing.scaleX = 0.84f
-        splashInnerRing.scaleY = 0.84f
-        splashInnerRing.rotation = 10f
+        splashInnerRing.scaleX = 0.90f
+        splashInnerRing.scaleY = 0.90f
+        splashInnerRing.rotation = 5f
 
         splashShimmer.alpha = 0f
-        splashShimmer.translationX = -170f
-        splashShimmer.rotation = 22f
+        splashShimmer.translationX = -150f
 
         splashLogo.alpha = 0f
-        splashLogo.scaleX = 0.90f
-        splashLogo.scaleY = 0.90f
-        splashLogo.translationY = 6f
-        splashLogo.rotation = -1f
+        splashLogo.scaleX = 0.94f
+        splashLogo.scaleY = 0.94f
+        splashLogo.translationY = 8f
 
         splashTitle.alpha = 0f
-        splashTitle.translationY = 8f
+        splashTitle.translationY = 10f
         splashSubtitle.alpha = 0f
-        splashSubtitle.translationY = 7f
+        splashSubtitle.translationY = 8f
 
         splashDot1.alpha = 0.22f
         splashDot2.alpha = 0.22f
         splashDot3.alpha = 0.22f
 
         splashGlow.animate()
-            .alpha(0.78f)
+            .alpha(0.72f)
             .scaleX(1f)
             .scaleY(1f)
-            .setDuration(900L)
-            .setInterpolator(soft)
+            .setDuration(700L)
+            .setInterpolator(enter)
             .start()
 
         splashOrbit.animate()
-            .alpha(0.42f)
+            .alpha(0.38f)
             .scaleX(1f)
             .scaleY(1f)
             .rotation(0f)
-            .setDuration(850L)
-            .setInterpolator(smooth)
+            .setDuration(760L)
+            .setInterpolator(enter)
             .start()
 
         splashInnerRing.animate()
-            .alpha(0.58f)
+            .alpha(0.52f)
             .scaleX(1f)
             .scaleY(1f)
             .rotation(0f)
-            .setStartDelay(90L)
-            .setDuration(900L)
-            .setInterpolator(smooth)
-            .start()
-
-        splashShimmer.animate()
-            .alpha(0.14f)
-            .translationX(170f)
-            .setStartDelay(360L)
+            .setStartDelay(60L)
             .setDuration(720L)
-            .setInterpolator(smooth)
+            .setInterpolator(enter)
             .start()
 
         splashLogo.animate()
             .alpha(1f)
-            .scaleX(1.015f)
-            .scaleY(1.015f)
+            .scaleX(1.01f)
+            .scaleY(1.01f)
             .translationY(0f)
-            .rotation(0f)
-            .setDuration(720L)
-            .setInterpolator(smooth)
+            .setStartDelay(80L)
+            .setDuration(620L)
+            .setInterpolator(enter)
             .withEndAction {
                 splashLogo.animate()
                     .scaleX(1f)
                     .scaleY(1f)
-                    .setDuration(360L)
-                    .setInterpolator(soft)
+                    .setDuration(220L)
+                    .setInterpolator(fade)
                     .start()
             }
             .start()
@@ -352,40 +343,37 @@ class MainActivity : AppCompatActivity() {
         splashTitle.animate()
             .alpha(1f)
             .translationY(0f)
-            .setStartDelay(190L)
-            .setDuration(560L)
-            .setInterpolator(smooth)
+            .setStartDelay(180L)
+            .setDuration(480L)
+            .setInterpolator(fade)
             .start()
 
         splashSubtitle.animate()
             .alpha(1f)
             .translationY(0f)
-            .setStartDelay(300L)
-            .setDuration(560L)
-            .setInterpolator(smooth)
+            .setStartDelay(260L)
+            .setDuration(460L)
+            .setInterpolator(fade)
             .start()
 
-        animateSplashDot(splashDot1, 500L)
-        animateSplashDot(splashDot2, 620L)
-        animateSplashDot(splashDot3, 740L)
-
-        // Very subtle breathing effect; it never snaps or overshoots.
-        val pulse = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 1800L
-            repeatCount = android.animation.ValueAnimator.INFINITE
-            repeatMode = android.animation.ValueAnimator.REVERSE
-            interpolator = android.view.animation.LinearInterpolator()
-            addUpdateListener {
-                val t = it.animatedFraction
-                val ease = 0.5f - 0.5f * kotlin.math.cos(t * Math.PI).toFloat()
-                val scale = 1f + ease * 0.018f
-                splashGlow.scaleX = scale
-                splashGlow.scaleY = scale
-                splashInnerRing.alpha = 0.52f + ease * 0.10f
+        // One clean light sweep, rather than a continuously running effect.
+        splashShimmer.animate()
+            .alpha(0.11f)
+            .translationX(150f)
+            .setStartDelay(260L)
+            .setDuration(620L)
+            .setInterpolator(fade)
+            .withEndAction {
+                splashShimmer.animate()
+                    .alpha(0f)
+                    .setDuration(180L)
+                    .start()
             }
-        }
-        pulse.start()
-        splashOverlay.setTag(android.R.id.content, pulse)
+            .start()
+
+        animateSplashDot(splashDot1, 420L)
+        animateSplashDot(splashDot2, 540L)
+        animateSplashDot(splashDot3, 660L)
     }
 
     private fun animateSplashDot(dot: View, delay: Long) {
