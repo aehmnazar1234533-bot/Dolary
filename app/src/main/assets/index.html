@@ -2024,11 +2024,17 @@ function renderRateHistory(){
   </svg>`;
   if(summary)summary.textContent=` ${selectedProvince}: ${money(last)} د.ع · التغير خلال المدة: ${diff>=0?"+":"−"}${money(Math.abs(diff))} د.ع · ${rows.length} قراءة مسجلة`;
 }
-document.querySelectorAll("#historyRange button").forEach(b=>b.addEventListener("click",()=>{
-  historyDays=Number(b.dataset.days)===30?30:7;
-  document.querySelectorAll("#historyRange button").forEach(x=>x.classList.toggle("active",x===b));
-  renderRateHistory();
-}));
+const historyRange=document.getElementById("historyRange");
+if(historyRange){
+  historyRange.addEventListener("click",(event)=>{
+    const b=event.target.closest("button[data-days]");
+    if(!b)return;
+    const days=Number(b.dataset.days);
+    historyDays=days===30?30:7;
+    historyRange.querySelectorAll("button[data-days]").forEach(x=>x.classList.toggle("active",Number(x.dataset.days)===historyDays));
+    renderRateHistory();
+  });
+}
 
 window.setLiveRates = function(jsonText, fromCache=false, silent=false) {
   document.getElementById("refreshBtn").classList.remove("spinning");
