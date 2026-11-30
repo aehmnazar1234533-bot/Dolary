@@ -39,13 +39,10 @@ export function iconChanges(icon) {
 }
 
 export function iconManifest(activeIcon = {}) {
-  const fresh = !!activeIcon?.icon512Base64 || activeIcon?.path512 === "docs/dolary/pwa-icon-512.png";
-  return fresh ? [
-    { src: "./pwa-icon-192.png?v=brand", sizes: "192x192", type: "image/png", purpose: "any" },
-    { src: "./pwa-icon-512.png?v=brand", sizes: "512x512", type: "image/png", purpose: "any maskable" }
-  ] : [
-    { src: "./dolary-192.webp?v=brand", sizes: "192x192", type: "image/webp", purpose: "any" },
-    { src: "./dolary-512.webp?v=brand", sizes: "512x512", type: "image/webp", purpose: "any maskable" }
+  const version = "brand-" + Date.now();
+  return [
+    { src: "./pwa-icon-192.png?v=" + version, sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "./pwa-icon-512.png?v=" + version, sizes: "512x512", type: "image/png", purpose: "any maskable" }
   ];
 }
 
