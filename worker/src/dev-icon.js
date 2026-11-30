@@ -18,30 +18,33 @@ export function normalizeDevIcon(input = {}) {
 
 export function iconChanges(icon) {
   if (icon?.kind === "raw") {
-    return [{ path: icon.path, content: icon.rawBase64, encoding: "base64" }];
+    const master = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="دولاري">' +
+      '<image href="data:' + icon.mime + ';base64,' + icon.rawBase64 + '" x="0" y="0" width="512" height="512" preserveAspectRatio="xMidYMid meet"/>' +
+      '</svg>\n';
+    return [
+      { path: "docs/dolary/branding/dolary-master.svg", content: master, encoding: "utf-8" },
+      { path: icon.path, content: icon.rawBase64, encoding: "base64" }
+    ];
   }
+  const master = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="دولاري">' +
+    '<image href="data:image/png;base64,' + icon.icon512Base64 + '" x="0" y="0" width="512" height="512" preserveAspectRatio="none"/>' +
+    '</svg>\n';
   return [
+    { path: "docs/dolary/branding/dolary-master.svg", content: master, encoding: "utf-8" },
     { path: "docs/dolary/dolary-card-logo-180.png", content: icon.icon180Base64, encoding: "base64" },
     { path: "docs/dolary/pwa-icon-512.png", content: icon.icon512Base64, encoding: "base64" }
   ];
 }
 
-export function iconManifest(icon) {
-  if (icon?.kind === "raw") {
-    return [
-      { src: "./" + icon.path.split("/").pop() + "?v=1", sizes: "any", type: icon.mime, purpose: "any maskable" }
-    ];
-  }
+export function iconManifest() {
   return [
-    { src: "./dolary-card-logo-180.png?v=3", sizes: "180x180", type: "image/png", purpose: "any" },
-    { src: "./pwa-icon-512.png?v=1", sizes: "512x512", type: "image/png", purpose: "any maskable" }
+    { src: "./dolary-192.webp?v=brand", sizes: "192x192", type: "image/webp", purpose: "any" },
+    { src: "./dolary-512.webp?v=brand", sizes: "512x512", type: "image/webp", purpose: "any maskable" }
   ];
 }
 
-export function iconDescriptor(icon) {
-  return icon?.kind === "raw"
-    ? { kind: "raw", path: icon.path, mime: icon.mime }
-    : { kind: "generated", path180: "docs/dolary/dolary-card-logo-180.png", path512: "docs/dolary/pwa-icon-512.png" };
+export function iconDescriptor() {
+  return { kind: "generated", path180: "docs/dolary/dolary-card-logo-180.png", path512: "docs/dolary/dolary-512.webp" };
 }
 
 export function iconPreviewAsset(icon) {
