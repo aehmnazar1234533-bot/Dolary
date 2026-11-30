@@ -11,6 +11,8 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.provider.Settings
 import android.graphics.Color
 import android.graphics.BitmapFactory
@@ -196,6 +198,20 @@ class MainActivity : AppCompatActivity() {
                 webView.evaluateJavascript("(function(){try{if(window.posthog&&window.posthog.register){window.posthog.register({platform:'android_app',app_name:'dolary'});}}catch(e){}})();", null)
                 webView.evaluateJavascript("(function(){try{var m=document.getElementById('provinceModal');if(m){m.classList.add('hidden');m.classList.remove('closing');m.style.pointerEvents='none';}}catch(e){}})();", null)
                 pushCachedDataToWebView()
+                // If the device is offline, use the last valid cached rates so the app can open.
+                // When online, keep waiting for the fresh XEIQD response before dismissing splash.
+                if (!hasInternetConnection()) {
+                    val cached = prefs.getString(KEY_LAST_JSON, null)
+                    if (!cached.isNullOrBlank()) {
+                        try {
+                            if (hasUsableRates(JSONObject(cached))) {
+                                liveRatesReady = true
+                                finishSplashWhenReady()
+                            }
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
                 fetchRates()
                 scheduleBackgroundUpdates()
                 registerFirebasePushToken()
@@ -869,6 +885,19 @@ class MainActivity : AppCompatActivity() {
         ) {
             prefs.edit().putBoolean(KEY_PERMISSION_ASKED, true).apply()
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7001)
+        }
+    }
+
+    private fun hasInternetConnection(): Boolean {
+        return try {
+            val connectivityManager =
+                getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val network = connectivityManager.activeNetwork ?: return false
+            val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return false
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        } catch (_: Exception) {
+            false
         }
     }
 
