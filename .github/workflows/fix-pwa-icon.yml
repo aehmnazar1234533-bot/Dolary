@@ -54,11 +54,15 @@ jobs:
           cp "$SRC" app/src/main/assets/branding/dolary-master.svg
           magick "$SRC" -background none -resize 512x512 app/src/main/res/drawable-nodpi/dolary_brand_foreground_image.webp
 
-      - name: Refresh PWA cache version
+      - name: Refresh branding cache versions
         shell: bash
         run: |
           set -euo pipefail
-          sed -i "s/const CACHE_NAME = \"dolary-pwa-[^\"]*\";/const CACHE_NAME = \"dolary-pwa-brand-v${GITHUB_RUN_NUMBER}\";/" docs/dolary/service-worker.js
+          VERSION="brand-${GITHUB_RUN_NUMBER}"
+          sed -i "s/const CACHE_NAME = \"dolary-pwa-[^\"]*\";/const CACHE_NAME = \"dolary-pwa-${VERSION}\";/" docs/dolary/service-worker.js
+          sed -i -E "s#\./branding/dolary-master\.svg\?v=[^\"']*#./branding/dolary-master.svg?v=${VERSION}#g" docs/dolary/index.html docs/dolary/pwa-app.js
+          sed -i -E "s#\./dolary-192\.webp\?v=[^\"']*#./dolary-192.webp?v=${VERSION}#g" docs/dolary/index.html docs/dolary/manifest.webmanifest docs/dolary/service-worker.js
+          sed -i -E "s#\./dolary-512\.webp\?v=[^\"']*#./dolary-512.webp?v=${VERSION}#g" docs/dolary/manifest.webmanifest docs/dolary/service-worker.js
 
       - name: Commit generated branding files
         shell: bash
