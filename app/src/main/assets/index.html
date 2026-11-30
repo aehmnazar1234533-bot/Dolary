@@ -96,7 +96,6 @@ h1,h2,p{margin:0}
 .notification-page-empty strong{display:block;font-size:14px;color:var(--text);margin-bottom:5px}
 .notification-page-empty span{font-size:11px;color:var(--muted)}
 main{padding:14px 16px 208px}
-body:has(#calculatorScreen.active) footer{display:none}
 .screen{display:none}
 .screen.active{display:block}
 
@@ -1425,12 +1424,16 @@ function activateScreen(nextId, options = {}){
   const nextIndex = SCREEN_ORDER.indexOf(nextId);
   const dir = nextIndex >= prevIndex ? "in-fwd" : "in-back";
 
-  document.querySelectorAll(".screen").forEach(x => x.classList.remove("active","in-fwd","in-back"));
+  document.querySelectorAll(".screen").forEach(x => {
+    x.classList.remove("active","in-fwd","in-back");
+    x.style.display = "none";
+  });
   const nextEl = document.getElementById(nextId);
   if (!nextEl) return;
 
-  // Apply the new screen in one frame so the browser paints the transition
-  // instead of jumping directly to the final state.
+  // Explicit display state keeps navigation reliable even if a page-specific
+  // CSS rule overrides the generic .screen/.screen.active rules.
+  nextEl.style.display = "block";
   nextEl.classList.add("active", dir);
 
   document.querySelectorAll(".nav-item").forEach(x => {
