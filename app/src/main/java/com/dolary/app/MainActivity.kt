@@ -554,9 +554,10 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun getDailyCardLogoBase64(): String {
             return try {
-                this@MainActivity.assets.open("branding/dolary-master.svg").use { input ->
-                    Base64.encodeToString(input.readBytes(), Base64.NO_WRAP)
-                }
+                val pngBytes = resources.openRawResource(R.drawable.dolary_visual).use { it.readBytes() }
+                val pngBase64 = Base64.encodeToString(pngBytes, Base64.NO_WRAP)
+                val svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\"><image href=\"data:image/png;base64,$pngBase64\" x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" preserveAspectRatio=\"xMidYMid meet\"/></svg>"
+                Base64.encodeToString(svg.toByteArray(StandardCharsets.UTF_8), Base64.NO_WRAP)
             } catch (_: Exception) {
                 ""
             }
