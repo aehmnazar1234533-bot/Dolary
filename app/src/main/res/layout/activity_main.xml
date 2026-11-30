@@ -12,22 +12,7 @@
         android:layout_height="match_parent"
         android:overScrollMode="never"
         android:scrollbars="none" />
-
-    <View
-        android:id="@+id/statusSpacer"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_gravity="top"
-        android:background="@color/status_bar_light" />
-
-    <View
-        android:id="@+id/navSpacer"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_gravity="bottom"
-        android:background="@color/app_bg" />
-
-    <FrameLayout
+<FrameLayout
         android:id="@+id/adContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
