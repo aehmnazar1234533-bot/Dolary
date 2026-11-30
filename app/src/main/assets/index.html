@@ -355,6 +355,82 @@ button:focus-visible,.nav-item:focus-visible{outline:3px solid rgba(23,105,255,.
 #notificationsScreen .notification-card{border-radius:17px;padding:14px}
 @media(max-width:380px){.target-alert-card{padding:14px 12px}.target-direction button{font-size:10px;padding:9px 3px}.target-input-wrap span{font-size:9px}}
 
+
+/* ===== Static professional calculator ===== */
+#calculatorScreen,
+#calculatorScreen *{
+  animation:none!important;
+  transition:none!important;
+}
+#calculatorScreen .calculator-card{
+  border-radius:22px;
+  box-shadow:0 8px 24px rgba(18,38,76,.07);
+}
+#calculatorScreen .calculator-page-title{margin-bottom:12px}
+#calculatorScreen .calculator-card-head{padding-bottom:0}
+#calculatorScreen .calculator-direction{margin-top:10px}
+#calculatorScreen .calculator-field-label{margin-top:12px;margin-bottom:7px}
+#calculatorScreen .calculator-input-wrap{
+  min-height:68px;
+  border-radius:17px;
+  background:var(--surface);
+  border-color:var(--primary);
+  box-shadow:0 0 0 2px rgba(23,105,255,.08);
+}
+#calculatorScreen .calculator-input-wrap input{font-size:30px}
+#calculatorScreen .calculator-result-card{
+  margin-top:10px;
+  padding:11px;
+  border-radius:18px;
+  background:var(--surface);
+  border-color:var(--border);
+  box-shadow:none;
+}
+#calculatorScreen .calculator-result-topline{margin-bottom:8px}
+#calculatorScreen .calculator-summary-grid{
+  display:grid;
+  grid-template-columns:1fr 1.2fr .9fr;
+  gap:7px;
+}
+#calculatorScreen .calculator-summary-item{
+  min-width:0;
+  padding:10px 8px;
+  border:1px solid var(--border);
+  border-radius:14px;
+  background:var(--surface-2);
+  text-align:center;
+}
+#calculatorScreen .calculator-summary-item.primary{
+  background:var(--primary-soft);
+  border-color:color-mix(in srgb,var(--primary) 24%,var(--border));
+}
+#calculatorScreen .calculator-summary-item.papers strong{color:var(--success)}
+#calculatorScreen .calculator-summary-item span{
+  display:block;
+  font-size:9px;
+  color:var(--muted);
+  font-weight:800;
+}
+#calculatorScreen .calculator-summary-item strong{
+  display:block;
+  margin-top:5px;
+  font-size:13px;
+  line-height:1.25;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#calculatorScreen .calculator-keypad{margin-top:9px;gap:7px}
+#calculatorScreen .calculator-key{min-height:49px;border-radius:14px;box-shadow:none}
+#calculatorScreen .calculator-paper-card{margin-top:10px}
+#calculatorScreen .calculator-note{margin-top:7px}
+@media(max-width:360px){
+  #calculatorScreen .calculator-summary-grid{grid-template-columns:1fr 1.12fr .9fr;gap:5px}
+  #calculatorScreen .calculator-summary-item{padding:9px 5px}
+  #calculatorScreen .calculator-summary-item strong{font-size:12px}
+  #calculatorScreen .calculator-key{min-height:46px}
+}
+
 /* ===== Motion system (Dolary) ===== */
 :root{--dx:-1;--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.6,.5,1)}
 html[dir=ltr]{--dx:1}
@@ -628,10 +704,23 @@ html[dir=ltr]{--dx:1}
           </div>
           <div class="calculator-result-card">
             <div class="calculator-result-topline">
-              <span id="converterResultLabel">القيمة التقريبية بالدينار العراقي</span>
-              <span class="calculator-result-live">نتيجة مباشرة</span>
+              <span>نتيجة الحاسبة</span>
+              <span class="calculator-result-live">ثابتة</span>
             </div>
-            <strong id="converterResult">—</strong>
+            <div class="calculator-summary-grid" aria-label="ملخص الحاسبة">
+              <div class="calculator-summary-item">
+                <span>المبلغ</span>
+                <strong id="calcSummaryAmount">100 USD</strong>
+              </div>
+              <div class="calculator-summary-item primary">
+                <span id="converterResultLabel">التحويل</span>
+                <strong id="converterResult">—</strong>
+              </div>
+              <div class="calculator-summary-item papers">
+                <span>الورق</span>
+                <strong id="calcSummaryPapers">1</strong>
+              </div>
+            </div>
             <small id="converterBreakdown">أدخل المبلغ حتى تظهر العملية بشكل واضح.</small>
           </div>
           <div class="calculator-keypad" id="calculatorKeypad" aria-label="لوحة أرقام الحاسبة">
@@ -1267,11 +1356,6 @@ function activateScreen(nextId, options = {}){
   if (nextId === "favoritesScreen") { animateRows = true; renderFavorites(); }
   if (nextId === "calculatorScreen") {
     updateAdvancedConverter();
-    setTimeout(() => {
-      if (document.getElementById("calculatorScreen")?.classList.contains("active") && window.focusCalculatorAmount) {
-        window.focusCalculatorAmount();
-      }
-    }, 140);
   }
   if (nextId === "settingsScreen") { renderTargetAlert(); refreshNotificationPermissionStatus(); }
 
@@ -1923,7 +2007,7 @@ window.setLiveRatesError = function(message) {
 
 
 let converterDirection="usd";
-function updatePaperCalculator(usdAmount,perDollar){const countEl=document.getElementById("paperCount"),usdEl=document.getElementById("paperRemainderUsd"),iqdEl=document.getElementById("paperRemainderIqd");if(!countEl||!usdEl||!iqdEl)return;const amount=Number(usdAmount),rate=Number(perDollar);if(!Number.isFinite(amount)||amount<0||!Number.isFinite(rate)||rate<=0){countEl.textContent="—";usdEl.textContent="— USD";iqdEl.textContent="— د.ع";return;}const papers=Math.floor((amount+1e-9)/100),remainderUsd=Math.max(0,amount-papers*100),remainderIqd=remainderUsd*rate;countEl.textContent=new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).format(papers);usdEl.textContent=new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}).format(remainderUsd)+" USD";iqdEl.textContent=new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).format(remainderIqd)+" د.ع";}function updateAdvancedConverter(){const amount=Number(document.getElementById("converterAmount")?.value),result=document.getElementById("converterResult"),label=document.getElementById("converterResultLabel"),note=document.getElementById("converterRateNote"),breakdown=document.getElementById("converterBreakdown"),inputUnit=document.getElementById("calculatorInputUnit"),rateSummary=document.getElementById("calculatorRateSummary"),p=provinces.find(x=>x.name===selectedProvince)||provinces[0];if(!result||!label||!note)return;if(!p||!Number.isFinite(Number(p.rate))||Number(p.rate)<=0){result.textContent="السعر غير متاح";if(breakdown)breakdown.textContent="";updatePaperCalculator(NaN,NaN);return;}const perDollar=Number(p.rate)/100;if(!Number.isFinite(amount)||amount<0){result.textContent="أدخل مبلغاً صحيحاً";if(breakdown)breakdown.textContent="";updatePaperCalculator(NaN,NaN);return;}const value=converterDirection==="usd"?amount*perDollar:amount/perDollar;const nIQD=new Intl.NumberFormat("en-US",{maximumFractionDigits:0});const nUSD=new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});if(inputUnit)inputUnit.textContent=converterDirection==="usd"?"USD":"د.ع";if(rateSummary)rateSummary.textContent="محافظة "+selectedProvince+" · "+nIQD.format(perDollar)+" د.ع لكل 1 USD";if(converterDirection==="usd"){label.textContent="المبلغ بالدينار العراقي";result.textContent=nIQD.format(value)+" د.ع";if(breakdown)breakdown.textContent=nUSD.format(amount)+" USD × "+nIQD.format(perDollar)+" د.ع لكل 1 USD = "+nIQD.format(value)+" د.ع";}else{label.textContent="المبلغ بالدولار الأمريكي";result.textContent=nUSD.format(value)+" USD";if(breakdown)breakdown.textContent=nIQD.format(amount)+" د.ع ÷ "+nIQD.format(perDollar)+" د.ع لكل 1 USD = "+nUSD.format(value)+" USD";}updatePaperCalculator(converterDirection==="usd"?amount:value,perDollar);note.textContent="المحافظة: "+selectedProvince+" · سعر المصدر لكل 100 دولار: "+money(p.rate)+" د.ع. السعر استرشادي ولا يحدد سعر بيع أو شراء منفصل.";}
+function updatePaperCalculator(usdAmount,perDollar){const countEl=document.getElementById("paperCount"),usdEl=document.getElementById("paperRemainderUsd"),iqdEl=document.getElementById("paperRemainderIqd");if(!countEl||!usdEl||!iqdEl)return;const amount=Number(usdAmount),rate=Number(perDollar);if(!Number.isFinite(amount)||amount<0||!Number.isFinite(rate)||rate<=0){countEl.textContent="—";usdEl.textContent="— USD";iqdEl.textContent="— د.ع";return;}const papers=Math.floor((amount+1e-9)/100),remainderUsd=Math.max(0,amount-papers*100),remainderIqd=remainderUsd*rate;countEl.textContent=new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).format(papers);usdEl.textContent=new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}).format(remainderUsd)+" USD";iqdEl.textContent=new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).format(remainderIqd)+" د.ع";}function updateAdvancedConverter(){const amount=Number(document.getElementById("converterAmount")?.value),result=document.getElementById("converterResult"),label=document.getElementById("converterResultLabel"),note=document.getElementById("converterRateNote"),breakdown=document.getElementById("converterBreakdown"),inputUnit=document.getElementById("calculatorInputUnit"),rateSummary=document.getElementById("calculatorRateSummary"),summaryAmount=document.getElementById("calcSummaryAmount"),summaryPapers=document.getElementById("calcSummaryPapers"),p=provinces.find(x=>x.name===selectedProvince)||provinces[0];if(!result||!label||!note)return;if(!p||!Number.isFinite(Number(p.rate))||Number(p.rate)<=0){result.textContent="السعر غير متاح";if(summaryAmount)summaryAmount.textContent="—";if(summaryPapers)summaryPapers.textContent="—";if(breakdown)breakdown.textContent="السعر غير متاح حالياً";updatePaperCalculator(NaN,NaN);return;}const perDollar=Number(p.rate)/100;if(!Number.isFinite(amount)||amount<0){result.textContent="أدخل مبلغاً صحيحاً";if(summaryAmount)summaryAmount.textContent="—";if(summaryPapers)summaryPapers.textContent="—";if(breakdown)breakdown.textContent="أدخل مبلغاً من لوحة دولاري";updatePaperCalculator(NaN,NaN);return;}const value=converterDirection==="usd"?amount*perDollar:amount/perDollar;const usdAmount=converterDirection==="usd"?amount:value;const papers=Math.floor((usdAmount+1e-9)/100);const nIQD=new Intl.NumberFormat("en-US",{maximumFractionDigits:0});const nUSD=new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});if(inputUnit)inputUnit.textContent=converterDirection==="usd"?"USD":"د.ع";if(rateSummary)rateSummary.textContent="محافظة "+selectedProvince+" · "+nIQD.format(perDollar)+" د.ع لكل 1 USD";if(summaryAmount)summaryAmount.textContent=converterDirection==="usd"?nUSD.format(amount)+" USD":nIQD.format(amount)+" د.ع";if(summaryPapers)summaryPapers.textContent=nIQD.format(papers)+" ورقة";if(converterDirection==="usd"){label.textContent="التحويل";result.textContent=nIQD.format(value)+" د.ع";if(breakdown)breakdown.textContent=nUSD.format(amount)+" USD × "+nIQD.format(perDollar)+" = "+nIQD.format(value)+" د.ع";}else{label.textContent="التحويل";result.textContent=nUSD.format(value)+" USD";if(breakdown)breakdown.textContent=nIQD.format(amount)+" د.ع ÷ "+nIQD.format(perDollar)+" = "+nUSD.format(value)+" USD";}updatePaperCalculator(usdAmount,perDollar);note.textContent="المحافظة: "+selectedProvince+" · سعر المصدر لكل 100 دولار: "+money(p.rate)+" د.ع. السعر استرشادي ولا يحدد سعر بيع أو شراء منفصل.";}
 (function(){
   const input=document.getElementById("converterAmount");
   const pad=document.getElementById("calculatorKeypad");
