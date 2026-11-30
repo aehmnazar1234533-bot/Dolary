@@ -891,8 +891,6 @@ html[dir=ltr]{--dx:1}
           </div>
         </div>
       </section>
-        </div>
-      </section>
 
       <section id="settingsScreen" class="screen">
         <div class="page-title">
@@ -1475,8 +1473,8 @@ function activateScreen(nextId, options = {}){
   const nextEl = document.getElementById(nextId);
   if (!nextEl) return;
 
-  // Android banner follows the active screen. The calculator uses the full
-  // fixed viewport, so release the native banner slot while it is open.
+  // Android banner follows the active screen. Hide the native banner while
+  // the standalone calculator is open so it gets the full content area.
   if (window.AndroidBridge && AndroidBridge.setCalculatorBannerVisible) {
     AndroidBridge.setCalculatorBannerVisible(nextId !== "calculatorScreen");
   }
