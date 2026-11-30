@@ -14,3 +14,11 @@ export async function clearDevIcon(env){await env.PUSH_STORE.delete(ICON_PENDING
 const ICON_PUBLISHED="dev:icon:published";
 export async function getDevPublishedIcon(env){return env.PUSH_STORE.get(ICON_PUBLISHED,"json")}
 export async function putDevPublishedIcon(env,icon){await env.PUSH_STORE.put(ICON_PUBLISHED,JSON.stringify(icon));return icon}
+
+const VISUAL_PENDING="dev:visual:pending";
+export async function getDevVisual(env){return env.PUSH_STORE.get(VISUAL_PENDING,"json")}
+export async function putDevVisual(env,visual){await env.PUSH_STORE.put(VISUAL_PENDING,JSON.stringify(visual));return visual}
+export async function clearDevVisual(env){await env.PUSH_STORE.delete(VISUAL_PENDING)}
+const VISUAL_PUBLISHED="dev:visual:published";
+export async function getDevPublishedVisual(env){return env.PUSH_STORE.get(VISUAL_PUBLISHED,"json")}
+export async function putDevPublishedVisual(env,visual){await env.PUSH_STORE.put(VISUAL_PUBLISHED,JSON.stringify(visual));return visual}
