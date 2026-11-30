@@ -111,6 +111,17 @@ class MainActivity : AppCompatActivity() {
         webView = findViewById(R.id.webView)
         progressBar = findViewById(R.id.progressBar)
         adContainer = findViewById(R.id.adContainer)
+        val root = findViewById<FrameLayout>(R.id.root)
+        // Android 15/16 keeps the window edge-to-edge. Consume only the status-bar inset
+        // at the native root so the WebView starts at the natural content area.
+        // Do not consume the bottom inset: the HTML bottom navigation must stay fixed
+        // to the WebView viewport and must never move with system navigation insets.
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val topInset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            view.setPadding(view.paddingLeft, topInset, view.paddingRight, view.paddingBottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
         splashOverlay = findViewById(R.id.splashOverlay)
         splashLogo = findViewById(R.id.splashLogo)
         splashTitle = findViewById(R.id.splashTitle)
