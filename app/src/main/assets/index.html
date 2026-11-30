@@ -2249,7 +2249,7 @@ function updateAdvancedConverter(){
   }
 
   root.addEventListener("click",(event)=>{
-    const btn=event.target.closest("[data-key],[data-calculator-action]");
+    const btn=event.target.closest("[data-key]");
     if(!btn||!root.contains(btn))return;
 
     if(btn.hasAttribute("data-calculator-action")){
