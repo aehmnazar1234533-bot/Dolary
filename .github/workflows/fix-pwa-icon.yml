@@ -29,10 +29,10 @@ jobs:
 
           magick "$SRC" -background none -resize 512x512 -quality 92 docs/dolary/dolary-512.webp
           magick "$SRC" -background none -resize 192x192 -quality 92 docs/dolary/dolary-192.webp
-          magick "$SRC" -alpha on -fuzz 18% -fill none -draw "matte 0,0 floodfill" -resize 512x512 -quality 92 docs/dolary/dolary-transparent-512.webp
-          magick "$SRC" -alpha on -fuzz 18% -fill none -draw "matte 0,0 floodfill" -resize 192x192 -quality 92 docs/dolary/dolary-transparent-192.webp
+          magick "$SRC" -alpha on -fuzz 18% -fill none -draw "color 0,0 floodfill" -resize 512x512 -quality 92 docs/dolary/dolary-transparent-512.webp
+          magick "$SRC" -alpha on -fuzz 18% -fill none -draw "color 0,0 floodfill" -resize 192x192 -quality 92 docs/dolary/dolary-transparent-192.webp
           magick "$SRC" -background none -resize 180x180 docs/dolary/dolary-card-logo-180.png
-          magick "$SRC" -alpha on -fuzz 18% -fill none -draw "matte 0,0 floodfill" -background none -resize 180x180 docs/dolary/apple-touch-icon.png
+          magick "$SRC" -alpha on -fuzz 18% -fill none -draw "color 0,0 floodfill" -background none -resize 180x180 docs/dolary/apple-touch-icon.png
           magick "$SRC" -background none -resize 512x512 docs/dolary/pwa-icon-512.png
 
           cat > docs/dolary/dolary-mark.svg <<'EOF'
@@ -55,7 +55,7 @@ jobs:
           mkdir -p app/src/main/assets/branding
           cp "$SRC" app/src/main/assets/branding/dolary-master.svg
           rm -f app/src/main/assets/dolary-mark.svg app/src/main/assets/dolary-brand-512.webp
-          magick "$SRC" -alpha on -fuzz 18% -fill none -draw "matte 0,0 floodfill" -resize 512x512 app/src/main/res/drawable-nodpi/dolary_brand_foreground_image.webp
+          magick "$SRC" -alpha on -fuzz 18% -fill none -draw "color 0,0 floodfill" -resize 512x512 app/src/main/res/drawable-nodpi/dolary_brand_foreground_image.webp
 
       - name: Refresh branding cache versions
         shell: bash
@@ -66,6 +66,8 @@ jobs:
           sed -i -E "s#\./branding/dolary-master\.svg\?v=[^\"']*#./branding/dolary-master.svg?v=${VERSION}#g" docs/dolary/index.html docs/dolary/pwa-app.js
           sed -i -E "s#\./dolary-192\.webp\?v=[^\"']*#./dolary-192.webp?v=${VERSION}#g" docs/dolary/index.html docs/dolary/manifest.webmanifest docs/dolary/service-worker.js
           sed -i -E "s#\./dolary-512\.webp\?v=[^\"']*#./dolary-512.webp?v=${VERSION}#g" docs/dolary/manifest.webmanifest docs/dolary/service-worker.js
+          sed -i -E "s#\./dolary-transparent-192\.webp\?v=[^\"']*#./dolary-transparent-192.webp?v=${VERSION}#g" docs/dolary/index.html docs/dolary/pwa-app.js docs/dolary/manifest.webmanifest docs/dolary/service-worker.js
+          sed -i -E "s#\./dolary-transparent-512\.webp\?v=[^\"']*#./dolary-transparent-512.webp?v=${VERSION}#g" docs/dolary/manifest.webmanifest docs/dolary/service-worker.js
 
       - name: Commit generated branding files
         shell: bash
