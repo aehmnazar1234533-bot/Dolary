@@ -366,7 +366,7 @@ class MainActivity : AppCompatActivity() {
         splashOverlay.animate()
             .alpha(0f)
             .setDuration(240L)
-            .setInterpolator(accelerate)
+            .setInterpolator(android.view.animation.AccelerateInterpolator())
             .withEndAction {
                 splashOverlay.visibility = View.GONE
                 splashOverlay.alpha = 1f
