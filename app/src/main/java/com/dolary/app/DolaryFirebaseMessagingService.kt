@@ -27,6 +27,7 @@ class DolaryFirebaseMessagingService : FirebaseMessagingService() {
         private val PROCESSED_IDS_LOCK = Any()
     }
 
+    @Suppress("DEPRECATION")
     override fun onNewToken(token: String) {
         super.onNewToken(token)
         registerToken(token)
