@@ -20,7 +20,11 @@ export function iconChanges(icon) {
   if (icon?.kind === "raw") {
     return [{ path: icon.path, content: icon.rawBase64, encoding: "base64" }];
   }
+  const master = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="دولاري">' +
+    '<image href="data:image/png;base64,' + icon.icon512Base64 + '" x="0" y="0" width="512" height="512" preserveAspectRatio="none"/>' +
+    '</svg>\n';
   return [
+    { path: "docs/dolary/branding/dolary-master.svg", content: master, encoding: "utf-8" },
     { path: "docs/dolary/dolary-card-logo-180.png", content: icon.icon180Base64, encoding: "base64" },
     { path: "docs/dolary/pwa-icon-512.png", content: icon.icon512Base64, encoding: "base64" }
   ];
