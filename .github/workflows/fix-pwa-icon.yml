@@ -32,7 +32,7 @@ jobs:
           magick "$SRC" -alpha on -fuzz 18% -fill none -draw "matte 0,0 floodfill" -resize 512x512 -quality 92 docs/dolary/dolary-transparent-512.webp
           magick "$SRC" -alpha on -fuzz 18% -fill none -draw "matte 0,0 floodfill" -resize 192x192 -quality 92 docs/dolary/dolary-transparent-192.webp
           magick "$SRC" -background none -resize 180x180 docs/dolary/dolary-card-logo-180.png
-          magick "$SRC" -background '#111827' -alpha remove -alpha off -resize 180x180 docs/dolary/apple-touch-icon.png
+          magick "$SRC" -alpha on -fuzz 18% -fill none -draw "matte 0,0 floodfill" -background none -resize 180x180 docs/dolary/apple-touch-icon.png
           magick "$SRC" -background none -resize 512x512 docs/dolary/pwa-icon-512.png
 
           cat > docs/dolary/dolary-mark.svg <<'EOF'
