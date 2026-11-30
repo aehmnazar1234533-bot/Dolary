@@ -292,9 +292,38 @@
     fetchRate().then(function () { calculate(); });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mount, { once: true });
-  } else {
+  // pwa-app.js builds the screen markup dynamically after DOMContentLoaded.
+  // Wait for that screen instead of racing the main app.
+  var mounted = false;
+  function mountWhenReady() {
+    if (mounted) return;
+    var screen = document.getElementById(SCREEN_ID);
+    if (!screen) return;
+    mounted = true;
     mount();
   }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountWhenReady, { once: true });
+  } else {
+    mountWhenReady();
+  }
+
+  if (typeof MutationObserver !== 'undefined') {
+    var observer = new MutationObserver(function () {
+      if (!mounted) mountWhenReady();
+      if (mounted) observer.disconnect();
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  // Also retry briefly for older cached PWA builds where DOM insertion is delayed.
+  var retryCount = 0;
+  var retryTimer = setInterval(function () {
+    if (mounted || retryCount++ > 40) {
+      clearInterval(retryTimer);
+      return;
+    }
+    mountWhenReady();
+  }, 250);
 })();
