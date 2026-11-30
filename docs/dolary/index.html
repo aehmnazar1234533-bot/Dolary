@@ -256,7 +256,7 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
 </head>
 <body>
 <header class="wrap nav">
- <a class="brand" href="#home" aria-label="دولاري الصفحة الرئيسية"><span class="logo"><img src="./branding/dolary-master.svg?v=brand" alt="شعار دولاري"></span><span>DOLARY<small>دولاري</small></span></a>
+ <a class="brand" href="#home" aria-label="دولاري الصفحة الرئيسية"><span class="logo"><img src="./branding/dolary-visual.png?v=brand" alt="شعار دولاري" onerror="this.onerror=null;this.src='./branding/dolary-master.svg?v=brand'"></span><span>DOLARY<small>دولاري</small></span></a>
  <nav class="navlinks" aria-label="القائمة الرئيسية"><a href="#rate">سعر الصرف</a><a href="#convert">حوّل الآن</a><a href="#features">مميزاتنا</a></nav>
  <a class="nav-cta" href="#download">تحميل التطبيق</a>
 </header>
@@ -645,7 +645,7 @@ dailyCardLogo.crossOrigin="anonymous";
 dailyCardLogo.decoding="async";
 dailyCardLogo.onload=()=>{if(window.__dailyCardInfo)paintDolaryDailyCard(document.getElementById("dailyShareCanvas"),window.__dailyCardInfo);};
 dailyCardLogo.onerror=()=>{dailyCardLogo.dataset.failed="true";};
-dailyCardLogo.src="./branding/dolary-master.svg?v=brand";
+dailyCardLogo.src="./branding/dolary-visual.png?v=brand"; dailyCardLogo.onerror=()=>{dailyCardLogo.onerror=null;dailyCardLogo.src="./branding/dolary-master.svg?v=brand";};
 
 function drawDolaryProvinceLandmark(ctx,slug,x,y,w,h){
   ctx.save();
