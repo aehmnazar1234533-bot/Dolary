@@ -63,6 +63,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var splashOverlay: View
     private lateinit var splashLogo: View
     private lateinit var splashTitle: View
+    private lateinit var splashSubtitle: View
+    private lateinit var splashGlow: View
+    private lateinit var splashOrbit: View
+    private lateinit var splashDot1: View
+    private lateinit var splashDot2: View
+    private lateinit var splashDot3: View
     private var splashStartedAt: Long = 0L
     private var adView: AdView? = null
     private var mainPageLoaded = false
@@ -108,6 +114,12 @@ class MainActivity : AppCompatActivity() {
         splashOverlay = findViewById(R.id.splashOverlay)
         splashLogo = findViewById(R.id.splashLogo)
         splashTitle = findViewById(R.id.splashTitle)
+        splashSubtitle = findViewById(R.id.splashSubtitle)
+        splashGlow = findViewById(R.id.splashGlow)
+        splashOrbit = findViewById(R.id.splashOrbit)
+        splashDot1 = findViewById(R.id.splashDot1)
+        splashDot2 = findViewById(R.id.splashDot2)
+        splashDot3 = findViewById(R.id.splashDot3)
         splashStartedAt = System.currentTimeMillis()
         startSplashAnimation()
         adMobConsentManager = AdMobConsentManager(this)
@@ -235,36 +247,117 @@ class MainActivity : AppCompatActivity() {
         splashOverlay.visibility = View.VISIBLE
         splashOverlay.alpha = 1f
 
+        splashGlow.alpha = 0.35f
+        splashGlow.scaleX = 0.72f
+        splashGlow.scaleY = 0.72f
+
+        splashOrbit.alpha = 0f
+        splashOrbit.scaleX = 0.82f
+        splashOrbit.scaleY = 0.82f
+        splashOrbit.rotation = -12f
+
         splashLogo.alpha = 0f
-        splashLogo.scaleX = 0.94f
-        splashLogo.scaleY = 0.94f
+        splashLogo.scaleX = 0.82f
+        splashLogo.scaleY = 0.82f
+        splashLogo.translationY = 8f
+        splashLogo.rotation = -2f
+
         splashTitle.alpha = 0f
-        splashTitle.translationY = 8f
+        splashTitle.translationY = 12f
+        splashSubtitle.alpha = 0f
+        splashSubtitle.translationY = 10f
+
+        splashDot1.alpha = 0.25f
+        splashDot2.alpha = 0.25f
+        splashDot3.alpha = 0.25f
+
+        val decelerate = android.view.animation.DecelerateInterpolator()
+        val accelerate = android.view.animation.AccelerateInterpolator()
+
+        splashGlow.animate()
+            .alpha(0.9f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(720L)
+            .setInterpolator(decelerate)
+            .start()
+
+        splashOrbit.animate()
+            .alpha(0.5f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .rotation(0f)
+            .setDuration(700L)
+            .setInterpolator(decelerate)
+            .start()
 
         splashLogo.animate()
             .alpha(1f)
             .scaleX(1.04f)
             .scaleY(1.04f)
-            .rotation(0.5f)
-            .setDuration(520L)
-            .setInterpolator(android.view.animation.DecelerateInterpolator())
+            .translationY(0f)
+            .rotation(0f)
+            .setDuration(620L)
+            .setInterpolator(decelerate)
             .withEndAction {
-                splashLogo.animate().scaleX(1f).scaleY(1f).rotation(0f).setDuration(180L).start()
+                splashLogo.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(220L)
+                    .setInterpolator(decelerate)
+                    .start()
+                splashGlow.animate()
+                    .scaleX(1.08f)
+                    .scaleY(1.08f)
+                    .alpha(0.72f)
+                    .setDuration(900L)
+                    .setInterpolator(decelerate)
+                    .start()
             }
             .start()
 
         splashTitle.animate()
             .alpha(1f)
             .translationY(0f)
-            .setStartDelay(140L)
-            .setDuration(360L)
-            .setInterpolator(android.view.animation.DecelerateInterpolator())
+            .setStartDelay(150L)
+            .setDuration(420L)
+            .setInterpolator(decelerate)
+            .start()
+
+        splashSubtitle.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setStartDelay(290L)
+            .setDuration(420L)
+            .setInterpolator(decelerate)
+            .start()
+
+        animateSplashDot(splashDot1, 420L)
+        animateSplashDot(splashDot2, 560L)
+        animateSplashDot(splashDot3, 700L)
+    }
+
+    private fun animateSplashDot(dot: View, delay: Long) {
+        dot.animate()
+            .alpha(1f)
+            .scaleX(1.5f)
+            .scaleY(1.5f)
+            .setStartDelay(delay)
+            .setDuration(180L)
+            .withEndAction {
+                dot.animate()
+                    .alpha(0.35f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(220L)
+                    .start()
+            }
             .start()
     }
 
     private fun finishSplashWhenReady() {
         val elapsed = System.currentTimeMillis() - splashStartedAt
-        val remaining = (700L - elapsed).coerceAtLeast(0L)
+        val remaining = (1000L - elapsed).coerceAtLeast(0L)
         mainHandler.postDelayed({ hideSplash() }, remaining)
     }
 
@@ -272,8 +365,8 @@ class MainActivity : AppCompatActivity() {
         if (!::splashOverlay.isInitialized || splashOverlay.visibility != View.VISIBLE) return
         splashOverlay.animate()
             .alpha(0f)
-            .setDuration(220L)
-            .setInterpolator(android.view.animation.AccelerateInterpolator())
+            .setDuration(240L)
+            .setInterpolator(accelerate)
             .withEndAction {
                 splashOverlay.visibility = View.GONE
                 splashOverlay.alpha = 1f
