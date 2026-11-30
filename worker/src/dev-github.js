@@ -1,7 +1,7 @@
 const API="https://api.github.com";
 const repo=env=>env.GITHUB_REPOSITORY||"aehmnazar1234533-bot/Dolary";
 const branch=env=>env.GITHUB_BRANCH||"main";
-const headers=t=>({"Accept":"application/vnd.github+json","Authorization":"Bearer "+t,"X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"});
+const headers=t=>({"Accept":"application/vnd.github+json","Authorization":"Bearer "+t,"X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json","User-Agent":"Dolary-Worker/1.0"});
 async function gh(env,path,options={},stage="github_request"){
   if(!env.GITHUB_TOKEN)throw new Error("github_not_configured");
   const r=await fetch(API+"/repos/"+repo(env)+path,{...options,headers:{...headers(env),...(options.headers||{})}});
