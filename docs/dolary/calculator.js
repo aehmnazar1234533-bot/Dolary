@@ -18,7 +18,6 @@
 
   var direction = 'usd';
   var ratePer100 = null;
-  var rateRequest = null;
 
   function normalizeDigits(value) {
     return String(value == null ? '' : value)
@@ -52,6 +51,14 @@
     }
   }
 
+  function getAppState() {
+    try {
+      return window.__dolaryAppState || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   function selectedSlug() {
     var state = getAppState();
     return state && typeof state.selectedSlug === 'string' && state.selectedSlug ? state.selectedSlug : null;
@@ -61,12 +68,10 @@
     var state = getAppState();
     if (!state) return null;
     var slug = selectedSlug();
+    if (!slug) return null;
     var cities = Array.isArray(state.cities) ? state.cities : [];
     var city = cities.find(function (item) { return item && item.slug === slug; });
-    var cityValue = cityRate(city);
-    if (Number.isFinite(cityValue) && cityValue > 0) return cityValue;
-    var stateRate = Number(state.ratePer100);
-    return Number.isFinite(stateRate) && stateRate > 0 ? stateRate : null;
+    return cityRate(city);
   }
 
   function cityRate(city) {
@@ -83,21 +88,6 @@
     var fallback = Number(city.usd_iqd_per_100);
     return Number.isFinite(fallback) && fallback > 0 ? fallback : null;
   }
-
-  function extractRate(data) {
-    var liveRate = selectedAppRate();
-    if (Number.isFinite(liveRate) && liveRate > 0) return liveRate;
-    if (!data || typeof data !== 'object') return null;
-    var slug = selectedSlug();
-    if (!slug) return null;
-    if (Array.isArray(data.cities)) {
-      var city = data.cities.find(function (item) { return item && item.slug === slug; });
-      var cityRateValue = cityRate(city);
-      if (cityRateValue) return cityRateValue;
-    }
-    return null;
-  }
-
 
   var rateWaitRequest = null;
 
@@ -136,7 +126,7 @@
     return rateWaitRequest;
   }
 
-  async function fetchRate() {
+  function fetchRate() {
     return waitForSelectedAppRate();
   }
 
@@ -168,7 +158,7 @@
 
     var amount = numberFrom(input.value);
     var liveRate = selectedAppRate();
-    if (Number.isFinite(liveRate) && liveRate > 0) ratePer100 = liveRate;
+    ratePer100 = Number.isFinite(liveRate) && liveRate > 0 ? liveRate : null;
     var rate = Number(ratePer100);
     var result = document.getElementById(RESULT_ID);
 
@@ -222,7 +212,7 @@
     animateNumber(PAPER_ID);
     setText(REM_USD_ID, format(remainderUsd, 2) + ' USD');
     setText(REM_IQD_ID, format(remainderUsd * perDollar, 0) + ' د.ع');
-    setText(STATUS_ID, 'السعر مأخوذ من XEIQD، مع بديل خادمي عند الحاجة.');
+    setText(STATUS_ID, 'السعر مأخوذ من حالة المحافظة الحالية في دولاري.');
   }
 
   function setDirection(next) {
@@ -320,6 +310,10 @@
     renderWaiting();
     fetchRate().then(function () { calculate(); });
   }
+
+  window.addEventListener('dolary-calculator-opened', function () {
+    calculate();
+  });
 
   window.addEventListener('dolary-calculator-state', function () {
     var liveRate = selectedAppRate();

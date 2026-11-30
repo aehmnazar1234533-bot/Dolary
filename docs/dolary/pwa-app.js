@@ -117,7 +117,7 @@
     try{window.dispatchEvent(new CustomEvent('dolary-calculator-state'));}catch(_){}
   }
   var FAV_KEY='dolary.pwaFavorites.v1',UNREAD_KEY='dolary.pwaUnread.v1',HISTORY_KEY='dolary.priceAlertHistory.v1',ALERT_KEY='dolary.priceAlert.v1',KNOWN_KEY='dolary.pwaKnownNotification.v1',RATES_CACHE_KEY='dolary.pwaRatesCache.v1';
-  var calcDir='usd',firstHistoryCheck=true,lastHistorySig='';
+  var firstHistoryCheck=true,lastHistorySig='';
 
   function readJson(k,f){try{var v=JSON.parse(localStorage.getItem(k)||'null');return v===null?f:v;}catch(_){return f;}}
   function fmt(n,d){return new Intl.NumberFormat('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0}).format(n);}
@@ -165,19 +165,12 @@
         screenTransitionTimer=null;
       },330);
     }
-    var pwaProvinceSelect=document.getElementById('pwaProvinceSelect');
-  if(pwaProvinceSelect){
-    pwaProvinceSelect.addEventListener('change',function(){
-      var slug=String(pwaProvinceSelect.value||'');
-      syncSelectedProvince(slug);
-    });
-  }
-  document.querySelectorAll('.pwa-nav-item').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-pwa-screen')===id);});
+    document.querySelectorAll('.pwa-nav-item').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-pwa-screen')===id);});
     window.scrollTo(0,0);
     if(id==='pwaPrivacyScreen'){var privacyBack=document.getElementById('pwaPrivacyBack');if(privacyBack)privacyBack.focus();}
     if(id==='pwaNotificationsScreen'){setUnread(0);var h=history(),top=sig(h[0]);if(top){lastHistorySig=top;try{localStorage.setItem(KNOWN_KEY,top);}catch(_){} }try{if(navigator.clearAppBadge)navigator.clearAppBadge();}catch(_){}try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({type:'DOLARY_MARK_ALL_READ'});}catch(_){}renderNotifications();}
     if(id==='pwaSettingsScreen')renderAlertForm();
-    if(id==='pwaCalculatorScreen'){ensureCalculatorRate().then(function(ok){if(ok)calc();});}
+    if(id==='pwaCalculatorScreen'){try{window.dispatchEvent(new CustomEvent('dolary-calculator-opened'));}catch(_){} }
   }
   function favorites(){var f=readJson(FAV_KEY,[]);return Array.isArray(f)?f:[];}
   function toggleFavorite(slug){var f=favorites(),i=f.indexOf(slug);if(i>=0)f.splice(i,1);else f.unshift(slug);try{localStorage.setItem(FAV_KEY,JSON.stringify(f));}catch(_){}renderHome();renderFavorites();}
@@ -209,161 +202,19 @@
   async function sharePwaDailyCard(){var payload=await buildPwaDailySharePayload();if(!payload)return;try{if(navigator.share&&navigator.canShare&&navigator.canShare({files:[payload.file]}))await navigator.share({files:[payload.file],title:"بطاقة دولاري اليومية",text:payload.caption});else{await downloadPwaDailyShareImage(payload);window.alert("تم تجهيز بطاقة دولاري للمشاركة");}}catch(e){if(!e||e.name!=="AbortError")window.alert("تعذرت المشاركة، حاول مرة ثانية");}}
   function renderHome(){var select=document.getElementById('pwaProvinceSelect'),name=document.getElementById('pwaProvinceName'),rate=document.getElementById('pwaRateValue'),updated=document.getElementById('pwaUpdatedText'),list=document.getElementById('pwaHomeRates');if(!select||!list)return;select.replaceChildren();appState.cities.forEach(function(c){var o=document.createElement('option');o.value=c.slug;o.textContent=cityName(c);if(c.slug===appState.selectedSlug)o.selected=true;select.appendChild(o);});var selected=appState.cities.find(function(c){return c.slug===appState.selectedSlug;})||appState.cities[0];name.textContent=selected?cityName(selected):'بغداد';rate.innerHTML=Number.isFinite(Number(appState.ratePer100))?fmt(Number(appState.ratePer100))+' <small>د.ع / 100 USD</small>':'— <small>د.ع / 100 USD</small>';var selectedForCard=appState.cities.find(function(c){return c.slug===appState.selectedSlug})||appState.cities[0];renderPwaDailyCard(selectedForCard);updated.textContent=appState.rateError?(appState.updatedAt?'آخر سعر محفوظ محلياً — غير محدث':'تعذر جلب السعر'):appState.updatedAt?('آخر تحديث: '+new Date(appState.updatedAt).toLocaleString('ar-IQ',{dateStyle:'short',timeStyle:'short'})):'بانتظار البيانات';list.replaceChildren();appState.cities.filter(function(c){return rateFor(c)!=null;}).forEach(function(c){var row=document.createElement('div');row.className='pwa-city-row';var copy=document.createElement('div');copy.className='pwa-city-copy';var st=document.createElement('strong');st.textContent=cityName(c);var sm=document.createElement('small');sm.textContent=c.slug===appState.selectedSlug?'المحافظة المحددة':'اضغط النجمة لإضافتها للمفضلة';copy.append(st,sm);var v=document.createElement('strong');v.className='pwa-city-rate';var rr=rateFor(c);v.textContent=rr?fmt(rr)+' د.ع':'—';var star=document.createElement('button');star.type='button';star.className='pwa-star'+(favorites().indexOf(c.slug)>=0?' active':'');star.setAttribute('aria-label',favorites().indexOf(c.slug)>=0?'إزالة من المفضلة':'إضافة للمفضلة');star.innerHTML='<svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z"></path></svg>';star.title=favorites().indexOf(c.slug)>=0?'إزالة من المفضلة':'إضافة إلى المفضلة';star.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();toggleFavorite(c.slug);});row.append(copy,v,star);list.appendChild(row);});if(!appState.cities.length){var e=document.createElement('div');e.className='pwa-empty';e.textContent=appState.rateError?'تعذر جلب أسعار المحافظات. اضغط زر التحديث وحاول مرة ثانية.':'جاري تحميل أسعار المحافظات…';list.appendChild(e);}}
   function renderFavorites(){var list=document.getElementById('pwaFavoritesList');if(!list)return;list.replaceChildren();var fav=favorites(),items=appState.cities.filter(function(c){return fav.indexOf(c.slug)>=0;});if(!items.length){var e=document.createElement('div');e.className='pwa-empty';e.textContent='ماكو محافظات بالمفضلة بعد. ارجع للرئيسية واختر النجمة للمحافظة التي تريدها.';list.appendChild(e);return;}items.forEach(function(c){var row=document.createElement('div');row.className='pwa-city-row';var copy=document.createElement('div');copy.className='pwa-city-copy';var st=document.createElement('strong');st.textContent=cityName(c);var sm=document.createElement('small');sm.textContent='محافظة مفضلة';copy.append(st,sm);var v=document.createElement('strong');v.className='pwa-city-rate';var rr=rateFor(c);v.textContent=rr?fmt(rr)+' د.ع':'—';var star=document.createElement('button');star.type='button';star.className='pwa-star active';star.setAttribute('aria-label','إزالة من المفضلة');star.innerHTML='<svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z"></path></svg>';star.addEventListener('click',function(){toggleFavorite(c.slug);});row.append(copy,v,star);list.appendChild(row);});}
-  var calculatorRateRequest=null;
-  function setCalculatorRateFromData(data){
-    if(!data||typeof data!=='object')return false;
-    var slug=appState.selectedSlug||'baghdad';
-    var city=Array.isArray(data.cities)?data.cities.find(function(x){return x&&x.slug===slug;}):null;
-    var rate=rateFor(city);
-    /* XEIQD also exposes the global USD rate. Use it when the selected
-       governorate has no usable value or when the PWA rate list is stale. */
-    if(!Number.isFinite(rate)||rate<=0){
-      var global=Number(data&&data.usd&&data.usd.iqd_per_100);
-      if(Number.isFinite(global)&&global>0)rate=global;
-    }
-    if(!Number.isFinite(rate)||rate<=0)return false;
-    appState.ratePer100=rate;
-    appState.updatedAt=(city&&city.updated_at)||data.updated_at||null;
-    return true;
-  }
-  async function ensureCalculatorRate(){
-    if(Number.isFinite(Number(appState.ratePer100))&&Number(appState.ratePer100)>0)return true;
-    try{if(window.__dolaryRatesData&&setCalculatorRateFromData(window.__dolaryRatesData))return true;}catch(_){}
-    if(calculatorRateRequest)return calculatorRateRequest;
-    calculatorRateRequest=(async function(){
-      try{
-        var direct=await fetch('https://xeiqd.com/rates.json',{cache:'no-store',headers:{Accept:'application/json'}});
-        if(!direct.ok)throw new Error('direct_rates');
-        var directData=await direct.json();
-        if(setCalculatorRateFromData(directData))return true;
-        var fallback=Number(directData&&directData.usd&&directData.usd.iqd_per_100);
-        if(Number.isFinite(fallback)&&fallback>0){appState.ratePer100=fallback;appState.updatedAt=directData.updated_at||null;return true;}
-      }catch(_){}
-      try{
-        var response=await fetch('https://dolary.aehmnazar-1234533.workers.dev/api/rates',{cache:'no-store',headers:{Accept:'application/json'}});
-        if(!response.ok)throw new Error('rates');
-        var data=await response.json();
-        if(setCalculatorRateFromData(data))return true;
-      }catch(_){}
-      return false;
-    })();
-    return calculatorRateRequest.finally(function(){calculatorRateRequest=null;});
-  }
-  /* PWA CALCULATOR — SAME ENGINE AS THE WORKING WEBSITE CALCULATOR.
-     لا يوجد محرك حساب منفصل للحاسبة القديمة. */
-  var calculatorFrame=null;
-  function scheduleCalculator(){
-    if(calculatorFrame!==null)cancelAnimationFrame(calculatorFrame);
-    calculatorFrame=requestAnimationFrame(function(){calculatorFrame=null;calc();});
-  }
-  function calc(){
-    var input=document.getElementById('pwaCalcAmount');
-    // Robust iOS/PWA calculator: always read the live field value and current rate.
-    // Never depend on a stale DOM value or on the calculator screen being active.
-
-    var resultEl=document.getElementById('pwaCalcResult');
-    var labelEl=document.getElementById('pwaCalcResultLabel');
-    var unitEl=document.getElementById('pwaCalcUnit');
-    var breakdownEl=document.getElementById('pwaCalcBreakdown');
-    var paperEl=document.getElementById('pwaPaperCount');
-    var remUsdEl=document.getElementById('pwaRemainderUsd');
-    var remIqdEl=document.getElementById('pwaRemainderIqd');
-    if(!input)return;
-
-    // iOS/Android can preserve pasted values with thousands separators or Arabic digits.
-    // Normalize those values before Number(), otherwise e.g. "1,000" becomes NaN.
-    var inputValue='';
-    try{inputValue=String(input.value==null?'':input.value);}catch(_){}
-    if(!inputValue){
-      try{inputValue=String(input.getAttribute('value')||'');}catch(_){}
-    }
-    var rawAmount=inputValue.trim()
-      .replace(/[٬،,\s]/g, '')
-      .replace(/[٠-٩]/g, function(ch){return String(ch.charCodeAt(0)-1632);})
-      .replace(/[۰-۹]/g, function(ch){return String(ch.charCodeAt(0)-1776);})
-      .replace(/[^0-9.]/g, '');
-    var amount=Number(rawAmount);
-    var cities=Array.isArray(appState.cities)?appState.cities:[];
-    var selectedCity=cities.find(function(city){return city&&city.slug===appState.selectedSlug;})||cities[0]||null;
-    var liveRate=rateFor(selectedCity);
-    var ratePer100=Number.isFinite(Number(liveRate))&&Number(liveRate)>0?Number(liveRate):Number(appState.ratePer100);
-    // Final calculator-only fallbacks: use the already-loaded website/PWA rate before declaring no rate.
-    if(!(Number.isFinite(ratePer100)&&ratePer100>0)){
-      var globalRate=Number(window.ratePer100);
-      if(Number.isFinite(globalRate)&&globalRate>0)ratePer100=globalRate;
-    }
-    if(!(Number.isFinite(ratePer100)&&ratePer100>0)){
-      var rateNode=document.getElementById('pwaRateValue');
-      var displayed=rateNode?String(rateNode.textContent||'').replace(/[^0-9.]/g,''):'';
-      var displayedRate=Number(displayed);
-      if(Number.isFinite(displayedRate)&&displayedRate>0)ratePer100=displayedRate;
-    }
-    if(!(Number.isFinite(ratePer100)&&ratePer100>0)){
-      var cached=readJson(RATES_CACHE_KEY,null);
-      var cachedRate=cached&&cached.data&&cached.data.usd?Number(cached.data.usd.iqd_per_100):NaN;
-      if(Number.isFinite(cachedRate)&&cachedRate>0)ratePer100=cachedRate;
-    }
-    if(Number.isFinite(ratePer100)&&ratePer100>0)appState.ratePer100=ratePer100;
-    var direction=calcDir==='iqd'?'iqd':'usd';
-
-    if(labelEl)labelEl.textContent=direction==='usd'?'القيمة التقريبية بالدينار العراقي':'القيمة التقريبية بالدولار الأمريكي';
-    if(unitEl)unitEl.textContent=direction==='usd'?'USD $':'IQD د.ع';
-
-    if(!Number.isFinite(ratePer100)||ratePer100<=0){ ensureCalculatorRate().then(function(ok){if(ok)calc();}); }
-    if(!Number.isFinite(ratePer100)||ratePer100<=0||rawAmount===''||!Number.isFinite(amount)||amount<0){
-      if(resultEl)resultEl.textContent='—';
-      if(breakdownEl)breakdownEl.textContent=!Number.isFinite(ratePer100)||ratePer100<=0?'بانتظار سعر الصرف حتى يظهر الحساب.':'أدخل مبلغاً صحيحاً حتى تظهر العملية والنتيجة.';
-      if(paperEl)paperEl.textContent='—';
-      if(remUsdEl)remUsdEl.textContent='— USD';
-      if(remIqdEl)remIqdEl.textContent='— د.ع';
-      return;
-    }
-
-    var perDollar=ratePer100/100;
-    var converted=direction==='usd'?amount*perDollar:amount/perDollar;
-    var resultDigits=direction==='iqd'?2:0;
-    var format=function(value,max){return new Intl.NumberFormat('en-US',{maximumFractionDigits:max,minimumFractionDigits:max?Math.min(max,2):0}).format(value);};
-    var shownAmount=format(amount,direction==='usd'?2:0);
-    var shownRate=format(ratePer100,0);
-    var shownResult=format(converted,resultDigits);
-
-    if(!Number.isFinite(converted)){
-      if(resultEl)resultEl.textContent='—';
-      return;
-    }
-
-    if(resultEl){
-      resultEl.textContent=direction==='usd'?shownResult+' د.ع':'USD '+shownResult;
-      resultEl.style.display='block';
-      resultEl.style.visibility='visible';
-      resultEl.style.opacity='1';
-    }
-    if(breakdownEl){
-      breakdownEl.textContent=direction==='usd'
-        ?shownAmount+' USD × '+shownRate+' د.ع / 100 USD = '+shownResult+' د.ع'
-        :shownAmount+' د.ع ÷ '+format(perDollar,2)+' د.ع / USD = '+shownResult+' USD';
-    }
-
-    var usdAmount=direction==='usd'?amount:converted;
-    // Paper calculation is always based on 100 USD notes, regardless of direction.
-    // Round only display values; keep the conversion itself at full precision.
-    var papers=Math.floor((usdAmount+1e-9)/100);
-    var remainderUsd=Math.max(0,usdAmount-(papers*100));
-    if(remainderUsd<1e-9)remainderUsd=0;
-    var remainderIqd=remainderUsd*perDollar;
-    if(Math.abs(remainderIqd)<0.5)remainderIqd=0;
-    if(paperEl)paperEl.textContent=format(papers,0);
-    if(remUsdEl)remUsdEl.textContent=format(remainderUsd,2)+' USD';
-    if(remIqdEl)remIqdEl.textContent=format(remainderIqd,0)+' د.ع';
-  }
+  function renderAlertForm(){var sel=document.getElementById('pwaAlertProvince'),target=document.getElementById('pwaAlertTarget'),cond=document.getElementById('pwaAlertCondition'),status=document.getElementById('pwaAlertStatus'),rule=readJson(ALERT_KEY,null);if(!sel)return;sel.replaceChildren();appState.cities.forEach(function(c){var o=document.createElement('option');o.value=c.slug;o.textContent=cityName(c);if(rule&&rule.slug===c.slug)o.selected=true;sel.appendChild(o);});if(rule){target.value=String(rule.target);cond.value=rule.condition;status.textContent='تنبيه مفعّل لمحافظة '+rule.province+'.';}else{target.value='';status.textContent='التنبيه يعمل عند فحص السعر أثناء تشغيل دولاري.';}}
+  function permissionStatus(){var el=document.getElementById('pwaPermissionStatus');if(!el)return;el.textContent=('Notification'in window)?(Notification.permission==='granted'?'إشعارات دولاري مفعّلة على هذا الجهاز.':Notification.permission==='denied'?'الإشعارات موقوفة من إعدادات الآيفون.':'اضغط لتفعيل إشعارات دولاري.'):'إشعارات الويب غير مدعومة هنا.';}
+  function applyRatesData(data,stale){if(!data||!Array.isArray(data.cities))throw new Error('data');var cities=data.cities.filter(function(c){return c&&typeof c.slug==='string'&&rateFor(c)!==null;});if(!cities.length)throw new Error('empty_rates');appState.cities=cities;appState.rateError=Boolean(stale);var saved=localStorage.getItem('dolary.pwaSelectedProvince.v1');appState.selectedSlug=saved||((cities.find(function(c){return c.slug==='baghdad';})||cities[0]||{}).slug||'baghdad');var sel=cities.find(function(c){return c.slug===appState.selectedSlug;})||cities[0];if(sel){appState.selectedSlug=sel.slug;appState.ratePer100=rateFor(sel);appState.updatedAt=sel.updated_at||data.updated_at||null;}renderHome();renderFavorites();renderAlertForm();notifyCalculatorState();}
 
   function renderAlertForm(){var sel=document.getElementById('pwaAlertProvince'),target=document.getElementById('pwaAlertTarget'),cond=document.getElementById('pwaAlertCondition'),status=document.getElementById('pwaAlertStatus'),rule=readJson(ALERT_KEY,null);if(!sel)return;sel.replaceChildren();appState.cities.forEach(function(c){var o=document.createElement('option');o.value=c.slug;o.textContent=cityName(c);if(rule&&rule.slug===c.slug)o.selected=true;sel.appendChild(o);});if(rule){target.value=String(rule.target);cond.value=rule.condition;status.textContent='تنبيه مفعّل لمحافظة '+rule.province+'.';}else{target.value='';status.textContent='التنبيه يعمل عند فحص السعر أثناء تشغيل دولاري.';}}
   function permissionStatus(){var el=document.getElementById('pwaPermissionStatus');if(!el)return;el.textContent=('Notification'in window)?(Notification.permission==='granted'?'إشعارات دولاري مفعّلة على هذا الجهاز.':Notification.permission==='denied'?'الإشعارات موقوفة من إعدادات الآيفون.':'اضغط لتفعيل إشعارات دولاري.'):'إشعارات الويب غير مدعومة هنا.';}
-  function applyRatesData(data,stale){if(!data||!Array.isArray(data.cities))throw new Error('data');var cities=data.cities.filter(function(c){return c&&typeof c.slug==='string'&&rateFor(c)!==null;});if(!cities.length)throw new Error('empty_rates');appState.cities=cities;appState.rateError=Boolean(stale);var saved=localStorage.getItem('dolary.pwaSelectedProvince.v1');appState.selectedSlug=saved||((cities.find(function(c){return c.slug==='baghdad';})||cities[0]||{}).slug||'baghdad');var sel=cities.find(function(c){return c.slug===appState.selectedSlug;})||cities[0];if(sel){appState.selectedSlug=sel.slug;appState.ratePer100=rateFor(sel);appState.updatedAt=sel.updated_at||data.updated_at||null;}notifyCalculatorState();renderHome();renderFavorites();calc();renderAlertForm();}
-
-  function renderAlertForm(){var sel=document.getElementById('pwaAlertProvince'),target=document.getElementById('pwaAlertTarget'),cond=document.getElementById('pwaAlertCondition'),status=document.getElementById('pwaAlertStatus'),rule=readJson(ALERT_KEY,null);if(!sel)return;sel.replaceChildren();appState.cities.forEach(function(c){var o=document.createElement('option');o.value=c.slug;o.textContent=cityName(c);if(rule&&rule.slug===c.slug)o.selected=true;sel.appendChild(o);});if(rule){target.value=String(rule.target);cond.value=rule.condition;status.textContent='تنبيه مفعّل لمحافظة '+rule.province+'.';}else{target.value='';status.textContent='التنبيه يعمل عند فحص السعر أثناء تشغيل دولاري.';}}
-  function permissionStatus(){var el=document.getElementById('pwaPermissionStatus');if(!el)return;el.textContent=('Notification'in window)?(Notification.permission==='granted'?'إشعارات دولاري مفعّلة على هذا الجهاز.':Notification.permission==='denied'?'الإشعارات موقوفة من إعدادات الآيفون.':'اضغط لتفعيل إشعارات دولاري.'):'إشعارات الويب غير مدعومة هنا.';}
-  function applyRatesData(data,stale){if(!data||!Array.isArray(data.cities))throw new Error('data');var cities=data.cities.filter(function(c){return c&&typeof c.slug==='string'&&rateFor(c)!==null;});if(!cities.length)throw new Error('empty_rates');appState.cities=cities;appState.rateError=Boolean(stale);var saved=localStorage.getItem('dolary.pwaSelectedProvince.v1');appState.selectedSlug=saved||((cities.find(function(c){return c.slug==='baghdad';})||cities[0]||{}).slug||'baghdad');var sel=cities.find(function(c){return c.slug===appState.selectedSlug;})||cities[0];if(sel){appState.selectedSlug=sel.slug;appState.ratePer100=rateFor(sel);appState.updatedAt=sel.updated_at||data.updated_at||null;}renderHome();renderFavorites();calc();renderAlertForm();}
+  var pwaProvinceSelect=document.getElementById('pwaProvinceSelect');
+  if(pwaProvinceSelect){
+    pwaProvinceSelect.addEventListener('change',function(){
+      var slug=String(pwaProvinceSelect.value||'');
+      syncSelectedProvince(slug);
+    });
+  }
   function syncSelectedProvince(slug){
     var city=appState.cities.find(function(c){return c&&c.slug===slug;})||null;
     if(!city)return false;
@@ -374,7 +225,6 @@
     notifyCalculatorState();
     renderHome();
     renderFavorites();
-    calc();
     renderAlertForm();
     return true;
   }
@@ -406,18 +256,6 @@
       else{await downloadPwaDailyShareImage(payload);showPwaToast('تم تجهيز بطاقة دولاري للمشاركة');}
     }catch(error){if(error&&error.name!=='AbortError')showPwaToast('تعذرت المشاركة، حاول مرة ثانية');}
   });
-  document.addEventListener('visibilitychange',function(){
-    if(!document.hidden){
-      var screen=document.getElementById('pwaCalculatorScreen');
-      if(screen&&screen.classList.contains('active'))scheduleCalculator();
-    }
-  });
-  var pwaCalcInput=document.getElementById('pwaCalcAmount');
-  if(pwaCalcInput){
-    ['input','change','keyup','paste','blur'].forEach(function(eventName){pwaCalcInput.addEventListener(eventName,scheduleCalculator);});
-    pwaCalcInput.addEventListener('beforeinput',function(){setTimeout(scheduleCalculator,0);});
-  }
-  document.querySelectorAll('#pwaCalcDirection button').forEach(function(b){b.addEventListener('click',function(){calcDir=b.getAttribute('data-dir')==='iqd'?'iqd':'usd';document.querySelectorAll('#pwaCalcDirection button').forEach(function(x){var active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));});scheduleCalculator();});});
   document.getElementById('pwaPermissionBtn').addEventListener('click',async function(){if(!('Notification'in window)){permissionStatus();return;}try{await Notification.requestPermission();}catch(_){}permissionStatus();});
   document.getElementById('pwaSaveAlert').addEventListener('click',async function(){var slug=document.getElementById('pwaAlertProvince').value,target=Number(document.getElementById('pwaAlertTarget').value),condition=document.getElementById('pwaAlertCondition').value,city=appState.cities.find(function(c){return c.slug===slug;}),status=document.getElementById('pwaAlertStatus');if(!city||!Number.isFinite(target)||target<=0){status.textContent='اكتب سعراً مستهدفاً صحيحاً أولاً.';return;}if('Notification'in window&&Notification.permission!=='granted'){try{await Notification.requestPermission();}catch(_){}}var rule={slug:slug,province:cityName(city),condition:condition,target:target};try{localStorage.setItem(ALERT_KEY,JSON.stringify(rule));status.textContent='تم تفعيل التنبيه لمحافظة '+rule.province+'.';}catch(_){status.textContent='تعذر حفظ التنبيه على هذا الجهاز.';}});
   document.getElementById('pwaRemoveAlert').addEventListener('click',function(){try{localStorage.removeItem(ALERT_KEY);}catch(_){}renderAlertForm();});
