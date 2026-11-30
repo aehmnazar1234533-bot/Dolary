@@ -251,147 +251,150 @@ class MainActivity : AppCompatActivity() {
         splashOverlay.visibility = View.VISIBLE
         splashOverlay.alpha = 1f
 
-        splashGlow.alpha = 0.35f
-        splashGlow.scaleX = 0.72f
-        splashGlow.scaleY = 0.72f
+        // Premium motion: one calm, continuous easing curve instead of abrupt spring-like jumps.
+        val smooth = android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f)
+        val soft = android.view.animation.PathInterpolator(0.33f, 1f, 0.68f, 1f)
+
+        splashGlow.alpha = 0.18f
+        splashGlow.scaleX = 0.78f
+        splashGlow.scaleY = 0.78f
 
         splashOrbit.alpha = 0f
-        splashOrbit.scaleX = 0.82f
-        splashOrbit.scaleY = 0.82f
-        splashOrbit.rotation = -12f
+        splashOrbit.scaleX = 0.88f
+        splashOrbit.scaleY = 0.88f
+        splashOrbit.rotation = -8f
 
         splashInnerRing.alpha = 0f
-        splashInnerRing.scaleX = 0.72f
-        splashInnerRing.scaleY = 0.72f
-        splashInnerRing.rotation = 18f
+        splashInnerRing.scaleX = 0.84f
+        splashInnerRing.scaleY = 0.84f
+        splashInnerRing.rotation = 10f
 
         splashShimmer.alpha = 0f
-        splashShimmer.translationX = -150f
+        splashShimmer.translationX = -170f
         splashShimmer.rotation = 22f
 
         splashLogo.alpha = 0f
-        splashLogo.scaleX = 0.82f
-        splashLogo.scaleY = 0.82f
-        splashLogo.translationY = 8f
-        splashLogo.rotation = -2f
+        splashLogo.scaleX = 0.90f
+        splashLogo.scaleY = 0.90f
+        splashLogo.translationY = 6f
+        splashLogo.rotation = -1f
 
         splashTitle.alpha = 0f
-        splashTitle.translationY = 12f
+        splashTitle.translationY = 8f
         splashSubtitle.alpha = 0f
-        splashSubtitle.translationY = 10f
+        splashSubtitle.translationY = 7f
 
-        splashDot1.alpha = 0.25f
-        splashDot2.alpha = 0.25f
-        splashDot3.alpha = 0.25f
-
-        val decelerate = android.view.animation.DecelerateInterpolator()
-        val accelerate = android.view.animation.AccelerateInterpolator()
+        splashDot1.alpha = 0.22f
+        splashDot2.alpha = 0.22f
+        splashDot3.alpha = 0.22f
 
         splashGlow.animate()
-            .alpha(0.9f)
+            .alpha(0.78f)
             .scaleX(1f)
             .scaleY(1f)
-            .setDuration(720L)
-            .setInterpolator(decelerate)
+            .setDuration(900L)
+            .setInterpolator(soft)
             .start()
 
         splashOrbit.animate()
-            .alpha(0.5f)
+            .alpha(0.42f)
             .scaleX(1f)
             .scaleY(1f)
             .rotation(0f)
-            .setDuration(700L)
-            .setInterpolator(decelerate)
+            .setDuration(850L)
+            .setInterpolator(smooth)
             .start()
 
         splashInnerRing.animate()
-            .alpha(0.72f)
+            .alpha(0.58f)
             .scaleX(1f)
             .scaleY(1f)
             .rotation(0f)
-            .setStartDelay(170L)
-            .setDuration(760L)
-            .setInterpolator(decelerate)
+            .setStartDelay(90L)
+            .setDuration(900L)
+            .setInterpolator(smooth)
             .start()
 
         splashShimmer.animate()
-            .alpha(0.18f)
-            .translationX(150f)
-            .setStartDelay(420L)
-            .setDuration(520L)
-            .setInterpolator(decelerate)
+            .alpha(0.14f)
+            .translationX(170f)
+            .setStartDelay(360L)
+            .setDuration(720L)
+            .setInterpolator(smooth)
             .start()
 
         splashLogo.animate()
             .alpha(1f)
-            .scaleX(1.04f)
-            .scaleY(1.04f)
+            .scaleX(1.015f)
+            .scaleY(1.015f)
             .translationY(0f)
             .rotation(0f)
-            .setDuration(620L)
-            .setInterpolator(decelerate)
+            .setDuration(720L)
+            .setInterpolator(smooth)
             .withEndAction {
                 splashLogo.animate()
                     .scaleX(1f)
                     .scaleY(1f)
-                    .setDuration(220L)
-                    .setInterpolator(decelerate)
+                    .setDuration(360L)
+                    .setInterpolator(soft)
                     .start()
-                splashGlow.animate()
-                    .scaleX(1.08f)
-                    .scaleY(1.08f)
-                    .alpha(0.72f)
-                    .setDuration(900L)
-                    .setInterpolator(decelerate)
-                    .start()
-
-                val pulse = android.animation.ValueAnimator.ofFloat(0.88f, 1.08f, 0.96f, 1.02f)
-                pulse.duration = 1500L
-                pulse.repeatCount = 0
-                pulse.addUpdateListener {
-                    val value = it.animatedValue as Float
-                    splashGlow.scaleX = value
-                    splashGlow.scaleY = value
-                    splashInnerRing.alpha = 0.42f + (value - 0.88f) * 1.25f
-                }
-                pulse.start()
             }
             .start()
 
         splashTitle.animate()
             .alpha(1f)
             .translationY(0f)
-            .setStartDelay(150L)
-            .setDuration(420L)
-            .setInterpolator(decelerate)
+            .setStartDelay(190L)
+            .setDuration(560L)
+            .setInterpolator(smooth)
             .start()
 
         splashSubtitle.animate()
             .alpha(1f)
             .translationY(0f)
-            .setStartDelay(290L)
-            .setDuration(420L)
-            .setInterpolator(decelerate)
+            .setStartDelay(300L)
+            .setDuration(560L)
+            .setInterpolator(smooth)
             .start()
 
-        animateSplashDot(splashDot1, 420L)
-        animateSplashDot(splashDot2, 560L)
-        animateSplashDot(splashDot3, 700L)
+        animateSplashDot(splashDot1, 500L)
+        animateSplashDot(splashDot2, 620L)
+        animateSplashDot(splashDot3, 740L)
+
+        // Very subtle breathing effect; it never snaps or overshoots.
+        val pulse = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 1800L
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            repeatMode = android.animation.ValueAnimator.REVERSE
+            interpolator = android.view.animation.LinearInterpolator()
+            addUpdateListener {
+                val t = it.animatedFraction
+                val ease = 0.5f - 0.5f * kotlin.math.cos(t * Math.PI).toFloat()
+                val scale = 1f + ease * 0.018f
+                splashGlow.scaleX = scale
+                splashGlow.scaleY = scale
+                splashInnerRing.alpha = 0.52f + ease * 0.10f
+            }
+        }
+        pulse.start()
+        splashOverlay.setTag(android.R.id.content, pulse)
     }
 
     private fun animateSplashDot(dot: View, delay: Long) {
         dot.animate()
-            .alpha(1f)
-            .scaleX(1.5f)
-            .scaleY(1.5f)
+            .alpha(0.95f)
+            .scaleX(1.22f)
+            .scaleY(1.22f)
             .setStartDelay(delay)
-            .setDuration(180L)
+            .setDuration(300L)
+            .setInterpolator(android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f))
             .withEndAction {
                 dot.animate()
-                    .alpha(0.35f)
+                    .alpha(0.32f)
                     .scaleX(1f)
                     .scaleY(1f)
-                    .setDuration(220L)
+                    .setDuration(360L)
+                    .setInterpolator(android.view.animation.PathInterpolator(0.33f, 1f, 0.68f, 1f))
                     .start()
             }
             .start()
@@ -405,18 +408,22 @@ class MainActivity : AppCompatActivity() {
 
     private fun hideSplash() {
         if (!::splashOverlay.isInitialized || splashOverlay.visibility != View.VISIBLE) return
+        (splashOverlay.getTag(android.R.id.content) as? android.animation.ValueAnimator)?.cancel()
+
+        val smoothOut = android.view.animation.PathInterpolator(0.33f, 1f, 0.68f, 1f)
+
         splashLogo.animate()
-            .scaleX(1.035f)
-            .scaleY(1.035f)
+            .scaleX(1.01f)
+            .scaleY(1.01f)
             .alpha(1f)
-            .setDuration(90L)
-            .setInterpolator(android.view.animation.AccelerateDecelerateInterpolator())
+            .setDuration(180L)
+            .setInterpolator(smoothOut)
             .start()
 
         splashOverlay.animate()
             .alpha(0f)
-            .setDuration(280L)
-            .setInterpolator(android.view.animation.AccelerateInterpolator())
+            .setDuration(360L)
+            .setInterpolator(smoothOut)
             .withEndAction {
                 splashOverlay.visibility = View.GONE
                 splashOverlay.alpha = 1f
