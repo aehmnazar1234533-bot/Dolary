@@ -72,6 +72,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var splashDot2: View
     private lateinit var splashDot3: View
     private var splashStartedAt: Long = 0L
+    private var splashFinishScheduled = false
+    @Volatile private var liveRatesReady = false
     private var adView: AdView? = null
     private var mainPageLoaded = false
     private var adConsentReady = false
@@ -189,7 +191,7 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 progressBar.visibility = View.GONE
                 mainPageLoaded = true
-                finishSplashWhenReady()
+                // Keep the premium splash visible until a valid live rate payload is ready.
                 loadAdsWhenReady()
                 webView.evaluateJavascript("(function(){try{if(window.posthog&&window.posthog.register){window.posthog.register({platform:'android_app',app_name:'dolary'});}}catch(e){}})();", null)
                 webView.evaluateJavascript("(function(){try{var m=document.getElementById('provinceModal');if(m){m.classList.add('hidden');m.classList.remove('closing');m.style.pointerEvents='none';}}catch(e){}})();", null)
@@ -397,9 +399,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun finishSplashWhenReady() {
+        if (!mainPageLoaded || !liveRatesReady || splashFinishScheduled) return
+        splashFinishScheduled = true
+
+        // Give the splash a little more breathing room even when the rates arrive quickly.
+        val minimumSplashDuration = 1600L
         val elapsed = System.currentTimeMillis() - splashStartedAt
-        val remaining = (1000L - elapsed).coerceAtLeast(0L)
-        mainHandler.postDelayed({ hideSplash() }, remaining)
+        val remaining = (minimumSplashDuration - elapsed).coerceAtLeast(0L)
+
+        mainHandler.postDelayed({
+            if (isFinishing || isDestroyed) return@postDelayed
+            hideSplash()
+        }, remaining)
     }
 
     private fun hideSplash() {
@@ -917,6 +928,9 @@ class MainActivity : AppCompatActivity() {
                     if (requestId != latestRatesRequestId || isFinishing || isDestroyed) return@post
                     prefs.edit().putString(KEY_LAST_JSON, response).apply()
                     progressBar.visibility = View.GONE
+                    // Only release the splash after the live response contains a usable price.
+                    liveRatesReady = true
+                    finishSplashWhenReady()
                     webView.evaluateJavascript(
                         "window.setLiveRates(${JSONObject.quote(response)}, false, false);",
                         null
