@@ -593,6 +593,22 @@ class MainActivity : AppCompatActivity() {
 
     inner class AndroidBridge {
         @JavascriptInterface
+        fun setCalculatorBannerVisible(visible: Boolean) {
+            runOnUiThread {
+                if (visible) {
+                    adContainer.visibility = View.VISIBLE
+                    adView?.visibility = View.VISIBLE
+                    if (adView != null && adConsentReady && !adsRequested) {
+                        loadAdsWhenReady()
+                    }
+                } else {
+                    adView?.visibility = View.INVISIBLE
+                    adContainer.visibility = View.GONE
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun refreshRates() {
             runOnUiThread { fetchRates() }
         }
