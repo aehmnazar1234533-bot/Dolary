@@ -28,14 +28,15 @@ jobs:
           set -euo pipefail
           SRC="docs/dolary/branding/dolary-master.svg"
 
-          magick "$SRC" -background none -resize 512x512 -quality 92 docs/dolary/dolary-512.webp
-          magick "$SRC" -background none -resize 192x192 -quality 92 docs/dolary/dolary-192.webp
-          magick "$SRC" -alpha on -fuzz 18% -fill none -draw "color 0,0 floodfill" -resize 512x512 -quality 92 docs/dolary/dolary-transparent-512.webp
-          magick "$SRC" -alpha on -fuzz 18% -fill none -draw "color 0,0 floodfill" -resize 192x192 -quality 92 docs/dolary/dolary-transparent-192.webp
-          magick "$SRC" -background none -resize 180x180 docs/dolary/dolary-card-logo-180.png
-          magick "$SRC" -alpha on -fuzz 18% -fill none -draw "color 0,0 floodfill" -background none -resize 180x180 docs/dolary/apple-touch-icon.png
-          magick "$SRC" -background none -resize 512x512 docs/dolary/pwa-icon-512.png
-          magick "$SRC" -background none -resize 512x512 play_store/graphics/icon_512.png
+          rsvg-convert -w 512 -h 512 "$SRC" > /tmp/dolary-master-512.png
+          magick /tmp/dolary-master-512.png -background none -resize 512x512 -quality 92 docs/dolary/dolary-512.webp
+          magick /tmp/dolary-master-512.png -background none -resize 192x192 -quality 92 docs/dolary/dolary-192.webp
+          magick /tmp/dolary-master-512.png -alpha on -fuzz 18% -fill none -draw "color 0,0 floodfill" -resize 512x512 -quality 92 docs/dolary/dolary-transparent-512.webp
+          magick /tmp/dolary-master-512.png -alpha on -fuzz 18% -fill none -draw "color 0,0 floodfill" -resize 192x192 -quality 92 docs/dolary/dolary-transparent-192.webp
+          magick /tmp/dolary-master-512.png -background none -resize 180x180 docs/dolary/dolary-card-logo-180.png
+          magick /tmp/dolary-master-512.png -alpha on -fuzz 18% -fill none -draw "color 0,0 floodfill" -background none -resize 180x180 docs/dolary/apple-touch-icon.png
+          magick /tmp/dolary-master-512.png -background none -resize 512x512 docs/dolary/pwa-icon-512.png
+          magick /tmp/dolary-master-512.png -background none -resize 512x512 play_store/graphics/icon_512.png
 
           cat > docs/dolary/dolary-mark.svg <<'EOF'
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="دولاري"><image href="./branding/dolary-master.svg" x="0" y="0" width="512" height="512" preserveAspectRatio="none"/></svg>
