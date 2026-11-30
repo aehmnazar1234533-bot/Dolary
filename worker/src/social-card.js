@@ -9,7 +9,7 @@ export function socialCaption(v,province="بغداد"){
   const f=n.toLocaleString("en-US");
   return ["سعر الدولار اليوم في العراق","",province+": "+f+" د.ع لكل 100 دولار","","تابع آخر تحديثات سعر الصرف عبر دولاري:","https://aehamtech.top/dolary/","","#دولاري #سعر_الدولار #العراق"].join("\n");
 }
-export function buildSocialCardHtml(v,province="بغداد",logoUrl="https://aehamtech.top/dolary/dolary-mark.svg"){
+export function buildSocialCardHtml(v,province="بغداد",logoUrl="https://aehamtech.top/dolary/dolary-mark.svg?v=4"){
   const n=normalizeSocialRate(v);if(n==null)throw new Error("invalid_social_rate");
   const f=n.toLocaleString("en-US"),p=esc(province),logo=esc(logoUrl);
   const overlay=[
