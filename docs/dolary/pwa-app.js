@@ -239,7 +239,6 @@
       var cachedRate=cached&&cached.data&&cached.data.usd?Number(cached.data.usd.iqd_per_100):NaN;
       if(Number.isFinite(cachedRate)&&cachedRate>0)ratePer100=cachedRate;
     }
-    }
     if(Number.isFinite(ratePer100)&&ratePer100>0)appState.ratePer100=ratePer100;
     var direction=calcDir==='iqd'?'iqd':'usd';
 
@@ -329,8 +328,6 @@
       else{await downloadPwaDailyShareImage(payload);showPwaToast('تم تجهيز بطاقة دولاري للمشاركة');}
     }catch(error){if(error&&error.name!=='AbortError')showPwaToast('تعذرت المشاركة، حاول مرة ثانية');}
   });
-  document.getElementById('pwaShareDailyInstagram').addEventListener('click',()=>preparePwaSocialPost('instagram'));
-  document.getElementById('pwaShareDailyFacebook').addEventListener('click',()=>preparePwaSocialPost('facebook'));
   document.addEventListener('visibilitychange',function(){
     if(!document.hidden){
       var screen=document.getElementById('pwaCalculatorScreen');
