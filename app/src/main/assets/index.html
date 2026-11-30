@@ -357,11 +357,23 @@ button:focus-visible,.nav-item:focus-visible{outline:3px solid rgba(23,105,255,.
 
 
 /* ===== Static professional calculator ===== */
+/* Override the global screen motion rules. */
+#calculatorScreen.screen.active > *,
+#calculatorScreen.screen.active .page-title,
+#calculatorScreen.screen.active .calculator-card,
+#calculatorScreen.screen.active .calculator-card *{
+  animation:none!important;
+  animation-delay:0!important;
+  transition:none!important;
+  transform:none;
+}
 #calculatorScreen,
 #calculatorScreen *{
   animation:none!important;
   transition:none!important;
 }
+#calculatorScreen{display:block!important}
+#calculatorScreen.screen:not(.active){display:none!important}
 #calculatorScreen .calculator-card{
   border-radius:22px;
   box-shadow:0 8px 24px rgba(18,38,76,.07);
