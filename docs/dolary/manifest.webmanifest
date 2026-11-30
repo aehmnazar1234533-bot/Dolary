@@ -18,13 +18,13 @@
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "./dolary-192.webp?v=brand",
+      "src": "./dolary-transparent-192.webp?v=brand",
       "sizes": "192x192",
       "type": "image/webp",
       "purpose": "any"
     },
     {
-      "src": "./dolary-512.webp?v=brand",
+      "src": "./dolary-transparent-512.webp?v=brand",
       "sizes": "512x512",
       "type": "image/webp",
       "purpose": "any maskable"
