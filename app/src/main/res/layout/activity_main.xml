@@ -57,6 +57,23 @@
                 android:alpha="0.42"
                 android:background="@drawable/splash_orbit" />
 
+            <View
+                android:id="@+id/splashInnerRing"
+                android:layout_width="172dp"
+                android:layout_height="172dp"
+                android:layout_gravity="center"
+                android:alpha="0"
+                android:background="@drawable/splash_ring_inner" />
+
+            <View
+                android:id="@+id/splashShimmer"
+                android:layout_width="76dp"
+                android:layout_height="190dp"
+                android:layout_gravity="center"
+                android:alpha="0"
+                android:background="@drawable/splash_shimmer"
+                android:rotation="22" />
+
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -70,7 +87,8 @@
                     android:layout_height="138dp"
                     android:contentDescription="@string/app_name"
                     android:scaleType="centerInside"
-                    android:src="@drawable/dolary_visual" />
+                    android:src="@drawable/dolary_visual"
+                    android:elevation="4dp" />
 
                 <TextView
                     android:id="@+id/splashTitle"
