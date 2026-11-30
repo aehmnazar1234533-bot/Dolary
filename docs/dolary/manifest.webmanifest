@@ -13,18 +13,18 @@
     "minimal-ui"
   ],
   "background_color": "#080d1b",
-  "theme_color": "#080d1b",
+  "theme_color": "#606094",
   "orientation": "portrait-primary",
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "./branding/dolary-master.svg?v=brand",
+      "src": "./dolary-192.webp?v=brand",
       "sizes": "192x192",
       "type": "image/webp",
       "purpose": "any"
     },
     {
-      "src": "./branding/dolary-master.svg?v=brand",
+      "src": "./dolary-512.webp?v=brand",
       "sizes": "512x512",
       "type": "image/webp",
       "purpose": "any maskable"
