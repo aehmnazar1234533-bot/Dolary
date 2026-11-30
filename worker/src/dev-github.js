@@ -3,8 +3,9 @@ const repo=env=>env.GITHUB_REPOSITORY||"aehmnazar1234533-bot/Dolary";
 const branch=env=>env.GITHUB_BRANCH||"main";
 const headers=t=>({"Accept":"application/vnd.github+json","Authorization":"Bearer "+t,"X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json","User-Agent":"Dolary-Worker/1.0"});
 async function gh(env,path,options={},stage="github_request"){
-  if(!env.GITHUB_TOKEN)throw new Error("github_not_configured");
-  const r=await fetch(API+"/repos/"+repo(env)+path,{...options,headers:{...headers(env),...(options.headers||{})}});
+  const token=String(env.GITHUB_TOKEN||"").trim();
+  if(!token)throw new Error("github_not_configured");
+  const r=await fetch(API+"/repos/"+repo(env)+path,{...options,headers:{...headers(token),...(options.headers||{})}});
   const body=await r.text();
   let d;try{d=body?JSON.parse(body):null}catch(_){d=null}
   if(!r.ok){
