@@ -614,7 +614,7 @@ html[dir=ltr]{--dx:1}
   width:100%;
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
-  grid-template-rows:repeat(5,44px);
+  grid-template-rows:repeat(4,46px);
   gap:5px;
 }
 #calculatorScreen .calculator-key{
@@ -687,7 +687,7 @@ html[dir=ltr]{--dx:1}
   #calculatorScreen .calculator-display-copy input{height:37px;font-size:28px}
   #calculatorScreen .calculator-direction-switch{width:36px;height:36px}
   #calculatorScreen .calculator-quick{height:34px;font-size:12px}
-  #calculatorScreen .calculator-keypad-main{grid-template-rows:repeat(5,40px);gap:4px}
+  #calculatorScreen .calculator-keypad-main{grid-template-rows:repeat(4,42px);gap:4px}
   #calculatorScreen .calculator-key{border-radius:11px;font-size:17px}
 }
 @media (max-height:700px){
@@ -697,7 +697,7 @@ html[dir=ltr]{--dx:1}
   #calculatorScreen .calculator-display-copy input{height:34px;font-size:27px}
   #calculatorScreen .calculator-direction-switch{width:34px;height:34px}
   #calculatorScreen .calculator-quick{height:32px}
-  #calculatorScreen .calculator-keypad-main{grid-template-rows:repeat(5,38px);gap:4px}
+  #calculatorScreen .calculator-keypad-main{grid-template-rows:repeat(4,40px);gap:4px}
   #calculatorScreen .calculator-key{border-radius:10px;font-size:16px}
 }
 </style>
@@ -845,9 +845,6 @@ html[dir=ltr]{--dx:1}
                 </div>
                 <span id="calculatorInputUnit" class="calculator-display-unit">USD</span>
               </div>
-              <button type="button" class="calculator-direction-switch" data-calculator-action="swap" aria-label="تبديل اتجاه التحويل">
-                <svg viewBox="0 0 24 24"><path d="M7 7h10M13 3l4 4-4 4M17 17H7M11 13l-4 4 4 4"/></svg>
-              </button>
             </div>
           </section>
 
@@ -877,11 +874,6 @@ html[dir=ltr]{--dx:1}
             <button type="button" class="calculator-key" data-key="000">000</button>
             <button type="button" class="calculator-key" data-key="0">0</button>
             <button type="button" class="calculator-key key-swap" data-calculator-action="swap"><strong>↔</strong><span>تبديل</span></button>
-
-            <button type="button" class="calculator-key key-bottom" data-key="100"><strong>100</strong><span>ورقة</span></button>
-            <button type="button" class="calculator-key key-bottom" data-key="50"><strong>50</strong><span>ورقة</span></button>
-            <button type="button" class="calculator-key key-bottom" data-key="10"><strong>10</strong><span>ورقة</span></button>
-            <button type="button" class="calculator-key key-bottom" data-key="clear"><strong>C</strong><span>مسح</span></button>
           </div>
 
           <div class="calculator-hidden-legacy" aria-hidden="true">
@@ -2160,72 +2152,168 @@ window.setLiveRatesError = function(message) {
 
 
 let converterDirection="usd";
-function updatePaperCalculator(usdAmount,perDollar){const countEl=document.getElementById("paperCount"),usdEl=document.getElementById("paperRemainderUsd"),iqdEl=document.getElementById("paperRemainderIqd");if(!countEl||!usdEl||!iqdEl)return;const amount=Number(usdAmount),rate=Number(perDollar);if(!Number.isFinite(amount)||amount<0||!Number.isFinite(rate)||rate<=0){countEl.textContent="—";usdEl.textContent="— USD";iqdEl.textContent="— د.ع";return;}const papers=Math.floor((amount+1e-9)/100),remainderUsd=Math.max(0,amount-papers*100),remainderIqd=remainderUsd*rate;countEl.textContent=new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).format(papers);usdEl.textContent=new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}).format(remainderUsd)+" USD";iqdEl.textContent=new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).format(remainderIqd)+" د.ع";}function updateAdvancedConverter(){const amount=Number(document.getElementById("converterAmount")?.value),result=document.getElementById("converterResult"),label=document.getElementById("converterResultLabel"),note=document.getElementById("converterRateNote"),breakdown=document.getElementById("converterBreakdown"),inputUnit=document.getElementById("calculatorInputUnit"),rateSummary=document.getElementById("calculatorRateSummary"),summaryAmount=document.getElementById("calcSummaryAmount"),summaryPapers=document.getElementById("calcSummaryPapers"),p=provinces.find(x=>x.name===selectedProvince)||provinces[0];if(!result||!label||!note)return;if(!p||!Number.isFinite(Number(p.rate))||Number(p.rate)<=0){result.textContent="السعر غير متاح";if(summaryAmount)summaryAmount.textContent="—";if(summaryPapers)summaryPapers.textContent="—";if(breakdown)breakdown.textContent="السعر غير متاح حالياً";updatePaperCalculator(NaN,NaN);return;}const perDollar=Number(p.rate)/100;if(!Number.isFinite(amount)||amount<0){result.textContent="أدخل مبلغاً صحيحاً";if(summaryAmount)summaryAmount.textContent="—";if(summaryPapers)summaryPapers.textContent="—";if(breakdown)breakdown.textContent="أدخل مبلغاً من لوحة دولاري";updatePaperCalculator(NaN,NaN);return;}const value=converterDirection==="usd"?amount*perDollar:amount/perDollar;const usdAmount=converterDirection==="usd"?amount:value;const papers=Math.floor((usdAmount+1e-9)/100);const remainderUsd=Math.max(0,usdAmount-papers*100);const remainderIqd=remainderUsd*perDollar;const nIQD=new Intl.NumberFormat("en-US",{maximumFractionDigits:0});const nUSD=new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});if(inputUnit)inputUnit.textContent=converterDirection==="usd"?"USD":"د.ع";if(rateSummary)rateSummary.textContent="محافظة "+selectedProvince+" · "+nIQD.format(perDollar)+" د.ع لكل 1 USD";if(summaryAmount)summaryAmount.textContent=nIQD.format(remainderIqd);if(summaryPapers)summaryPapers.textContent=nIQD.format(papers);if(converterDirection==="usd"){label.textContent="التحويل إلى دينار";result.textContent=nIQD.format(value);if(breakdown)breakdown.textContent=nUSD.format(amount)+" USD × "+nIQD.format(perDollar)+" = "+nIQD.format(value)+" د.ع";}else{label.textContent="التحويل إلى دولار";result.textContent=nUSD.format(value);if(breakdown)breakdown.textContent=nIQD.format(amount)+" د.ع ÷ "+nIQD.format(perDollar)+" = "+nUSD.format(value)+" USD";}updatePaperCalculator(usdAmount,perDollar);note.textContent="المحافظة: "+selectedProvince+" · سعر المصدر لكل 100 دولار: "+money(p.rate)+" د.ع. السعر استرشادي ولا يحدد سعر بيع أو شراء منفصل.";}
-(function(){
+
+function updatePaperCalculator(usdAmount,perDollar){
+  const countEl=document.getElementById("paperCount"),
+        usdEl=document.getElementById("paperRemainderUsd"),
+        iqdEl=document.getElementById("paperRemainderIqd");
+  if(!countEl||!usdEl||!iqdEl)return;
+  const amount=Number(usdAmount),rate=Number(perDollar);
+  if(!Number.isFinite(amount)||amount<0||!Number.isFinite(rate)||rate<=0){
+    countEl.textContent="—"; usdEl.textContent="— USD"; iqdEl.textContent="— د.ع"; return;
+  }
+  const papers=Math.floor((amount+1e-9)/100);
+  const remainderUsd=Math.max(0,amount-papers*100);
+  const remainderIqd=remainderUsd*rate;
+  countEl.textContent=new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).format(papers);
+  usdEl.textContent=new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}).format(remainderUsd)+" USD";
+  iqdEl.textContent=new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).format(remainderIqd)+" د.ع";
+}
+
+function updateAdvancedConverter(){
   const input=document.getElementById("converterAmount");
-  const pad=document.getElementById("calculatorKeypad");
-  if(!input||!pad)return;
-  let selectOnNextFocus=false;
+  const rawValue=String(input?.value||"").replace(/,/g,"").trim();
+  const amount=rawValue===""?0:Number(rawValue);
+  const result=document.getElementById("converterResult"),
+        label=document.getElementById("converterResultLabel"),
+        note=document.getElementById("converterRateNote"),
+        breakdown=document.getElementById("converterBreakdown"),
+        inputUnit=document.getElementById("calculatorInputUnit"),
+        rateSummary=document.getElementById("calculatorRateSummary"),
+        summaryAmount=document.getElementById("calcSummaryAmount"),
+        summaryPapers=document.getElementById("calcSummaryPapers"),
+        p=provinces.find(x=>x.name===selectedProvince)||provinces[0];
+
+  if(!result||!label||!note)return;
+  if(!p||!Number.isFinite(Number(p.rate))||Number(p.rate)<=0){
+    result.textContent="السعر غير متاح";
+    if(summaryAmount)summaryAmount.textContent="—";
+    if(summaryPapers)summaryPapers.textContent="—";
+    if(breakdown)breakdown.textContent="السعر غير متاح حالياً";
+    updatePaperCalculator(NaN,NaN);
+    return;
+  }
+
+  const perDollar=Number(p.rate)/100;
+  if(!Number.isFinite(amount)||amount<0){
+    result.textContent="أدخل مبلغاً صحيحاً";
+    if(summaryAmount)summaryAmount.textContent="—";
+    if(summaryPapers)summaryPapers.textContent="—";
+    if(breakdown)breakdown.textContent="أدخل مبلغاً من لوحة دولاري";
+    updatePaperCalculator(NaN,NaN);
+    return;
+  }
+
+  const value=converterDirection==="usd"?amount*perDollar:amount/perDollar;
+  const usdAmount=converterDirection==="usd"?amount:value;
+  const papers=Math.floor((usdAmount+1e-9)/100);
+  const remainderUsd=Math.max(0,usdAmount-papers*100);
+  const remainderIqd=remainderUsd*perDollar;
+  const nIQD=new Intl.NumberFormat("en-US",{maximumFractionDigits:0});
+  const nUSD=new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+
+  if(inputUnit)inputUnit.textContent=converterDirection==="usd"?"USD":"د.ع";
+  if(rateSummary)rateSummary.textContent="محافظة "+selectedProvince+" · "+nIQD.format(perDollar)+" د.ع لكل 1 USD";
+  if(summaryAmount)summaryAmount.textContent=nIQD.format(remainderIqd);
+  if(summaryPapers)summaryPapers.textContent=nIQD.format(papers);
+
+  if(converterDirection==="usd"){
+    label.textContent="التحويل إلى دينار";
+    result.textContent=nIQD.format(value);
+    if(breakdown)breakdown.textContent=nUSD.format(amount)+" USD × "+nIQD.format(perDollar)+" = "+nIQD.format(value)+" د.ع";
+  }else{
+    label.textContent="التحويل إلى دولار";
+    result.textContent=nUSD.format(value);
+    if(breakdown)breakdown.textContent=nIQD.format(amount)+" د.ع ÷ "+nIQD.format(perDollar)+" = "+nUSD.format(value)+" USD";
+  }
+
+  updatePaperCalculator(usdAmount,perDollar);
+  note.textContent="المحافظة: "+selectedProvince+" · سعر المصدر لكل 100 دولار: "+money(p.rate)+" د.ع. السعر استرشادي ولا يحدد سعر بيع أو شراء منفصل.";
+}
+
+(function(){
+  const root=document.getElementById("calculatorScreen"),
+        input=document.getElementById("converterAmount");
+  if(!root||!input)return;
 
   let replaceNext=true;
 
-  pad.addEventListener("click",(event)=>{
-    const btn=event.target.closest("[data-key]");
-    if(!btn)return;
+  function formatDisplay(value){
+    const raw=String(value||"").replace(/,/g,"");
+    if(raw==="")return "";
+    const parts=raw.split(".");
+    let integer=parts[0].replace(/^0+(?=\d)/,"");
+    if(integer==="")integer="0";
+    const grouped=new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).format(Number(integer));
+    return parts.length>1 ? grouped+"."+parts.slice(1).join("") : grouped;
+  }
+
+  root.addEventListener("click",(event)=>{
+    const btn=event.target.closest("[data-key],[data-calculator-action]");
+    if(!btn||!root.contains(btn))return;
+
+    if(btn.hasAttribute("data-calculator-action")){
+      const next=converterDirection==="usd"?"iqd":"usd";
+      const target=document.querySelector('#converterDirection button[data-convert="'+next+'"]');
+      if(target)target.click();
+      return;
+    }
+
     const key=btn.dataset.key;
-    let value=String(input.value||"");
+    let value=String(input.value||"").replace(/,/g,"");
     const selected=replaceNext;
 
-    if(key==="clear") {
-      value="";
+    if(key==="clear"){
+      value="0";
       replaceNext=true;
-    } else if(key==="backspace") {
-      value=selected ? "" : value.slice(0,-1);
+    }else if(key==="backspace"){
+      value=selected ? "0" : value.slice(0,-1);
       replaceNext=false;
-    } else if(key==="."){
-      if(selected) value="0.";
-      else {
-        if(!value.includes(".")) value=value||"0";
-        if(!value.endsWith(".")) value+=".";
+    }else if(key==="."){
+      if(selected)value="0.";
+      else{
+        if(!value.includes("."))value=value||"0";
+        if(!value.endsWith("."))value+=".";
       }
       replaceNext=false;
-    } else if(key==="100"||key==="50"||key==="10") {
+    }else if(key==="100"||key==="50"||key==="10"){
       value=key;
       replaceNext=false;
-    } else if(key==="00"||key==="000") {
-      value=selected ? key : ((value==="0"||value==="") ? key.replace(/^0/,"") : value+key);
+    }else if(key==="00"||key==="000"){
+      value=selected?key:(value==="0"||value===""?key.replace(/^0/,""):value+key);
       replaceNext=false;
-    } else {
-      value=selected ? key : (value==="0"?key:value+key);
+    }else{
+      value=selected?key:(value==="0"?key:value+key);
       replaceNext=false;
     }
 
-    input.value=value;
+    input.value=formatDisplay(value);
     input.dispatchEvent(new Event("input",{bubbles:true}));
-    input.blur();
   });
 
-  // لا نسمح بتركيز حقل المبلغ حتى لا يغيّر Android/WebView موضع الشاشة.
   input.setAttribute("readonly","readonly");
   input.setAttribute("tabindex","-1");
-  input.addEventListener("focus",(event)=>{
-    event.preventDefault();
-    input.blur();
-  });
-  input.addEventListener("keydown",(event)=>event.preventDefault());
-  input.addEventListener("beforeinput",(event)=>event.preventDefault());
+  input.addEventListener("focus",event=>{event.preventDefault();input.blur();});
+  input.addEventListener("keydown",event=>event.preventDefault());
+  input.addEventListener("beforeinput",event=>event.preventDefault());
 })();
+
 document.getElementById("converterAmount")?.addEventListener("input",updateAdvancedConverter);
 
-// Calculator reference-design controls: swap direction, paper mode, and static equals action.
-document.querySelector('[data-calculator-action="swap"]')?.addEventListener("click",()=>{
-  const next=converterDirection==="usd"?"iqd":"usd";
-  const target=document.querySelector('#converterDirection button[data-convert="'+next+'"]');
-  if(target) target.click();
-  showToast(next==="usd" ? "التحويل: دولار ← دينار" : "التحويل: دينار ← دولار");
+document.querySelectorAll('#calculatorScreen [data-calculator-action="swap"]').forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    const next=converterDirection==="usd"?"iqd":"usd";
+    const target=document.querySelector('#converterDirection button[data-convert="'+next+'"]');
+    if(target)target.click();
+    showToast(next==="usd" ? "التحويل: دولار ← دينار" : "التحويل: دينار ← دولار");
+  });
 });
 
-document.querySelectorAll("#converterDirection button").forEach(b=>b.addEventListener("click",()=>{converterDirection=b.dataset.convert==="iqd"?"iqd":"usd";document.querySelectorAll("#converterDirection button").forEach(x=>x.classList.toggle("active",x===b));updateAdvancedConverter();}));
+document.querySelectorAll("#converterDirection button").forEach(b=>b.addEventListener("click",()=>{
+  converterDirection=b.dataset.convert==="iqd"?"iqd":"usd";
+  document.querySelectorAll("#converterDirection button").forEach(x=>x.classList.toggle("active",x===b));
+  updateAdvancedConverter();
+}));
 const quietToggle=document.getElementById("quietHoursToggle"),quietStart=document.getElementById("quietStart"),quietEnd=document.getElementById("quietEnd");const quietSaved=(()=>{try{return JSON.parse(localStorage.getItem("dolaryQuietHours")||"{}");}catch(e){return {};}})();if(quietToggle)quietToggle.checked=!!quietSaved.enabled;if(quietStart&&quietSaved.start)quietStart.value=quietSaved.start;if(quietEnd&&quietSaved.end)quietEnd.value=quietSaved.end;
 function saveQuietHours(){const enabled=!!quietToggle?.checked,start=quietStart?.value||"22:00",end=quietEnd?.value||"08:00";if(enabled&&start===end){showToast("اختار وقت بداية ونهاية مختلفين");return;}const v={enabled,start,end};localStorage.setItem("dolaryQuietHours",JSON.stringify(v));if(window.AndroidBridge?.setQuietHours)AndroidBridge.setQuietHours(enabled,start,end);const status=document.getElementById("quietHoursStatus");if(status)status.textContent=enabled?"الهدوء مفعّل من "+start+" إلى "+end:"الإشعارات تعمل طوال اليوم";showToast("تم حفظ أوقات الهدوء");}
 document.getElementById("saveQuietHours")?.addEventListener("click",saveQuietHours);if(window.AndroidBridge?.setQuietHours)AndroidBridge.setQuietHours(!!quietSaved.enabled,quietSaved.start||"22:00",quietSaved.end||"08:00");
