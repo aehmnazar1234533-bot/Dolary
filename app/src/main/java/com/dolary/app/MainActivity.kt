@@ -57,8 +57,6 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private lateinit var progressBar: View
-    private lateinit var statusSpacer: View
-    private lateinit var navSpacer: View
     private lateinit var adContainer: FrameLayout
     private lateinit var splashOverlay: View
     private lateinit var splashLogo: View
@@ -112,8 +110,6 @@ class MainActivity : AppCompatActivity() {
 
         webView = findViewById(R.id.webView)
         progressBar = findViewById(R.id.progressBar)
-        statusSpacer = findViewById(R.id.statusSpacer)
-        navSpacer = findViewById(R.id.navSpacer)
         adContainer = findViewById(R.id.adContainer)
         splashOverlay = findViewById(R.id.splashOverlay)
         splashLogo = findViewById(R.id.splashLogo)
@@ -140,41 +136,10 @@ class MainActivity : AppCompatActivity() {
         appOpenAdManager = AppOpenAdManager(prefs)
         setupAds()
 
-        // Keep the WebView at a stable full-screen size. System-bar insets are
-        // painted by overlay spacers instead of consuming WebView height; this
-        // prevents the fixed HTML bottom navigation from jumping during navigation.
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        val root = findViewById<View>(R.id.root)
-        var appliedTopInset = -1
-        var appliedBottomInset = -1
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
-            val bars = insets.getInsets(
-                androidx.core.view.WindowInsetsCompat.Type.systemBars() or
-                    androidx.core.view.WindowInsetsCompat.Type.displayCutout()
-            )
-            if (bars.top != appliedTopInset) {
-                appliedTopInset = bars.top
-                statusSpacer.layoutParams = statusSpacer.layoutParams.apply {
-                    height = appliedTopInset
-                }
-                webView.evaluateJavascript(
-                    "document.documentElement.style.setProperty('--android-top-inset','${bars.top}px')",
-                    null
-                )
-            }
-            if (bars.bottom != appliedBottomInset) {
-                appliedBottomInset = bars.bottom
-                navSpacer.layoutParams = navSpacer.layoutParams.apply {
-                    height = appliedBottomInset
-                }
-                webView.evaluateJavascript(
-                    "document.documentElement.style.setProperty('--android-bottom-inset','${bars.bottom}px')",
-                    null
-                )
-            }
-            insets
-        }
-        androidx.core.view.ViewCompat.requestApplyInsets(root)
+        // Keep the WebView on the normal Android window layout.
+        // The HTML bottom navigation is fixed to the WebView viewport and is
+        // intentionally independent from WindowInsets/visualViewport changes.
+        WindowCompat.setDecorFitsSystemWindows(window, true)
         // Keep the startup surface visually unified until the custom splash exits.
         applySystemBars(true)
 
@@ -587,8 +552,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun applySystemBars(dark: Boolean) {
         // Status bar matches the top bar, navigation bar matches the page background.
-        statusSpacer.setBackgroundColor(if (dark) Color.rgb(16, 26, 41) else Color.WHITE)
-        navSpacer.setBackgroundColor(if (dark) Color.rgb(9, 17, 30) else Color.rgb(243, 246, 251))
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.isAppearanceLightStatusBars = !dark
         controller.isAppearanceLightNavigationBars = !dark
