@@ -213,11 +213,16 @@
 
     // iOS/Android can preserve pasted values with thousands separators or Arabic digits.
     // Normalize those values before Number(), otherwise e.g. "1,000" becomes NaN.
-    var rawAmount=String(input.value==null?'':input.value).trim()
-      .replace(/[٬،]/g, ',')
+    var inputValue='';
+    try{inputValue=String(input.value==null?'':input.value);}catch(_){}
+    if(!inputValue){
+      try{inputValue=String(input.getAttribute('value')||'');}catch(_){}
+    }
+    var rawAmount=inputValue.trim()
+      .replace(/[٬،,\s]/g, '')
       .replace(/[٠-٩]/g, function(ch){return String(ch.charCodeAt(0)-1632);})
       .replace(/[۰-۹]/g, function(ch){return String(ch.charCodeAt(0)-1776);})
-      .replace(/,/g, '');
+      .replace(/[^0-9.]/g, '');
     var amount=Number(rawAmount);
     var cities=Array.isArray(appState.cities)?appState.cities:[];
     var selectedCity=cities.find(function(city){return city&&city.slug===appState.selectedSlug;})||cities[0]||null;
