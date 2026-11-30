@@ -59,3 +59,29 @@ export function iconPreviewAsset(icon) {
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
   return { bytes, mime };
 }
+
+const MAX_VISUAL_BASE64 = 8_000_000;
+export function normalizeDevVisual(input = {}) {
+  const raw = String(input.visualBase64 || "").replace(/^data:image\/png;base64,/i, "");
+  if (!raw || raw.length > MAX_VISUAL_BASE64 || !B64.test(raw)) throw new Error("invalid_visual");
+  return { kind: "png", visualBase64: raw, mime: "image/png", path: "docs/dolary/branding/dolary-visual.png" };
+}
+export function visualChanges(visual) {
+  if (!visual?.visualBase64) throw new Error("invalid_visual");
+  return [
+    { path: "docs/dolary/branding/dolary-visual.png", content: visual.visualBase64, encoding: "base64" },
+    { path: "app/src/main/res/drawable-nodpi/dolary_visual.png", content: visual.visualBase64, encoding: "base64" }
+  ];
+}
+export function visualPreviewAsset(visual) {
+  const base64 = String(visual?.visualBase64 || "");
+  if (!base64 || base64.length > MAX_VISUAL_BASE64 || !B64.test(base64)) throw new Error("invalid_visual");
+  let binary;
+  try { binary = atob(base64); } catch (_) { throw new Error("invalid_visual"); }
+  const bytes = new Uint8Array(binary.length);
+  for (let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+  return { bytes, mime: "image/png" };
+}
+export function visualDescriptor() {
+  return { kind: "png", path: "docs/dolary/branding/dolary-visual.png" };
+}
