@@ -68,6 +68,13 @@ h1,h2,p{margin:0}
 .notification-count.show{display:flex}
 .notification-icon-btn.has-unread svg{animation:bellPulse 1.9s ease-in-out infinite}
 @keyframes bellPulse{0%,100%{transform:rotate(0)}10%{transform:rotate(8deg)}20%{transform:rotate(-7deg)}30%{transform:rotate(5deg)}40%{transform:rotate(0)}}
+@keyframes motion-surface-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes price-pop{0%{opacity:.72;transform:translateY(3px) scale(.985)}55%{opacity:1;transform:translateY(-1px) scale(1.018)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes nav-pill-in{from{opacity:.55;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+.screen.active .hero-card,.screen.active .stats-row,.screen.active .section-head,.screen.active .rate-list,.screen.active .info-card,.screen.active .daily-share-section,.screen.active .page-title,.screen.active .settings-card,.screen.active .about-card,.screen.active .notify-master,.screen.active .notification-feed,.screen.active .notification-page-title,.screen.active .notification-page-head-card{animation:motion-surface-in .34s cubic-bezier(.22,.8,.2,1) both}
+.screen.active .stats-row{animation-delay:35ms}.screen.active .section-head,.screen.active .page-title{animation-delay:55ms}.screen.active .rate-list,.screen.active .settings-card,.screen.active .notification-feed{animation-delay:75ms}
+.hero-price.rate-changed{animation:price-pop .48s cubic-bezier(.22,.8,.2,1) both}
+
 .notification-page-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 2px 18px}
 .notification-page-title-copy h2{font-size:22px;font-weight:900}
 .notification-page-title-copy p{font-size:11px;color:var(--muted);margin-top:5px}
@@ -212,7 +219,7 @@ button:focus-visible,.nav-item:focus-visible{outline:3px solid rgba(23,105,255,.
 .nav-item:active{transform:scale(.94)}
 .nav-item svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .32s cubic-bezier(.22,.8,.2,1),stroke-width .25s ease}
 .nav-item span{transition:transform .32s cubic-bezier(.22,.8,.2,1),opacity .22s ease}
-.nav-item.active{color:var(--primary);background:var(--primary-soft);box-shadow:0 5px 16px rgba(23,105,255,.08)}
+.nav-item.active{color:var(--primary);background:var(--primary-soft);box-shadow:0 5px 16px rgba(23,105,255,.08);position:relative}.nav-item.active:before{content:"";position:absolute;inset:3px;border-radius:15px;border:1px solid color-mix(in srgb,var(--primary) 18%,transparent);pointer-events:none;animation:nav-pill-in .3s cubic-bezier(.22,.8,.2,1) both}
 .nav-item.active svg{transform:translateY(-1px) scale(1.08);stroke-width:2}
 .nav-item.active span{transform:translateY(-.5px)}
 .nav-item:not(.active) svg{transform:scale(.96)}
