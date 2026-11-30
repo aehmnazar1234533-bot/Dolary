@@ -195,6 +195,7 @@ class MainActivity : AppCompatActivity() {
     }
 
 
+    @Suppress("DEPRECATION")
     private fun registerFirebasePushToken() {
         try {
             FirebaseMessaging.getInstance().token
