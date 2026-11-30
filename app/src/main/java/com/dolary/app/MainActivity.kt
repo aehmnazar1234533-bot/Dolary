@@ -42,9 +42,7 @@ import com.google.android.gms.ads.AdView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -142,33 +140,41 @@ class MainActivity : AppCompatActivity() {
         appOpenAdManager = AppOpenAdManager(prefs)
         setupAds()
 
-        // Edge-to-edge is enforced on recent Android versions: size the coloured bars from the real insets.
+        // Keep the WebView at a stable full-screen size. System-bar insets are
+        // painted by overlay spacers instead of consuming WebView height; this
+        // prevents the fixed HTML bottom navigation from jumping during navigation.
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val root = findViewById<View>(R.id.root)
         var appliedTopInset = -1
         var appliedBottomInset = -1
-        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
-            // Keep the WebView viewport stable. Only real system-bar size changes may
-            // update the outer spacers; repeated inset callbacks during WebView/page
-            // navigation must not trigger a new layout pass.
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+                androidx.core.view.WindowInsetsCompat.Type.systemBars() or
+                    androidx.core.view.WindowInsetsCompat.Type.displayCutout()
             )
             if (bars.top != appliedTopInset) {
                 appliedTopInset = bars.top
                 statusSpacer.layoutParams = statusSpacer.layoutParams.apply {
                     height = appliedTopInset
                 }
+                webView.evaluateJavascript(
+                    "document.documentElement.style.setProperty('--android-top-inset','${bars.top}px')",
+                    null
+                )
             }
             if (bars.bottom != appliedBottomInset) {
                 appliedBottomInset = bars.bottom
                 navSpacer.layoutParams = navSpacer.layoutParams.apply {
                     height = appliedBottomInset
                 }
+                webView.evaluateJavascript(
+                    "document.documentElement.style.setProperty('--android-bottom-inset','${bars.bottom}px')",
+                    null
+                )
             }
             insets
         }
-        ViewCompat.requestApplyInsets(root)
+        androidx.core.view.ViewCompat.requestApplyInsets(root)
         // Keep the startup surface visually unified until the custom splash exits.
         applySystemBars(true)
 
