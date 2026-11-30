@@ -1,3 +1,1062 @@
 package com.dolary.app
 
-// FILE CONTENT PRESERVED EXCEPT THE BANNER LAYOUT-PARAMS FIX.
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.ClipData
+import android.content.Intent
+import android.content.SharedPreferences
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.net.Uri
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.provider.Settings
+import android.graphics.Color
+import android.graphics.BitmapFactory
+import android.util.Base64
+import android.util.Log
+import androidx.core.content.FileProvider
+import java.io.File
+import java.io.FileOutputStream
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.Toast
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import com.google.firebase.messaging.FirebaseMessaging
+import com.google.android.gms.ads.AdListener
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.view.WindowCompat
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.HttpURLConnection
+import java.net.URL
+import java.nio.charset.StandardCharsets
+import java.util.Locale
+import java.util.concurrent.Executors
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var webView: WebView
+    private lateinit var progressBar: View
+    private lateinit var adContainer: FrameLayout
+    private lateinit var splashOverlay: View
+    private lateinit var splashLogo: View
+    private lateinit var splashTitle: View
+    private lateinit var splashSubtitle: View
+    private lateinit var splashGlow: View
+    private lateinit var splashOrbit: View
+    private lateinit var splashInnerRing: View
+    private lateinit var splashShimmer: View
+    private lateinit var splashDot1: View
+    private lateinit var splashDot2: View
+    private lateinit var splashDot3: View
+    private var splashStartedAt: Long = 0L
+    private var splashFinishScheduled = false
+    @Volatile private var liveRatesReady = false
+    private var adView: AdView? = null
+    private var mainPageLoaded = false
+    private var adConsentReady = false
+    private var adsRequested = false
+    private var adConsentStarted = false
+    private lateinit var adMobConsentManager: AdMobConsentManager
+    private lateinit var appOpenAdManager: AppOpenAdManager
+    private lateinit var prefs: SharedPreferences
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val ratesExecutor = Executors.newSingleThreadExecutor()
+    private val ratesRequestLock = Any()
+    @Volatile private var activeRatesConnection: HttpURLConnection? = null
+
+    companion object {
+        const val PREFS_NAME = "dolary_prefs"
+        const val KEY_LAST_JSON = "last_rates_json"
+        const val KEY_NOTIFICATIONS = "notifications_enabled"
+        const val KEY_AUTO_UPDATE = "auto_update_enabled"
+        const val KEY_INTERVAL_MIN = "update_interval_minutes"
+        const val KEY_SELECTED_PROVINCE = "selected_province"
+        const val KEY_FAVORITES = "favorites_json"
+        const val KEY_NOTIFICATION_HISTORY = "notification_history"
+        const val KEY_DARK_MODE = "dark_mode_last"
+        const val KEY_PERMISSION_ASKED = "notification_permission_asked"
+        const val RATES_URL = "https://xeiqd.com/rates.json"
+        const val NOTIFICATION_CHANNEL_ID = "dolary_rate_changes"
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        createNotificationChannel()
+
+        webView = findViewById(R.id.webView)
+        progressBar = findViewById(R.id.progressBar)
+        adContainer = findViewById(R.id.adContainer)
+        splashOverlay = findViewById(R.id.splashOverlay)
+        splashLogo = findViewById(R.id.splashLogo)
+        splashTitle = findViewById(R.id.splashTitle)
+        splashSubtitle = findViewById(R.id.splashSubtitle)
+        splashGlow = findViewById(R.id.splashGlow)
+        splashOrbit = findViewById(R.id.splashOrbit)
+        splashInnerRing = findViewById(R.id.splashInnerRing)
+        splashShimmer = findViewById(R.id.splashShimmer)
+        splashDot1 = findViewById(R.id.splashDot1)
+        splashDot2 = findViewById(R.id.splashDot2)
+        splashDot3 = findViewById(R.id.splashDot3)
+        splashStartedAt = System.currentTimeMillis()
+        // Never let a decorative splash animation prevent the main app from opening.
+        try {
+            startSplashAnimation()
+        } catch (error: Exception) {
+            Log.e("DolarySplash", "Splash animation failed; continuing to app", error)
+            splashOverlay.clearAnimation()
+            splashOverlay.visibility = View.GONE
+            splashOverlay.alpha = 1f
+        }
+        adMobConsentManager = AdMobConsentManager(this)
+        appOpenAdManager = AppOpenAdManager(prefs)
+        setupAds()
+
+        // Keep the WebView on the normal Android window layout.
+        // The HTML bottom navigation is fixed to the WebView viewport and is
+        // intentionally independent from WindowInsets/visualViewport changes.
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        // Keep the startup surface visually unified until the custom splash exits.
+        applySystemBars(true)
+
+        webView.settings.javaScriptEnabled = true
+        webView.settings.domStorageEnabled = true
+        webView.settings.allowFileAccess = false
+        webView.settings.allowContentAccess = false
+        // The page is bundled locally and does not need WebView network access.
+        webView.settings.blockNetworkLoads = false
+        // File-URL cross-origin access remains disabled by WebView defaults.
+        // The bundled asset is loaded directly; JavaScript cannot access other files.
+        webView.settings.javaScriptCanOpenWindowsAutomatically = false
+        webView.settings.setSupportMultipleWindows(false)
+        webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        webView.settings.safeBrowsingEnabled = true
+        webView.settings.loadsImagesAutomatically = true
+        webView.settings.builtInZoomControls = false
+        webView.settings.displayZoomControls = false
+        webView.settings.setSupportZoom(false)
+        webView.setBackgroundColor(Color.TRANSPARENT)
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                // The UI is fully local: never navigate away from the bundled page.
+                val uri = request?.url ?: return true
+                // Only the exact bundled HTML document is allowed to navigate inside this WebView.
+                // All external URLs and other local files are blocked.
+                val isBundledPage = uri.scheme == "file" &&
+                    uri.host.isNullOrEmpty() &&
+                    uri.path == "/android_asset/index.html"
+                return !isBundledPage
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                progressBar.visibility = View.GONE
+                mainPageLoaded = true
+                // Keep the premium splash visible until a valid live rate payload is ready.
+                loadAdsWhenReady()
+                webView.evaluateJavascript("(function(){try{if(window.posthog&&window.posthog.register){window.posthog.register({platform:'android_app',app_name:'dolary'});}}catch(e){}})();", null)
+                webView.evaluateJavascript("(function(){try{var m=document.getElementById('provinceModal');if(m){m.classList.add('hidden');m.classList.remove('closing');m.style.pointerEvents='none';}}catch(e){}})();", null)
+                pushCachedDataToWebView()
+                // If the device is offline, use the last valid cached rates so the app can open.
+                // When online, keep waiting for the fresh XEIQD response before dismissing splash.
+                if (!hasInternetConnection()) {
+                    val cached = prefs.getString(KEY_LAST_JSON, null)
+                    if (!cached.isNullOrBlank()) {
+                        try {
+                            if (hasUsableRates(JSONObject(cached))) {
+                                liveRatesReady = true
+                                finishSplashWhenReady()
+                            }
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
+                fetchRates()
+                scheduleBackgroundUpdates()
+                registerFirebasePushToken()
+
+                // Notification permission is requested after the startup surface is dismissed,
+                // never while the splash is covering the first screen.
+            }
+        }
+
+        webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                webView.evaluateJavascript("(window.handleBack && window.handleBack()) === true") { result ->
+                    if (result != "true") {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                }
+            }
+        })
+
+        webView.loadUrl("file:///android_asset/index.html")
+    }
+
+
+    @Suppress("DEPRECATION")
+    private fun registerFirebasePushToken() {
+        try {
+            FirebaseMessaging.getInstance().token
+                .addOnSuccessListener { token ->
+                    if (token.isNullOrBlank()) return@addOnSuccessListener
+                    Thread {
+                        try {
+                            val connection = (URL("https://dolary.aehmnazar-1234533.workers.dev/api/android/register").openConnection() as HttpURLConnection).apply {
+                                requestMethod = "POST"
+                                connectTimeout = 8000
+                                readTimeout = 8000
+                                doOutput = true
+                                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                                setRequestProperty("Accept", "application/json")
+                                setRequestProperty("Origin", "https://aehamtech.top")
+                            }
+                            val payload = JSONObject().apply {
+                                put("token", token)
+                                put("app", "dolary-android")
+                            }.toString()
+                            connection.outputStream.use { it.write(payload.toByteArray(StandardCharsets.UTF_8)) }
+                            connection.responseCode
+                            connection.disconnect()
+                        } catch (_: Exception) {
+                        }
+                    }.start()
+                }
+                .addOnFailureListener {
+                    // Firebase is optional until the Android app is connected to its Firebase project.
+                }
+        } catch (_: Exception) {
+            // Keep the existing app fully usable if Firebase is not configured yet.
+        }
+    }
+
+    private fun startSplashAnimation() {
+        splashOverlay.visibility = View.VISIBLE
+        splashOverlay.alpha = 1f
+
+        // Stable premium splash: no infinite animator and no competing property animations.
+        // This keeps startup smooth while avoiding animation-related startup crashes.
+        val enter = android.view.animation.PathInterpolator(0.20f, 0.90f, 0.30f, 1.00f)
+        val fade = android.view.animation.PathInterpolator(0.22f, 1.00f, 0.36f, 1.00f)
+
+        splashGlow.alpha = 0.16f
+        splashGlow.scaleX = 0.82f
+        splashGlow.scaleY = 0.82f
+
+        splashOrbit.alpha = 0f
+        splashOrbit.scaleX = 0.92f
+        splashOrbit.scaleY = 0.92f
+        splashOrbit.rotation = -5f
+
+        splashInnerRing.alpha = 0f
+        splashInnerRing.scaleX = 0.90f
+        splashInnerRing.scaleY = 0.90f
+        splashInnerRing.rotation = 5f
+
+        splashShimmer.alpha = 0f
+        splashShimmer.translationX = -150f
+
+        splashLogo.alpha = 0f
+        splashLogo.scaleX = 0.94f
+        splashLogo.scaleY = 0.94f
+        splashLogo.translationY = 8f
+
+        splashTitle.alpha = 0f
+        splashTitle.translationY = 10f
+        splashSubtitle.alpha = 0f
+        splashSubtitle.translationY = 8f
+
+        splashDot1.alpha = 0.22f
+        splashDot2.alpha = 0.22f
+        splashDot3.alpha = 0.22f
+
+        splashGlow.animate()
+            .alpha(0.72f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(700L)
+            .setInterpolator(enter)
+            .start()
+
+        splashOrbit.animate()
+            .alpha(0.38f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .rotation(0f)
+            .setDuration(760L)
+            .setInterpolator(enter)
+            .start()
+
+        splashInnerRing.animate()
+            .alpha(0.52f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .rotation(0f)
+            .setStartDelay(60L)
+            .setDuration(720L)
+            .setInterpolator(enter)
+            .start()
+
+        splashLogo.animate()
+            .alpha(1f)
+            .scaleX(1.01f)
+            .scaleY(1.01f)
+            .translationY(0f)
+            .setStartDelay(80L)
+            .setDuration(620L)
+            .setInterpolator(enter)
+            .withEndAction {
+                splashLogo.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(220L)
+                    .setInterpolator(fade)
+                    .start()
+            }
+            .start()
+
+        splashTitle.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setStartDelay(180L)
+            .setDuration(480L)
+            .setInterpolator(fade)
+            .start()
+
+        splashSubtitle.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setStartDelay(260L)
+            .setDuration(460L)
+            .setInterpolator(fade)
+            .start()
+
+        // One clean light sweep, rather than a continuously running effect.
+        splashShimmer.animate()
+            .alpha(0.11f)
+            .translationX(150f)
+            .setStartDelay(260L)
+            .setDuration(620L)
+            .setInterpolator(fade)
+            .withEndAction {
+                splashShimmer.animate()
+                    .alpha(0f)
+                    .setDuration(180L)
+                    .start()
+            }
+            .start()
+
+        animateSplashDot(splashDot1, 420L)
+        animateSplashDot(splashDot2, 540L)
+        animateSplashDot(splashDot3, 660L)
+    }
+
+    private fun animateSplashDot(dot: View, delay: Long) {
+        dot.animate()
+            .alpha(0.95f)
+            .scaleX(1.22f)
+            .scaleY(1.22f)
+            .setStartDelay(delay)
+            .setDuration(300L)
+            .setInterpolator(android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f))
+            .withEndAction {
+                dot.animate()
+                    .alpha(0.32f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(360L)
+                    .setInterpolator(android.view.animation.PathInterpolator(0.33f, 1f, 0.68f, 1f))
+                    .start()
+            }
+            .start()
+    }
+
+    private fun finishSplashWhenReady() {
+        if (!mainPageLoaded || !liveRatesReady || splashFinishScheduled) return
+        splashFinishScheduled = true
+
+        // Give the splash a little more breathing room even when the rates arrive quickly.
+        val minimumSplashDuration = 1600L
+        val elapsed = System.currentTimeMillis() - splashStartedAt
+        val remaining = (minimumSplashDuration - elapsed).coerceAtLeast(0L)
+
+        mainHandler.postDelayed({
+            if (isFinishing || isDestroyed) return@postDelayed
+            hideSplash()
+        }, remaining)
+    }
+
+    private fun hideSplash() {
+        if (!::splashOverlay.isInitialized || splashOverlay.visibility != View.VISIBLE) return
+        (splashOverlay.getTag(android.R.id.content) as? android.animation.ValueAnimator)?.cancel()
+
+        val smoothOut = android.view.animation.PathInterpolator(0.33f, 1f, 0.68f, 1f)
+
+        splashLogo.animate()
+            .scaleX(1.01f)
+            .scaleY(1.01f)
+            .alpha(1f)
+            .setDuration(180L)
+            .setInterpolator(smoothOut)
+            .start()
+
+        splashOverlay.animate()
+            .alpha(0f)
+            .setDuration(360L)
+            .setInterpolator(smoothOut)
+            .withEndAction {
+                splashOverlay.visibility = View.GONE
+                splashOverlay.alpha = 1f
+                updateSystemBars()
+                startAdConsentAfterStartup()
+            }
+            .start()
+    }
+
+    private fun setupAds() {
+        // The banner is created in code: AdView allows its unit ID and size to be set only once,
+        // so we never set them in the XML as well.
+        try {
+            val banner = AdView(this)
+            banner.adUnitId = "ca-app-pub-9157735624204920/8725638919"
+            banner.setAdSize(getAdaptiveBannerSize())
+            adContainer.addView(
+                banner,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    android.view.Gravity.CENTER
+                )
+            )
+            banner.adListener = object : AdListener() {
+                override fun onAdLoaded() {
+                    Log.d("DolaryAds", "Banner loaded")
+                    if (!isFinishing && !isDestroyed) {
+                        adContainer.visibility = View.VISIBLE
+                        adContainer.post {
+                            val lp = webView.layoutParams as? ViewGroup.MarginLayoutParams
+                            if (lp != null) {
+                                lp.bottomMargin = adContainer.height
+                                webView.layoutParams = lp
+                            }
+                        }
+                    }
+                }
+
+                override fun onAdFailedToLoad(error: com.google.android.gms.ads.LoadAdError) {
+                    Log.w(
+                        "DolaryAds",
+                        "Banner failed: code=" + error.code + ", domain=" + error.domain +
+                            ", message=" + error.message + ", responseInfo=" + error.responseInfo
+                    )
+                    adContainer.visibility = View.GONE
+                    val lp = webView.layoutParams as? ViewGroup.MarginLayoutParams
+                    if (lp != null) {
+                        lp.bottomMargin = 0
+                        webView.layoutParams = lp
+                    }
+                    adsRequested = false
+                }
+            }
+            adView = banner
+            adContainer.visibility = View.GONE
+
+            // Do not show the Google consent dialog over the startup splash.
+            // Consent is started only after the local app UI is visible.
+            adConsentReady = false
+        } catch (_: Exception) {
+            // Ads must never be able to crash the app.
+            adContainer.visibility = View.GONE
+        }
+    }
+
+    private fun startAdConsentAfterStartup() {
+        if (adConsentStarted || isFinishing || isDestroyed) return
+        adConsentStarted = true
+        try {
+            adMobConsentManager.gatherConsent {
+                try {
+                    adMobConsentManager.initializeAdsIfAllowed()
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        adConsentReady = adMobConsentManager.canRequestAds()
+                        loadAdsWhenReady()
+                        webView.evaluateJavascript(
+                            "window.AndroidBridge && AndroidBridge.setPrivacyOptionsVisible && AndroidBridge.setPrivacyOptionsVisible(" + adMobConsentManager.privacyOptionsRequired() + ");",
+                            null
+                        )
+                        requestNotificationPermissionAfterStartup()
+                    }
+                } catch (_: Exception) {
+                    adConsentReady = false
+                    requestNotificationPermissionAfterStartup()
+                }
+            }
+        } catch (_: Exception) {
+            adConsentReady = false
+            requestNotificationPermissionAfterStartup()
+        }
+    }
+
+    private fun requestNotificationPermissionAfterStartup() {
+        mainHandler.postDelayed({
+            if (isFinishing || isDestroyed) return@postDelayed
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                prefs.getBoolean(KEY_NOTIFICATIONS, true) &&
+                !prefs.getBoolean(KEY_PERMISSION_ASKED, false) &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                prefs.edit().putBoolean(KEY_PERMISSION_ASKED, true).apply()
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7001)
+            }
+        }, 350L)
+    }
+
+    private fun loadAdsWhenReady() {
+        if (!mainPageLoaded || !adConsentReady || adsRequested || isFinishing || isDestroyed) return
+        val banner = adView ?: return
+        Log.d("DolaryAds", "Requesting banner + app-open ads")
+        adsRequested = true
+        adContainer.visibility = View.GONE
+        banner.loadAd(AdRequest.Builder().build())
+        appOpenAdManager.loadAd(this)
+    }
+
+    private fun getAdaptiveBannerSize(): AdSize {
+        val displayMetrics = resources.displayMetrics
+        val adWidthPixels = adContainer.width.takeIf { it > 0 } ?: displayMetrics.widthPixels
+        val density = displayMetrics.density
+        val adWidth = (adWidthPixels / density).toInt().coerceAtLeast(320)
+        return AdSize.getLargeAnchoredAdaptiveBannerAdSize(this, adWidth)
+    }
+
+    private fun isSystemDark(): Boolean =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    private fun updateSystemBars() {
+        // Start from the last theme the UI chose; the page corrects it right after it loads.
+        applySystemBars(prefs.getBoolean(KEY_DARK_MODE, isSystemDark()))
+    }
+
+    private fun applySystemBars(dark: Boolean) {
+        // Status bar matches the top bar, navigation bar matches the page background.
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = !dark
+        controller.isAppearanceLightNavigationBars = !dark
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (mainPageLoaded && adConsentReady && ::adMobConsentManager.isInitialized && adMobConsentManager.canRequestAds()) {
+            appOpenAdManager.showAdIfAvailable(this)
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Device switched between light/dark: tell the page so "follow device" updates live.
+        webView.evaluateJavascript("window.onSystemThemeChanged && window.onSystemThemeChanged()", null)
+    }
+
+    inner class AndroidBridge {
+        @JavascriptInterface
+        fun refreshRates() {
+            runOnUiThread { fetchRates() }
+        }
+
+        @JavascriptInterface
+        fun setNotificationsEnabled(enabled: Boolean) {
+            prefs.edit().putBoolean(KEY_NOTIFICATIONS, enabled).apply()
+            if (enabled) {
+                createNotificationChannel()
+                runOnUiThread { requestNotificationPermissionIfNeeded() }
+                scheduleBackgroundUpdates()
+            }
+        }
+
+        @JavascriptInterface
+        fun setAutoUpdateEnabled(enabled: Boolean) {
+            prefs.edit().putBoolean(KEY_AUTO_UPDATE, enabled).apply()
+            if (enabled) scheduleBackgroundUpdates() else cancelBackgroundUpdates()
+        }
+
+        @JavascriptInterface
+        fun setUpdateIntervalMinutes(minutes: Int) {
+            val safe = when (minutes) {
+                15, 30, 60 -> minutes
+                else -> 15
+            }
+            prefs.edit().putInt(KEY_INTERVAL_MIN, safe).apply()
+            if (prefs.getBoolean(KEY_AUTO_UPDATE, true)) {
+                RateWorker.cancel(applicationContext)
+                RateWorker.schedule(applicationContext, safe)
+            }
+        }
+
+        @JavascriptInterface
+        fun setSelectedProvince(name: String) {
+            prefs.edit().putString(KEY_SELECTED_PROVINCE, name).apply()
+        }
+
+        @JavascriptInterface
+        fun setFavorites(json: String) {
+            prefs.edit().putString(KEY_FAVORITES, json).apply()
+        }
+
+        @JavascriptInterface
+        fun setQuietHours(enabled: Boolean, start: String, end: String) {
+            val validTime = Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d$")
+            if (!validTime.matches(start) || !validTime.matches(end) || start == end) return
+            prefs.edit().putBoolean("quiet_hours_enabled", enabled).putString("quiet_hours_start", start).putString("quiet_hours_end", end).apply()
+        }
+
+        @JavascriptInterface
+        fun setTargetAlert(rate: Int, direction: String, province: String) {
+            if (rate <= 0 || province.isBlank()) return
+            val safeDirection = if (direction == "below") "below" else "above"
+            prefs.edit()
+                .putInt("target_alert_rate", rate)
+                .putString("target_alert_direction", safeDirection)
+                .putString("target_alert_province", province)
+                .putBoolean("target_alert_enabled", true)
+                .apply()
+        }
+
+        @JavascriptInterface
+        fun areNotificationsAllowed(): Boolean {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) return false
+            if (!NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled()) return false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                    .getNotificationChannel(NOTIFICATION_CHANNEL_ID)
+                if (channel != null && channel.importance == NotificationManager.IMPORTANCE_NONE) return false
+            }
+            return true
+        }
+
+        @JavascriptInterface
+        fun openNotificationSettings() {
+            runOnUiThread {
+                try {
+                    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                        putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    }
+                    startActivity(intent)
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun requestNotificationPermission() {
+            runOnUiThread { requestNotificationPermissionIfNeeded() }
+        }
+
+        @JavascriptInterface
+        fun setDarkMode(dark: Boolean) {
+            prefs.edit().putBoolean(KEY_DARK_MODE, dark).apply()
+            runOnUiThread { applySystemBars(dark) }
+        }
+
+
+        @JavascriptInterface
+        fun setPrivacyOptionsVisible(visible: Boolean) {
+            runOnUiThread {
+                webView.evaluateJavascript("window.setPrivacyOptionsVisible && window.setPrivacyOptionsVisible($visible);", null)
+            }
+        }
+
+        @JavascriptInterface
+        fun openDolaryWebsite() {
+            runOnUiThread {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aehamtech.top/dolary/")))
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun shareDolaryWebsite() {
+            runOnUiThread {
+                try {
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, "موقع دولاري - أسعار الدولار في العراق")
+                        putExtra(Intent.EXTRA_TEXT, "تابع أسعار الدولار في محافظات العراق عبر موقع دولاري:\nhttps://aehamtech.top/dolary/")
+                    }
+                    startActivity(Intent.createChooser(shareIntent, "مشاركة موقع دولاري"))
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+
+        @JavascriptInterface
+        fun getDailyCardLogoBase64(): String {
+            return try {
+                val pngBytes = resources.openRawResource(R.drawable.dolary_visual).use { it.readBytes() }
+                val pngBase64 = Base64.encodeToString(pngBytes, Base64.NO_WRAP)
+                val svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\"><image href=\"data:image/png;base64,$pngBase64\" x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" preserveAspectRatio=\"xMidYMid meet\"/></svg>"
+                Base64.encodeToString(svg.toByteArray(StandardCharsets.UTF_8), Base64.NO_WRAP)
+            } catch (_: Exception) {
+                ""
+            }
+        }
+
+        @JavascriptInterface
+        fun shareDailyCard(base64Image: String, caption: String) {
+            val encodedImage = base64Image.substringAfter("base64,", base64Image).trim()
+            if (encodedImage.isBlank()) {
+                runOnUiThread {
+                    Toast.makeText(this@MainActivity, "صورة البطاقة فارغة، حاول مرة ثانية", Toast.LENGTH_SHORT).show()
+                }
+                return
+            }
+            if (encodedImage.length > 16_000_000) {
+                runOnUiThread {
+                    Toast.makeText(this@MainActivity, "حجم صورة البطاقة كبير، أعد المحاولة", Toast.LENGTH_SHORT).show()
+                }
+                return
+            }
+
+            Thread({
+                var createdFile: File? = null
+                try {
+                    val bytes = Base64.decode(encodedImage, Base64.DEFAULT)
+                    if (bytes.isEmpty() || bytes.size > 12 * 1024 * 1024) {
+                        throw IllegalArgumentException("حجم الصورة غير صالح")
+                    }
+
+                    // Inspect image metadata without decoding the full bitmap into memory.
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0 ||
+                        bounds.outWidth > 5000 || bounds.outHeight > 5000 ||
+                        bounds.outMimeType != "image/jpeg") {
+                        throw IllegalArgumentException("صيغة صورة البطاقة غير صالحة")
+                    }
+
+                    val shareDirectory = File(cacheDir, "shared").apply {
+                        if (!exists() && !mkdirs()) {
+                            throw IllegalStateException("تعذر إنشاء مجلد المشاركة")
+                        }
+                    }
+                    shareDirectory.listFiles()?.filter {
+                        it.name.startsWith("dolary-daily-card-") &&
+                            System.currentTimeMillis() - it.lastModified() > 2L * 24 * 60 * 60 * 1000
+                    }?.forEach { it.delete() }
+
+                    val outputFile = File(
+                        shareDirectory,
+                        "dolary-daily-card-${System.currentTimeMillis()}.jpg"
+                    )
+                    createdFile = outputFile
+                    FileOutputStream(outputFile).use { output ->
+                        output.write(bytes)
+                    }
+
+                    val imageUri = FileProvider.getUriForFile(
+                        this@MainActivity,
+                        "${packageName}.fileprovider",
+                        outputFile
+                    )
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "image/jpeg"
+                        putExtra(Intent.EXTRA_STREAM, imageUri)
+                        putExtra(Intent.EXTRA_TEXT, caption.take(2000))
+                        clipData = ClipData.newUri(contentResolver, "بطاقة دولاري", imageUri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    runOnUiThread {
+                        try {
+                            if (isFinishing || isDestroyed) {
+                                outputFile.delete()
+                                return@runOnUiThread
+                            }
+                            val chooser = Intent.createChooser(shareIntent, "مشاركة بطاقة دولاري").apply {
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            startActivity(chooser)
+                        } catch (error: Exception) {
+                            outputFile.delete()
+                            Toast.makeText(
+                                this@MainActivity,
+                                "تعذر فتح قائمة المشاركة: ${error.localizedMessage ?: "خطأ غير معروف"}",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                } catch (error: Exception) {
+                    createdFile?.delete()
+                    runOnUiThread {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "تعذر تجهيز بطاقة المشاركة: ${error.localizedMessage ?: "خطأ غير معروف"}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }, "dolary-card-share").start()
+        }
+
+        @JavascriptInterface
+        fun openPrivacyPolicy() {
+            runOnUiThread {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aehamtech.top/dolary/privacy_policy.html")))
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun openDeveloperWhatsApp() {
+            runOnUiThread {
+                try {
+                    val message = Uri.encode("مرحباً، لدي اقتراح أو طلب تطوير بخصوص تطبيق دولاري.")
+                    val whatsappUri = Uri.parse("https://wa.me/9647866606413?text=$message")
+                    startActivity(Intent(Intent.ACTION_VIEW, whatsappUri))
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun showPrivacyOptions() {
+            runOnUiThread { adMobConsentManager.showPrivacyOptionsForm() }
+        }
+
+        @JavascriptInterface
+        fun isSystemDark(): Boolean = this@MainActivity.isSystemDark()
+    }
+
+    @Deprecated("Use the notification permission result to refresh the settings hint.")
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 7001 && ::webView.isInitialized && !isFinishing && !isDestroyed) {
+            webView.evaluateJavascript(
+                "window.refreshNotificationPermissionStatus && window.refreshNotificationPermissionStatus();",
+                null
+            )
+        }
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            prefs.edit().putBoolean(KEY_PERMISSION_ASKED, true).apply()
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7001)
+        }
+    }
+
+    private fun hasInternetConnection(): Boolean {
+        return try {
+            val connectivityManager =
+                getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val network = connectivityManager.activeNetwork ?: return false
+            val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return false
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun pushCachedDataToWebView() {
+        val cached = prefs.getString(KEY_LAST_JSON, null)
+        if (!cached.isNullOrBlank()) {
+            val quoted = JSONObject.quote(cached)
+            webView.evaluateJavascript("window.setLiveRates($quoted, true, true);", null)
+        }
+        // History is independent from the rates cache and must still sync after background alerts.
+        val history = prefs.getString(KEY_NOTIFICATION_HISTORY, "[]") ?: "[]"
+        webView.evaluateJavascript("window.setNativeNotificationHistory(${JSONObject.quote(history)});", null)
+    }
+
+    // A newer manual/automatic request always wins; slow older responses cannot overwrite it.
+    @Volatile private var latestRatesRequestId = 0
+
+    private fun fetchRates() {
+        val requestId = synchronized(ratesRequestLock) {
+            latestRatesRequestId += 1
+            activeRatesConnection?.disconnect()
+            activeRatesConnection = null
+            latestRatesRequestId
+        }
+        progressBar.visibility = View.VISIBLE
+        ratesExecutor.execute {
+            if (requestId != latestRatesRequestId || isFinishing || isDestroyed) return@execute
+            var connection: HttpURLConnection? = null
+            try {
+                val openedConnection = (URL(RATES_URL).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 10000
+                    readTimeout = 12000
+                    useCaches = false
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Cache-Control", "no-cache")
+                    setRequestProperty("User-Agent", "Dolary Android App/1.4")
+                }
+                connection = openedConnection
+                synchronized(ratesRequestLock) {
+                    if (requestId == latestRatesRequestId) activeRatesConnection = openedConnection
+                    else openedConnection.disconnect()
+                }
+                if (requestId != latestRatesRequestId) return@execute
+
+                val code = openedConnection.responseCode
+                if (code !in 200..299) throw Exception("HTTP $code")
+
+                val response = BufferedReader(
+                    InputStreamReader(openedConnection.inputStream, StandardCharsets.UTF_8)
+                ).use { it.readText() }
+
+                val json = JSONObject(response)
+                if (!hasUsableRates(json)) throw Exception("لم تصل أسعار صالحة من المصدر")
+
+                mainHandler.post {
+                    if (requestId != latestRatesRequestId || isFinishing || isDestroyed) return@post
+                    prefs.edit().putString(KEY_LAST_JSON, response).apply()
+                    progressBar.visibility = View.GONE
+                    // Only release the splash after the live response contains a usable price.
+                    liveRatesReady = true
+                    finishSplashWhenReady()
+                    webView.evaluateJavascript(
+                        "window.setLiveRates(${JSONObject.quote(response)}, false, false);",
+                        null
+                    )
+                }
+            } catch (e: Exception) {
+                mainHandler.post {
+                    if (requestId != latestRatesRequestId || isFinishing || isDestroyed) return@post
+                    progressBar.visibility = View.GONE
+                    webView.evaluateJavascript(
+                        "window.setLiveRatesError(${JSONObject.quote(e.message ?: "Network error")});",
+                        null
+                    )
+                }
+            } finally {
+                synchronized(ratesRequestLock) {
+                    if (activeRatesConnection === connection) activeRatesConnection = null
+                }
+                connection?.disconnect()
+            }
+        }
+    }
+
+    private fun hasUsableRates(json: JSONObject): Boolean {
+        val cities = json.optJSONArray("cities") ?: return false
+        for (i in 0 until cities.length()) {
+            val city = cities.optJSONObject(i) ?: continue
+            val sides = city.optJSONArray("sides")
+            if (sides != null) {
+                for (j in 0 until sides.length()) {
+                    val side = sides.optJSONObject(j) ?: continue
+                    val value = side.optDouble("usd_iqd_per_100", Double.NaN)
+                    if (value.isFinite() && value > 0.0 && value <= Int.MAX_VALUE) return true
+                }
+            }
+            val primary = city.optDouble("usd_iqd_per_100", Double.NaN)
+            if (primary.isFinite() && primary > 0.0 && primary <= Int.MAX_VALUE) return true
+        }
+        return false
+    }
+
+    private fun scheduleBackgroundUpdates() {
+        if (!prefs.getBoolean(KEY_AUTO_UPDATE, true)) return
+        RateWorker.schedule(applicationContext, prefs.getInt(KEY_INTERVAL_MIN, 15))
+    }
+
+    private fun cancelBackgroundUpdates() {
+        RateWorker.cancel(applicationContext)
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val channel = NotificationChannel(
+            NOTIFICATION_CHANNEL_ID,
+            "تغيّرات سعر الدولار",
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+            description = "تنبيهات عند تغيّر سعر الدولار في المحافظات المفضلة"
+        }
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.createNotificationChannel(channel)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        adView?.resume()
+        if (::webView.isInitialized) {
+            scheduleBackgroundUpdates()
+            if (mainPageLoaded) {
+                pushCachedDataToWebView()
+                loadAdsWhenReady()
+            }
+            webView.evaluateJavascript(
+                "window.refreshNotificationPermissionStatus && window.refreshNotificationPermissionStatus();",
+                null
+            )
+        }
+    }
+
+    override fun onStop() {
+        appOpenAdManager.onAppBackgrounded()
+        super.onStop()
+    }
+
+    override fun onPause() {
+        adView?.pause()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        synchronized(ratesRequestLock) {
+            latestRatesRequestId += 1
+            activeRatesConnection?.disconnect()
+            activeRatesConnection = null
+        }
+        ratesExecutor.shutdownNow()
+        adView?.destroy()
+        mainHandler.removeCallbacksAndMessages(null)
+        if (::webView.isInitialized) {
+            webView.removeJavascriptInterface("AndroidBridge")
+            webView.destroy()
+        }
+        super.onDestroy()
+    }
+}
