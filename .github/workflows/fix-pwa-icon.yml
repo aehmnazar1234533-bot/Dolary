@@ -52,6 +52,7 @@ jobs:
           SRC="docs/dolary/branding/dolary-master.svg"
           mkdir -p app/src/main/assets/branding
           cp "$SRC" app/src/main/assets/branding/dolary-master.svg
+          rm -f app/src/main/assets/dolary-mark.svg app/src/main/assets/dolary-brand-512.webp
           magick "$SRC" -background none -resize 512x512 app/src/main/res/drawable-nodpi/dolary_brand_foreground_image.webp
 
       - name: Refresh branding cache versions
@@ -70,6 +71,6 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/dolary app/src/main/assets/branding/dolary-master.svg app/src/main/res/drawable-nodpi/dolary_brand_foreground_image.webp
+          git add docs/dolary app/src/main/assets app/src/main/res/drawable-nodpi/dolary_brand_foreground_image.webp
           git diff --cached --quiet || git commit -m "Sync Dolary branding derivatives"
           git push
