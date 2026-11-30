@@ -219,7 +219,8 @@
       .replace(/[۰-۹]/g, function(ch){return String(ch.charCodeAt(0)-1776);})
       .replace(/,/g, '');
     var amount=Number(rawAmount);
-    var selectedCity=appState.cities.find(function(city){return city&&city.slug===appState.selectedSlug;})||appState.cities[0]||null;
+    var cities=Array.isArray(appState.cities)?appState.cities:[];
+    var selectedCity=cities.find(function(city){return city&&city.slug===appState.selectedSlug;})||cities[0]||null;
     var liveRate=rateFor(selectedCity);
     var ratePer100=Number.isFinite(Number(liveRate))&&Number(liveRate)>0?Number(liveRate):Number(appState.ratePer100);
     // Final calculator-only fallbacks: use the already-loaded website/PWA rate before declaring no rate.
@@ -232,6 +233,12 @@
       var displayed=rateNode?String(rateNode.textContent||'').replace(/[^0-9.]/g,''):'';
       var displayedRate=Number(displayed);
       if(Number.isFinite(displayedRate)&&displayedRate>0)ratePer100=displayedRate;
+    }
+    if(!(Number.isFinite(ratePer100)&&ratePer100>0)){
+      var cached=readJson(RATES_CACHE_KEY,null);
+      var cachedRate=cached&&cached.data&&cached.data.usd?Number(cached.data.usd.iqd_per_100):NaN;
+      if(Number.isFinite(cachedRate)&&cachedRate>0)ratePer100=cachedRate;
+    }
     }
     if(Number.isFinite(ratePer100)&&ratePer100>0)appState.ratePer100=ratePer100;
     var direction=calcDir==='iqd'?'iqd':'usd';
@@ -332,9 +339,8 @@
   });
   var pwaCalcInput=document.getElementById('pwaCalcAmount');
   if(pwaCalcInput){
-    pwaCalcInput.addEventListener('input',scheduleCalculator);
-    pwaCalcInput.addEventListener('change',scheduleCalculator);
-    pwaCalcInput.addEventListener('keyup',scheduleCalculator);
+    ['input','change','keyup','paste','blur'].forEach(function(eventName){pwaCalcInput.addEventListener(eventName,scheduleCalculator);});
+    pwaCalcInput.addEventListener('beforeinput',function(){setTimeout(scheduleCalculator,0);});
   }
   document.querySelectorAll('#pwaCalcDirection button').forEach(function(b){b.addEventListener('click',function(){calcDir=b.getAttribute('data-dir')==='iqd'?'iqd':'usd';document.querySelectorAll('#pwaCalcDirection button').forEach(function(x){var active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));});scheduleCalculator();});});
   document.getElementById('pwaPermissionBtn').addEventListener('click',async function(){if(!('Notification'in window)){permissionStatus();return;}try{await Notification.requestPermission();}catch(_){}permissionStatus();});
