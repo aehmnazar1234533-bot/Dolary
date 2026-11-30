@@ -2,8 +2,8 @@ import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { publishSocialRate, socialPublishingEnabled, socialImageResponse } from "./social-publisher.js";
 import { checkAdminPassword, createDevSession, verifyDevSession, destroyDevSession } from "./dev-auth.js";
 import { sanitizeDolaryConfig, configToJs, DEFAULT_DOLARY_CONFIG } from "./dev-config.js";
-import { normalizeDevIcon, iconChanges, iconManifest, iconDescriptor, iconPreviewAsset } from "./dev-icon.js";
-import { getDevDraft, putDevDraft, createDevPreviewToken, getDevPreview, listDevHistory, addDevHistory, getDevIcon, putDevIcon, clearDevIcon, getDevPublishedIcon, putDevPublishedIcon } from "./dev-storage.js";
+import { normalizeDevIcon, iconChanges, iconManifest, iconDescriptor, iconPreviewAsset, normalizeDevVisual, visualChanges, visualDescriptor, visualPreviewAsset } from "./dev-icon.js";
+import { getDevDraft, putDevDraft, createDevPreviewToken, getDevPreview, listDevHistory, addDevHistory, getDevIcon, putDevIcon, clearDevIcon, getDevPublishedIcon, putDevPublishedIcon, getDevVisual, putDevVisual, clearDevVisual, getDevPublishedVisual, putDevPublishedVisual } from "./dev-storage.js";
 import { publishFilesAtomically, readBranchHead } from "./dev-github.js";
 import { renderDevLoginPage, renderDevPage } from "./dev-ui.js";
 
@@ -311,6 +311,31 @@ async function developerRoutes(request, env) {
         return new Response(null, { status: 404, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
       }
     }
+    if (url.pathname === "/api/dev/visual-preview" && request.method === "GET") {
+      const visual = await getDevVisual(env);
+      if (!visual) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+      try {
+        const asset = visualPreviewAsset(visual);
+        return new Response(asset.bytes, { headers: { "Content-Type": asset.mime, "Cache-Control": "no-store, max-age=0", "X-Content-Type-Options": "nosniff" } });
+      } catch (_) {
+        return new Response(null, { status: 404, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+      }
+    }
+    if (url.pathname === "/api/dev/visual" && request.method === "GET") {
+      const visual = await getDevVisual(env);
+      const published = await getDevPublishedVisual(env);
+      const baseUrl = (env.APP_URL || "https://aehamtech.top/dolary/").replace(/\/?$/, "/");
+      return json({ ok: true, pending: Boolean(visual), previewUrl: visual ? "/api/dev/visual-preview" : null, currentUrl: baseUrl + "branding/dolary-visual.png?v=brand" }, 200, null, env);
+    }
+    if (url.pathname === "/api/dev/visual" && request.method === "POST") {
+      let body; try { body = await request.json(); } catch (_) { return json({ ok: false, error: "invalid_json" }, 400); }
+      try { const visual = normalizeDevVisual(body); await putDevVisual(env, visual); return json({ ok: true }, 200, null, env); }
+      catch (_) { return json({ ok: false, error: "invalid_visual" }, 400, null, env); }
+    }
+    if (url.pathname === "/api/dev/visual" && request.method === "DELETE") {
+      await clearDevVisual(env);
+      return json({ ok: true }, 200, null, env);
+    }
     if (url.pathname === "/api/dev/icon" && request.method === "GET") {
       const icon = await getDevIcon(env);
       const published = await getDevPublishedIcon(env);
@@ -338,6 +363,8 @@ async function developerRoutes(request, env) {
       const previous = await env.PUSH_STORE.get("dev:last-published", "json") || DEFAULT_DOLARY_CONFIG;
       const pendingIcon = await getDevIcon(env);
       const publishedIcon = await getDevPublishedIcon(env);
+      const pendingVisual = await getDevVisual(env);
+      const publishedVisual = await getDevPublishedVisual(env);
       const activeIcon = pendingIcon || publishedIcon || { kind: "generated" };
       const manifest = JSON.stringify({id:(env.APP_URL||"https://aehamtech.top/dolary/"),name:config.pwa.name,short_name:config.pwa.shortName,description:config.pwa.description,lang:"ar-IQ",dir:"rtl",start_url:(env.APP_URL||"https://aehamtech.top/dolary/"),scope:(env.APP_URL||"https://aehamtech.top/dolary/"),display:"standalone",display_override:["standalone","minimal-ui"],background_color:config.pwa.backgroundColor,theme_color:config.pwa.themeColor,orientation:"portrait-primary",prefer_related_applications:false,icons:iconManifest(activeIcon)},null,2)+"\n";
       try {
@@ -346,9 +373,11 @@ async function developerRoutes(request, env) {
           {path:"docs/dolary/manifest.webmanifest",content:manifest}
         ];
         if (pendingIcon) changes.push(...iconChanges(pendingIcon));
+        if (pendingVisual) changes.push(...visualChanges(pendingVisual));
         const result = await publishFilesAtomically(env,changes,String(body?.message||"chore: update Dolary PWA settings").slice(0,120));
         await env.PUSH_STORE.put("dev:last-published",JSON.stringify(config));
         if (pendingIcon) { await putDevPublishedIcon(env, iconDescriptor(pendingIcon)); await clearDevIcon(env); }
+        if (pendingVisual) { await putDevPublishedVisual(env, visualDescriptor(pendingVisual)); await clearDevVisual(env); }
         await addDevHistory(env,{commitSha:result.commitSha,parentSha:result.parentSha,paths:result.paths,summary:"تحديث إعدادات دولاري",previousConfig:previous});
         await putDevDraft(env,config);
         return json({ ok: true, ...result }, 200, null, env);
