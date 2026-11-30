@@ -125,7 +125,15 @@ class MainActivity : AppCompatActivity() {
         splashDot2 = findViewById(R.id.splashDot2)
         splashDot3 = findViewById(R.id.splashDot3)
         splashStartedAt = System.currentTimeMillis()
-        startSplashAnimation()
+        // Never let a decorative splash animation prevent the main app from opening.
+        try {
+            startSplashAnimation()
+        } catch (error: Exception) {
+            Log.e("DolarySplash", "Splash animation failed; continuing to app", error)
+            splashOverlay.clearAnimation()
+            splashOverlay.visibility = View.GONE
+            splashOverlay.alpha = 1f
+        }
         adMobConsentManager = AdMobConsentManager(this)
         appOpenAdManager = AppOpenAdManager(prefs)
         setupAds()
