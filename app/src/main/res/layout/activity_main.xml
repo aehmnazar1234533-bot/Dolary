@@ -54,7 +54,7 @@
                     android:alpha="0.98"
                     android:contentDescription="@string/app_name"
                     android:scaleType="centerInside"
-                    android:src="@drawable/dolary_brand_foreground" />
+                    android:src="@drawable/dolary_visual" />
 
                 <TextView
                     android:id="@+id/splashTitle"
