@@ -458,14 +458,9 @@ class MainActivity : AppCompatActivity() {
                 override fun onAdLoaded() {
                     Log.d("DolaryAds", "Banner loaded")
                     if (!isFinishing && !isDestroyed) {
-                        adContainer.visibility = View.VISIBLE
-                        adContainer.post {
-                            val lp = webView.layoutParams as? ViewGroup.MarginLayoutParams
-                            if (lp != null) {
-                                lp.bottomMargin = adContainer.height
-                                webView.layoutParams = lp
-                            }
-                        }
+                        // The ad slot is reserved from app startup, so loading
+                        // the ad never changes the WebView height or moves the fixed HTML nav.
+                        banner.visibility = View.VISIBLE
                     }
                 }
 
@@ -475,17 +470,15 @@ class MainActivity : AppCompatActivity() {
                         "Banner failed: code=" + error.code + ", domain=" + error.domain +
                             ", message=" + error.message + ", responseInfo=" + error.responseInfo
                     )
-                    adContainer.visibility = View.GONE
-                    val lp = webView.layoutParams as? ViewGroup.MarginLayoutParams
-                    if (lp != null) {
-                        lp.bottomMargin = 0
-                        webView.layoutParams = lp
-                    }
+                    // Keep the reserved slot and WebView geometry stable even on failure.
+                    banner.visibility = View.INVISIBLE
                     adsRequested = false
                 }
             }
             adView = banner
-            adContainer.visibility = View.GONE
+            // Keep the bottom ad slot present from the first layout pass.
+            // WebView height is reserved in XML and never changes when the ad loads.
+            adContainer.visibility = View.VISIBLE
 
             // Do not show the Google consent dialog over the startup splash.
             // Consent is started only after the local app UI is visible.
@@ -543,7 +536,9 @@ class MainActivity : AppCompatActivity() {
         val banner = adView ?: return
         Log.d("DolaryAds", "Requesting banner + app-open ads")
         adsRequested = true
-        adContainer.visibility = View.GONE
+        // Keep the slot reserved; only the AdView itself changes visibility.
+        banner.visibility = View.INVISIBLE
+        adContainer.visibility = View.VISIBLE
         banner.loadAd(AdRequest.Builder().build())
         appOpenAdManager.loadAd(this)
     }
