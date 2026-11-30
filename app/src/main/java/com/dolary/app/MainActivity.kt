@@ -541,7 +541,7 @@ class MainActivity : AppCompatActivity() {
         webView.evaluateJavascript(
             "(document.getElementById('calculatorScreen')?.classList.contains('active') === true).toString()",
         ) { result ->
-            val calculatorActive = result == ""true""
+            val calculatorActive = result == "\"true\""
             if (calculatorActive) {
                 banner.visibility = View.INVISIBLE
                 adContainer.visibility = View.GONE
