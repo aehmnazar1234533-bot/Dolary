@@ -153,10 +153,16 @@
   function renderFavorites(){var list=document.getElementById('pwaFavoritesList');if(!list)return;list.replaceChildren();var fav=favorites(),items=appState.cities.filter(function(c){return fav.indexOf(c.slug)>=0;});if(!items.length){var e=document.createElement('div');e.className='pwa-empty';e.textContent='ماكو محافظات بالمفضلة بعد. ارجع للرئيسية واختر النجمة للمحافظة التي تريدها.';list.appendChild(e);return;}items.forEach(function(c){var row=document.createElement('div');row.className='pwa-city-row';var copy=document.createElement('div');copy.className='pwa-city-copy';var st=document.createElement('strong');st.textContent=cityName(c);var sm=document.createElement('small');sm.textContent='محافظة مفضلة';copy.append(st,sm);var v=document.createElement('strong');v.className='pwa-city-rate';var rr=rateFor(c);v.textContent=rr?fmt(rr)+' د.ع':'—';var star=document.createElement('button');star.type='button';star.className='pwa-star active';star.setAttribute('aria-label','إزالة من المفضلة');star.innerHTML='<svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z"></path></svg>';star.addEventListener('click',function(){toggleFavorite(c.slug);});row.append(copy,v,star);list.appendChild(row);});}
   var calculatorRateRequest=null;
   function setCalculatorRateFromData(data){
-    if(!data||!Array.isArray(data.cities))return false;
+    if(!data||typeof data!=='object')return false;
     var slug=appState.selectedSlug||'baghdad';
-    var city=data.cities.find(function(x){return x&&x.slug===slug;});
+    var city=Array.isArray(data.cities)?data.cities.find(function(x){return x&&x.slug===slug;}):null;
     var rate=rateFor(city);
+    /* XEIQD also exposes the global USD rate. Use it when the selected
+       governorate has no usable value or when the PWA rate list is stale. */
+    if(!Number.isFinite(rate)||rate<=0){
+      var global=Number(data&&data.usd&&data.usd.iqd_per_100);
+      if(Number.isFinite(global)&&global>0)rate=global;
+    }
     if(!Number.isFinite(rate)||rate<=0)return false;
     appState.ratePer100=rate;
     appState.updatedAt=(city&&city.updated_at)||data.updated_at||null;
@@ -325,8 +331,12 @@
       if(screen&&screen.classList.contains('active'))scheduleCalculator();
     }
   });
-  document.getElementById('pwaCalcAmount').addEventListener('input',scheduleCalculator);
-  document.getElementById('pwaCalcAmount').addEventListener('change',scheduleCalculator);
+  var pwaCalcInput=document.getElementById('pwaCalcAmount');
+  if(pwaCalcInput){
+    pwaCalcInput.addEventListener('input',scheduleCalculator);
+    pwaCalcInput.addEventListener('change',scheduleCalculator);
+    pwaCalcInput.addEventListener('keyup',scheduleCalculator);
+  }
   document.querySelectorAll('#pwaCalcDirection button').forEach(function(b){b.addEventListener('click',function(){calcDir=b.getAttribute('data-dir')==='iqd'?'iqd':'usd';document.querySelectorAll('#pwaCalcDirection button').forEach(function(x){var active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));});scheduleCalculator();});});
   document.getElementById('pwaPermissionBtn').addEventListener('click',async function(){if(!('Notification'in window)){permissionStatus();return;}try{await Notification.requestPermission();}catch(_){}permissionStatus();});
   document.getElementById('pwaSaveAlert').addEventListener('click',async function(){var slug=document.getElementById('pwaAlertProvince').value,target=Number(document.getElementById('pwaAlertTarget').value),condition=document.getElementById('pwaAlertCondition').value,city=appState.cities.find(function(c){return c.slug===slug;}),status=document.getElementById('pwaAlertStatus');if(!city||!Number.isFinite(target)||target<=0){status.textContent='اكتب سعراً مستهدفاً صحيحاً أولاً.';return;}if('Notification'in window&&Notification.permission!=='granted'){try{await Notification.requestPermission();}catch(_){}}var rule={slug:slug,province:cityName(city),condition:condition,target:target};try{localStorage.setItem(ALERT_KEY,JSON.stringify(rule));status.textContent='تم تفعيل التنبيه لمحافظة '+rule.province+'.';}catch(_){status.textContent='تعذر حفظ التنبيه على هذا الجهاز.';}});
