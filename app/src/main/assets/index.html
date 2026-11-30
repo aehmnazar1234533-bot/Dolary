@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <!-- PostHog analytics: privacy-first manual events for Dolary -->
 <script>
 !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.async=!0,p.src=s.api_host+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),e.people=u.people||[],u.people.toString=function(){return e.people.toString},n="capture identify alias people.set people.set_once people.unset people.increment people.append people.remove people.group people.reset people.unregister people.get_group people.get_or_create_group people.update_group people.set_group_config".split(" "),o=0;o<n.length;o++)g(u,n[o]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
@@ -37,7 +37,7 @@ window.addEventListener('load',function(){window.dolaryTrack('$pageview',{page:'
   color-scheme:dark;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;min-height:100%;font-family:system-ui,"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);transition:background .25s,color .25s;-webkit-text-size-adjust:100%}
+html,body{margin:0;padding:0;width:100%;min-height:100%;height:100%;font-family:system-ui,"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);transition:background .25s,color .25s;-webkit-text-size-adjust:100%}
 body{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-variant-numeric:tabular-nums}
 button{font:inherit;color:inherit;touch-action:manipulation}
 button,.chip,.province-select-btn,.target-province-trigger,.province-option,.modal-close,.star-btn,.setting-action,.daily-share-button,.seg button,.icon-btn{transition-timing-function:cubic-bezier(.22,.8,.2,1)}
@@ -50,7 +50,7 @@ button:active,.chip:active,.province-select-btn:active,.target-province-trigger:
   .star-btn:hover{transform:scale(1.08)}
 }
 h1,h2,p{margin:0}
-.app-shell{width:100%;max-width:520px;min-height:100vh;position:relative;padding-bottom:88px}
+.app-shell{width:100%;max-width:520px;min-height:100%;height:auto;position:relative;padding-bottom:88px}
 
 .topbar{height:68px;background:var(--surface);display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20;transition:background .25s}
 .brand-head{display:flex;align-items:center;gap:11px}
@@ -222,7 +222,7 @@ button:focus-visible,.nav-item:focus-visible{outline:3px solid rgba(23,105,255,.
 .daily-share-button:active{transform:scale(.98);filter:brightness(.95)}
 .daily-share-note{display:block;margin-top:8px;text-align:center;font-size:9.5px;color:var(--muted);line-height:1.7}
 
-.bottom-nav{position:fixed;bottom:12px;left:12px;right:12px;width:auto;max-width:496px;margin-left:auto;margin-right:auto;height:64px;background:var(--nav-bg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:24px;box-shadow:0 12px 32px rgba(18,38,76,.16);display:grid;grid-template-columns:repeat(4,1fr);gap:4px;z-index:30;padding:6px}
+.bottom-nav{position:fixed;bottom:12px;left:12px;right:12px;width:auto;max-width:496px;margin-left:auto;margin-right:auto;transform:translateZ(0);height:64px;background:var(--nav-bg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:24px;box-shadow:0 12px 32px rgba(18,38,76,.16);display:grid;grid-template-columns:repeat(4,1fr);gap:4px;z-index:30;padding:6px}
 .nav-item{position:relative;min-height:48px;border:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:800;cursor:pointer;border-radius:18px;transition:background .28s cubic-bezier(.22,.8,.2,1),color .28s cubic-bezier(.22,.8,.2,1),transform .18s ease,box-shadow .28s ease;will-change:background,color,transform}
 .nav-item:active{transform:scale(.94)}
 .nav-item svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .32s cubic-bezier(.22,.8,.2,1),stroke-width .25s ease}
@@ -1188,7 +1188,7 @@ let screenTransitionToken = 0;
 function activateScreen(nextId, options = {}){
   const prevEl = document.querySelector(".screen.active");
   const prevId = prevEl ? prevEl.id : "homeScreen";
-  if (prevId === nextId) { window.scrollTo({top:0, behavior:"smooth"}); return; }
+  if (prevId === nextId) { window.scrollTo(0, 0); return; }
 
   const transitionToken = ++screenTransitionToken;
   const prevIndex = SCREEN_ORDER.indexOf(prevId);
