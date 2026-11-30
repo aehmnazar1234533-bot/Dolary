@@ -457,7 +457,14 @@ class MainActivity : AppCompatActivity() {
             banner.adListener = object : AdListener() {
                 override fun onAdLoaded() {
                     Log.d("DolaryAds", "Banner loaded")
-                    if (!isFinishing && !isDestroyed) adContainer.visibility = View.VISIBLE
+                    if (!isFinishing && !isDestroyed) {
+                        adContainer.visibility = View.VISIBLE
+                        adContainer.post {
+                            val lp = webView.layoutParams
+                            lp.bottomMargin = adContainer.height
+                            webView.layoutParams = lp
+                        }
+                    }
                 }
 
                 override fun onAdFailedToLoad(error: com.google.android.gms.ads.LoadAdError) {
@@ -467,6 +474,9 @@ class MainActivity : AppCompatActivity() {
                             ", message=" + error.message + ", responseInfo=" + error.responseInfo
                     )
                     adContainer.visibility = View.GONE
+                    val lp = webView.layoutParams
+                    lp.bottomMargin = 0
+                    webView.layoutParams = lp
                     adsRequested = false
                 }
             }
