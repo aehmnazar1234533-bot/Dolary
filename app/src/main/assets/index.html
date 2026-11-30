@@ -2252,13 +2252,6 @@ function updateAdvancedConverter(){
     const btn=event.target.closest("[data-key]");
     if(!btn||!root.contains(btn))return;
 
-    if(btn.hasAttribute("data-calculator-action")){
-      const next=converterDirection==="usd"?"iqd":"usd";
-      const target=document.querySelector('#converterDirection button[data-convert="'+next+'"]');
-      if(target)target.click();
-      return;
-    }
-
     const key=btn.dataset.key;
     let value=String(input.value||"").replace(/,/g,"");
     const selected=replaceNext;
