@@ -179,6 +179,7 @@
   pwaDailyCardLogo.dataset.role="visual";
   pwaDailyCardLogo.decoding="async";
   pwaDailyCardLogo.onerror=function(){pwaDailyCardLogo.onerror=null;pwaDailyCardLogo.src="./branding/dolary-master.svg?v=brand";};
+  pwaDailyCardLogo.onload=function(){try{var city=appState.cities.find(function(c){return c.slug===appState.selectedSlug;});if(city)renderPwaDailyCard(city);}catch(_){}};
   pwaDailyCardLogo.src="./branding/dolary-visual.png?v=brand";
   function paintPwaDailyCard(canvas,info){
     if(!canvas)return;var ctx=canvas.getContext("2d");if(!ctx)return;var w=canvas.width,h=canvas.height;
