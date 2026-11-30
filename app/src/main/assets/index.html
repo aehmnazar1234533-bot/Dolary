@@ -64,6 +64,8 @@ h1,h2,p{margin:0}
 .topbar-actions{display:flex;align-items:center;gap:8px}
 .notification-icon-btn{position:relative}
 .notification-icon-btn svg{width:21px;height:21px}
+.notification-icon-btn.has-unread svg{animation:bellPulse 1.9s ease-in-out infinite}
+@keyframes bellPulse{0%,100%{transform:rotate(0)}10%{transform:rotate(8deg)}20%{transform:rotate(-7deg)}30%{transform:rotate(5deg)}40%{transform:rotate(0)}}
 .notification-count{position:absolute;top:-4px;inset-inline-end:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:var(--danger);color:#fff;border:2px solid var(--surface);display:none;align-items:center;justify-content:center;font-size:9px;font-weight:900;line-height:1;box-shadow:0 3px 9px rgba(224,71,90,.35)}
 .notification-count.show{display:flex}
 @keyframes motion-surface-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
