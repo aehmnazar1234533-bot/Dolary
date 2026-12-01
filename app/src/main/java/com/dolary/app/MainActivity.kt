@@ -487,6 +487,29 @@ class MainActivity : AppCompatActivity() {
             calculatorBanner.adUnitId = "ca-app-pub-9157735624204920/1071081963"
             calculatorBanner.setAdSize(getAdaptiveBannerSize())
             calculatorBanner.visibility = View.GONE
+            calculatorBanner.adListener = object : AdListener() {
+                override fun onAdLoaded() {
+                    Log.d("DolaryAds", "Calculator banner loaded")
+                    if (!isFinishing && !isDestroyed) {
+                        calculatorAdRequested = false
+                        calculatorBanner.visibility = View.VISIBLE
+                        adView?.visibility = View.GONE
+                        adContainer.visibility = View.VISIBLE
+                    }
+                }
+
+                override fun onAdFailedToLoad(error: com.google.android.gms.ads.LoadAdError) {
+                    Log.w(
+                        "DolaryAds",
+                        "Calculator banner failed: code=" + error.code +
+                            ", domain=" + error.domain +
+                            ", message=" + error.message +
+                            ", responseInfo=" + error.responseInfo
+                    )
+                    calculatorAdRequested = false
+                    calculatorBanner.visibility = View.GONE
+                }
+            }
             adContainer.addView(
                 calculatorBanner,
                 FrameLayout.LayoutParams(
