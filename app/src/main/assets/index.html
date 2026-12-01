@@ -414,9 +414,10 @@ html[dir=ltr]{--dx:1}
   height:calc(100dvh - 182px);
   min-height:0;
   margin:0;
-  padding:0 0 10px;
+  padding:92px 0 10px;
   box-sizing:border-box;
   background:transparent;
+  overflow:hidden;
 }
 #calculatorScreen.screen.active{
   display:block;
@@ -709,6 +710,7 @@ html[dir=ltr]{--dx:1}
   #calculatorScreen .calculator-key{border-radius:12px;font-size:18px}
 }
 @media (max-height:700px){
+  #calculatorScreen{padding-top:76px}
   #calculatorScreen .calculator-new{gap:6px}
   #calculatorScreen .calculator-summary-card{height:70px}
   #calculatorScreen .calculator-input-card{min-height:69px;padding:8px 10px}
@@ -1491,10 +1493,13 @@ function activateScreen(nextId, options = {}){
   const nextEl = document.getElementById(nextId);
   if (!nextEl) return;
 
-  // Android banner follows the active screen. Hide the native banner while
-  // the standalone calculator is open so it gets the full content area.
+  // Keep the native AdMob banner visible on every screen.
+  // The Android side moves it to the dedicated top slot only for the calculator.
+  if (window.AndroidBridge && AndroidBridge.setCalculatorAdMode) {
+    AndroidBridge.setCalculatorAdMode(nextId === "calculatorScreen");
+  }
   if (window.AndroidBridge && AndroidBridge.setCalculatorBannerVisible) {
-    AndroidBridge.setCalculatorBannerVisible(nextId !== "calculatorScreen");
+    AndroidBridge.setCalculatorBannerVisible(true);
   }
   nextEl.classList.add("active", dir);
 
