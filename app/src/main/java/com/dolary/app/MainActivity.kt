@@ -536,23 +536,11 @@ class MainActivity : AppCompatActivity() {
         if (!mainPageLoaded || !adConsentReady || adsRequested || isFinishing || isDestroyed) return
         val banner = adView ?: return
         Log.d("DolaryAds", "Requesting banner + app-open ads")
-        // Calculator owns the full fixed viewport, so the banner must not be
-        // requested or shown while the calculator screen is active.
-        webView.evaluateJavascript(
-            "(document.getElementById('calculatorScreen')?.classList.contains('active') === true).toString()",
-        ) { result ->
-            val calculatorActive = result == "\"true\""
-            if (calculatorActive) {
-                banner.visibility = View.INVISIBLE
-                adContainer.visibility = View.GONE
-                return@evaluateJavascript
-            }
-            adsRequested = true
-            banner.visibility = View.VISIBLE
-            adContainer.visibility = View.VISIBLE
-            banner.loadAd(AdRequest.Builder().build())
-            appOpenAdManager.loadAd(this)
-        }
+        adsRequested = true
+        banner.visibility = View.VISIBLE
+        adContainer.visibility = View.VISIBLE
+        banner.loadAd(AdRequest.Builder().build())
+        appOpenAdManager.loadAd(this)
     }
 
     private fun getAdaptiveBannerSize(): AdSize {
@@ -592,6 +580,41 @@ class MainActivity : AppCompatActivity() {
     }
 
     inner class AndroidBridge {
+        @JavascriptInterface
+        fun setCalculatorAdMode(calculatorActive: Boolean) {
+            runOnUiThread {
+                val lp = adContainer.layoutParams as FrameLayout.LayoutParams
+                val density = resources.displayMetrics.density
+
+                if (calculatorActive) {
+                    // Dedicated top slot directly below the app top bar.
+                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                    lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    lp.gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
+                    lp.leftMargin = 0
+                    lp.rightMargin = 0
+                    lp.topMargin = (92f * density).toInt()
+                    lp.bottomMargin = 0
+                } else {
+                    // Restore the existing bottom banner placement for all other screens.
+                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                    lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    lp.gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
+                    lp.leftMargin = 0
+                    lp.rightMargin = 0
+                    lp.topMargin = 0
+                    lp.bottomMargin = (96f * density).toInt()
+                }
+
+                adContainer.layoutParams = lp
+                adContainer.bringToFront()
+
+                if (adView != null && adConsentReady && !adsRequested) {
+                    loadAdsWhenReady()
+                }
+            }
+        }
+
         @JavascriptInterface
         fun setCalculatorBannerVisible(visible: Boolean) {
             runOnUiThread {
