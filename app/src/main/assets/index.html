@@ -435,6 +435,7 @@ html[dir=ltr]{--dx:1}
   padding:0;
   display:flex;
   flex-direction:column;
+  justify-content:flex-end;
   gap:8px;
   box-sizing:border-box;
 }
@@ -626,7 +627,7 @@ html[dir=ltr]{--dx:1}
 }
 #calculatorScreen .calculator-keypad-main{
   width:100%;
-  margin-top:auto!important;
+  margin-top:0!important;
   margin-bottom:0!important;
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
@@ -706,7 +707,7 @@ html[dir=ltr]{--dx:1}
   #calculatorScreen .calculator-display-copy input{height:39px;font-size:30px}
   #calculatorScreen .calculator-direction-switch{width:38px;height:38px}
   #calculatorScreen .calculator-quick{height:36px;font-size:14px}
-  #calculatorScreen .calculator-keypad-main{margin-top:auto!important;grid-template-rows:repeat(4,42px);gap:4px}
+  #calculatorScreen .calculator-keypad-main{margin-top:0!important;grid-template-rows:repeat(4,42px);gap:4px}
   #calculatorScreen .calculator-key{border-radius:12px;font-size:18px}
 }
 @media (max-height:700px){
@@ -717,7 +718,7 @@ html[dir=ltr]{--dx:1}
   #calculatorScreen .calculator-display-copy input{height:37px;font-size:29px}
   #calculatorScreen .calculator-direction-switch{width:36px;height:36px}
   #calculatorScreen .calculator-quick{height:34px}
-  #calculatorScreen .calculator-keypad-main{margin-top:auto!important;grid-template-rows:repeat(4,39px);gap:4px}
+  #calculatorScreen .calculator-keypad-main{margin-top:0!important;grid-template-rows:repeat(4,39px);gap:4px}
   #calculatorScreen .calculator-key{border-radius:11px;font-size:17px}
 }
 </style>
