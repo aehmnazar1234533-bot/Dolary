@@ -1498,9 +1498,6 @@ function activateScreen(nextId, options = {}){
   if (window.AndroidBridge && AndroidBridge.setCalculatorAdMode) {
     AndroidBridge.setCalculatorAdMode(nextId === "calculatorScreen");
   }
-  if (window.AndroidBridge && AndroidBridge.setCalculatorBannerVisible) {
-    AndroidBridge.setCalculatorBannerVisible(true);
-  }
   nextEl.classList.add("active", dir);
 
   document.querySelectorAll(".nav-item").forEach(x => {
