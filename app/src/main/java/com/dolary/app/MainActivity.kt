@@ -73,6 +73,8 @@ class MainActivity : AppCompatActivity() {
     private var splashFinishScheduled = false
     @Volatile private var liveRatesReady = false
     private var adView: AdView? = null
+    private var calculatorAdView: AdView? = null
+    private var calculatorAdRequested = false
     private var mainPageLoaded = false
     private var adConsentReady = false
     private var adsRequested = false
@@ -477,8 +479,25 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             adView = banner
-            // Keep the bottom ad slot present from the first layout pass.
-            // WebView height is reserved in XML and never changes when the ad loads.
+
+            // Dedicated calculator ad unit. It shares the same visual slot,
+            // but is a separate AdMob unit so the calculator does not use
+            // the normal app banner unit.
+            val calculatorBanner = AdView(this)
+            calculatorBanner.adUnitId = "ca-app-pub-9157735624204920/1071081963"
+            calculatorBanner.setAdSize(getAdaptiveBannerSize())
+            calculatorBanner.visibility = View.GONE
+            adContainer.addView(
+                calculatorBanner,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    android.view.Gravity.CENTER
+                )
+            )
+            calculatorAdView = calculatorBanner
+
+            // Keep the existing normal banner slot unchanged outside the calculator.
             adContainer.visibility = View.VISIBLE
 
             // Do not show the Google consent dialog over the startup splash.
@@ -538,9 +557,20 @@ class MainActivity : AppCompatActivity() {
         Log.d("DolaryAds", "Requesting banner + app-open ads")
         adsRequested = true
         banner.visibility = View.VISIBLE
+        calculatorAdView?.visibility = View.GONE
         adContainer.visibility = View.VISIBLE
         banner.loadAd(AdRequest.Builder().build())
         appOpenAdManager.loadAd(this)
+    }
+
+    private fun loadCalculatorAdWhenReady() {
+        if (!mainPageLoaded || !adConsentReady || calculatorAdRequested || isFinishing || isDestroyed) return
+        val calculatorBanner = calculatorAdView ?: return
+        calculatorAdRequested = true
+        calculatorBanner.visibility = View.VISIBLE
+        adView?.visibility = View.GONE
+        adContainer.visibility = View.VISIBLE
+        calculatorBanner.loadAd(AdRequest.Builder().build())
     }
 
     private fun getAdaptiveBannerSize(): AdSize {
@@ -595,6 +625,11 @@ class MainActivity : AppCompatActivity() {
                     lp.rightMargin = 0
                     lp.topMargin = (92f * density).toInt()
                     lp.bottomMargin = 0
+
+                    adView?.visibility = View.GONE
+                    calculatorAdView?.visibility = View.VISIBLE
+                    adContainer.visibility = View.VISIBLE
+                    loadCalculatorAdWhenReady()
                 } else {
                     // Restore the existing bottom banner placement for all other screens.
                     lp.width = ViewGroup.LayoutParams.MATCH_PARENT
@@ -604,14 +639,17 @@ class MainActivity : AppCompatActivity() {
                     lp.rightMargin = 0
                     lp.topMargin = 0
                     lp.bottomMargin = (96f * density).toInt()
+
+                    calculatorAdView?.visibility = View.GONE
+                    adView?.visibility = View.VISIBLE
+                    adContainer.visibility = View.VISIBLE
+                    if (adView != null && adConsentReady && !adsRequested) {
+                        loadAdsWhenReady()
+                    }
                 }
 
                 adContainer.layoutParams = lp
                 adContainer.bringToFront()
-
-                if (adView != null && adConsentReady && !adsRequested) {
-                    loadAdsWhenReady()
-                }
             }
         }
 
