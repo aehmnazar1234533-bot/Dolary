@@ -539,7 +539,6 @@ class MainActivity : AppCompatActivity() {
         Log.d("DolaryAds", "Requesting banner + app-open ads")
         adsRequested = true
         banner.visibility = View.VISIBLE
-        calculatorAdView?.visibility = View.GONE
         adContainer.visibility = View.VISIBLE
         banner.loadAd(AdRequest.Builder().build())
         appOpenAdManager.loadAd(this)
