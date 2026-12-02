@@ -729,6 +729,9 @@ class MainActivity : AppCompatActivity() {
                 val slotWidthPx = (width * density).toInt().coerceAtLeast(1)
                 val slotHeightPx = (height * density).toInt().coerceAtLeast(1)
                 val actualAdHeightPx = normalAdHeightPx.coerceAtLeast((40f * density).toInt())
+
+                // This native container is the HTML ad window itself.
+                // The AdMob banner is centered inside it and clipped by its bounds.
                 lp.width = slotWidthPx
                 lp.height = slotHeightPx
                 lp.leftMargin = (webLocation[0] - rootLocation[0] + left * density).toInt()
@@ -737,9 +740,6 @@ class MainActivity : AppCompatActivity() {
                 lp.bottomMargin = 0
                 lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
 
-                // Keep the native banner physically inside the HTML ad window.
-                // The container matches the complete slot, while the banner itself
-                // is centered inside it and clipped by the container bounds.
                 adContainer.clipChildren = true
                 adContainer.clipToPadding = true
                 adContainer.setPadding(0, 0, 0, 0)
@@ -751,11 +751,15 @@ class MainActivity : AppCompatActivity() {
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT
                         )
-                    bannerLp.width = slotWidthPx.coerceAtMost(
-                        (banner.adSize?.getWidthInPixels(this@MainActivity) ?: slotWidthPx)
-                    )
+                    val bannerWidthPx = (banner.adSize?.getWidthInPixels(this@MainActivity)
+                        ?: slotWidthPx).coerceAtMost(slotWidthPx)
+                    bannerLp.width = bannerWidthPx
                     bannerLp.height = actualAdHeightPx.coerceAtMost(slotHeightPx)
                     bannerLp.gravity = android.view.Gravity.CENTER
+                    bannerLp.leftMargin = 0
+                    bannerLp.topMargin = 0
+                    bannerLp.rightMargin = 0
+                    bannerLp.bottomMargin = 0
                     banner.layoutParams = bannerLp
                     banner.visibility = View.VISIBLE
                 }
