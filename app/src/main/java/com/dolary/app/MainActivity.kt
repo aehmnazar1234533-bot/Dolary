@@ -713,7 +713,7 @@ class MainActivity : AppCompatActivity() {
                 lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
 
                 adContainer.setPadding(0, 0, 0, 0)
-                adContainer.background = android.graphics.Color.TRANSPARENT
+                adContainer.background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
                 adView?.visibility = View.VISIBLE
                 adContainer.visibility = View.VISIBLE
                 adContainer.layoutParams = lp
