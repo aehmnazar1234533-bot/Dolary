@@ -505,12 +505,12 @@ html[dir=ltr]{--dx:1}
 #calculatorScreen .calculator-summary-grid{
   width:100%;
   display:grid;
-  grid-template-columns:minmax(0,1.4fr) minmax(0,1.4fr) minmax(0,1fr);
+  grid-template-columns:minmax(0,1.6fr) minmax(0,1.6fr) minmax(0,.8fr);
   gap:6px;
 }
 #calculatorScreen .calculator-summary-card{
   min-width:0;
-  height:80px;
+  height:84px;
   padding:9px 6px;
   border-radius:18px;
   border:1px solid var(--border);
@@ -527,15 +527,19 @@ html[dir=ltr]{--dx:1}
   transition:transform .18s cubic-bezier(.22,.8,.2,1),box-shadow .2s,border-color .2s;
 }
 #calculatorScreen .calculator-summary-card.amount-card{
-  border-color:color-mix(in srgb,var(--primary) 28%,var(--border));
+  border-color:color-mix(in srgb,var(--primary) 34%,var(--border));
   background:linear-gradient(145deg,var(--surface),var(--primary-soft));
 }
 #calculatorScreen .calculator-summary-card.conversion-card{
-  border-color:color-mix(in srgb,var(--success) 34%,var(--border));
-  background:linear-gradient(145deg,var(--surface),color-mix(in srgb,var(--success) 8%,var(--surface)));
+  border-color:color-mix(in srgb,var(--primary) 28%,var(--border));
+  background:linear-gradient(145deg,var(--surface),color-mix(in srgb,var(--primary) 7%,var(--surface)));
 }
 #calculatorScreen .calculator-summary-card.papers-card{
-  border-color:color-mix(in srgb,var(--primary) 22%,var(--border));
+  align-self:center;
+  width:92%;
+  height:70px;
+  border-color:var(--border);
+  background:var(--surface-2);
 }
 #calculatorScreen .calculator-summary-icon{
   display:none;
@@ -553,7 +557,7 @@ html[dir=ltr]{--dx:1}
 }
 #calculatorScreen .calculator-summary-card strong{
   color:var(--text);
-  font-size:21px;
+  font-size:20px;
   line-height:1;
   font-weight:950;
   letter-spacing:-.4px;
@@ -561,12 +565,19 @@ html[dir=ltr]{--dx:1}
   direction:ltr;
 }
 #calculatorScreen .calculator-summary-card.amount-card strong{
-  font-size:17px;
-  letter-spacing:-.7px;
+  font-size:18px;
+  letter-spacing:-.65px;
 }
 #calculatorScreen .calculator-summary-card.conversion-card strong{
   font-size:17px;
   letter-spacing:-.7px;
+}
+#calculatorScreen .calculator-summary-card.papers-card span{
+  font-size:7px;
+}
+#calculatorScreen .calculator-summary-card.papers-card strong{
+  font-size:14px;
+  letter-spacing:-.5px;
 }
 #calculatorScreen .calculator-input-card{
   width:100%;
@@ -838,10 +849,14 @@ html[dir=ltr]{--dx:1}
 }
 @media (max-width:380px){
   #calculatorScreen .calculator-new{gap:6px}
-  #calculatorScreen .calculator-summary-card{height:74px;border-radius:16px}
+  #calculatorScreen .calculator-summary-card{height:78px;border-radius:16px}
   #calculatorScreen .calculator-summary-card span{font-size:7.5px}
-  #calculatorScreen .calculator-summary-card strong{font-size:20px}
-  #calculatorScreen .calculator-summary-card.conversion-card strong{font-size:18px}
+  #calculatorScreen .calculator-summary-card strong{font-size:19px}
+  #calculatorScreen .calculator-summary-card.amount-card,
+  #calculatorScreen .calculator-summary-card.conversion-card{height:78px}
+  #calculatorScreen .calculator-summary-card.conversion-card strong{font-size:17px}
+  #calculatorScreen .calculator-summary-card.papers-card{width:90%;height:64px}
+  #calculatorScreen .calculator-summary-card.papers-card strong{font-size:13px}
   #calculatorScreen .calculator-input-card{min-height:72px;padding:8px 10px}
   #calculatorScreen .calculator-display-copy input{height:39px;font-size:30px}
   #calculatorScreen .calculator-direction-switch{width:38px;height:38px}
