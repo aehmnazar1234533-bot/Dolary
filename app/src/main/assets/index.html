@@ -1815,13 +1815,19 @@ function syncCalculatorAdSlot(){
     const topSafe=topbar ? topbar.getBoundingClientRect().bottom : 92;
     const remainingTop=remainingCard ? remainingCard.getBoundingClientRect().top : 150;
 
-    // Keep the calculator ad window directly above the "المتبقي" result card.
-    const adHeight=60;
-    const gap=8;
-    const bottom=Math.max(topSafe+adHeight,remainingTop-gap);
-    const top=Math.max(topSafe+4,bottom-adHeight);
-    const height=Math.max(0,Math.min(adHeight,bottom-top));
+    // Keep the calculator ad window aligned with the topbar and spanning
+    // the available strip directly above the "المتبقي" result card.
+    const sideGap=12;
+    const topGap=8;
+    const bottomGap=8;
+    const viewportWidth=document.documentElement.clientWidth || window.innerWidth || 0;
+    const top=topSafe+topGap;
+    const bottom=remainingTop-bottomGap;
+    const height=Math.max(0,bottom-top);
 
+    slot.style.left=sideGap+"px";
+    slot.style.right=sideGap+"px";
+    slot.style.width=Math.max(0,viewportWidth-(sideGap*2))+"px";
     slot.style.top=top+"px";
     slot.style.height=height+"px";
     const rect=slot.getBoundingClientRect();
