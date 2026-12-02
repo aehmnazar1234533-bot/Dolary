@@ -76,6 +76,7 @@ class MainActivity : AppCompatActivity() {
     private var calculatorAdView: AdView? = null
     private var calculatorAdRequested = false
     private var calculatorAdActive = false
+    private var normalAdLoaded = false
     private var normalAdHeightPx = 0
     private var mainPageLoaded = false
     private var adConsentReady = false
@@ -464,8 +465,12 @@ class MainActivity : AppCompatActivity() {
                     if (!isFinishing && !isDestroyed) {
                         // The ad slot is reserved from app startup, so loading
                         // the ad never changes the WebView height or moves the fixed HTML nav.
-                        banner.visibility = View.VISIBLE
-                        adContainer.visibility = View.VISIBLE
+                        normalAdLoaded = true
+                        if (!calculatorAdActive) {
+                            banner.visibility = View.VISIBLE
+                            adContainer.visibility = View.INVISIBLE
+                        }
+                        webView.evaluateJavascript("window.setNativeAdLoaded && window.setNativeAdLoaded(true);", null)
                     }
                 }
 
@@ -476,8 +481,11 @@ class MainActivity : AppCompatActivity() {
                             ", message=" + error.message + ", responseInfo=" + error.responseInfo
                     )
                     // Keep the reserved slot and WebView geometry stable even on failure.
-                    banner.visibility = View.INVISIBLE
+                    normalAdLoaded = false
+                    banner.visibility = View.GONE
+                    if (!calculatorAdActive) adContainer.visibility = View.INVISIBLE
                     adsRequested = false
+                    webView.evaluateJavascript("window.setNativeAdLoaded && window.setNativeAdLoaded(false);", null)
                 }
             }
             adView = banner
@@ -494,9 +502,13 @@ class MainActivity : AppCompatActivity() {
                     Log.d("DolaryAds", "Calculator banner loaded")
                     if (!isFinishing && !isDestroyed) {
                         calculatorAdRequested = false
-                        calculatorBanner.visibility = View.VISIBLE
-                        adView?.visibility = View.GONE
-                        adContainer.visibility = View.VISIBLE
+                        if (calculatorAdActive) {
+                            calculatorBanner.visibility = View.VISIBLE
+                            adView?.visibility = View.GONE
+                            adContainer.visibility = View.VISIBLE
+                        } else {
+                            calculatorBanner.visibility = View.GONE
+                        }
                     }
                 }
 
@@ -580,9 +592,11 @@ class MainActivity : AppCompatActivity() {
         val banner = adView ?: return
         Log.d("DolaryAds", "Requesting banner + app-open ads")
         adsRequested = true
-        banner.visibility = View.VISIBLE
+        normalAdLoaded = false
+        banner.visibility = View.GONE
         calculatorAdView?.visibility = View.GONE
-        adContainer.visibility = View.VISIBLE
+        if (!calculatorAdActive) adContainer.visibility = View.INVISIBLE
+        webView.evaluateJavascript("window.setNativeAdLoaded && window.setNativeAdLoaded(false);", null)
         banner.loadAd(AdRequest.Builder().build())
         appOpenAdManager.loadAd(this)
     }
@@ -591,9 +605,9 @@ class MainActivity : AppCompatActivity() {
         if (!mainPageLoaded || !adConsentReady || calculatorAdRequested || isFinishing || isDestroyed) return
         val calculatorBanner = calculatorAdView ?: return
         calculatorAdRequested = true
-        calculatorBanner.visibility = View.VISIBLE
+        calculatorBanner.visibility = View.GONE
         adView?.visibility = View.GONE
-        adContainer.visibility = View.VISIBLE
+        adContainer.visibility = View.INVISIBLE
         calculatorBanner.loadAd(AdRequest.Builder().build())
     }
 
@@ -663,14 +677,14 @@ class MainActivity : AppCompatActivity() {
                     }
 
                     adView?.visibility = View.GONE
-                    calculatorAdView?.visibility = View.VISIBLE
-                    adContainer.visibility = View.VISIBLE
+                    calculatorAdView?.visibility = View.GONE
+                    adContainer.visibility = View.INVISIBLE
                     if (calculatorAdView != null && adConsentReady) {
                         loadCalculatorAdWhenReady()
                     }
                 } else {
                     calculatorAdView?.visibility = View.GONE
-                    adView?.visibility = View.VISIBLE
+                    adView?.visibility = if (normalAdLoaded) View.VISIBLE else View.GONE
                     adContainer.setPadding(0, 0, 0, 0)
                     adContainer.background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
                     adContainer.visibility = View.INVISIBLE
@@ -692,7 +706,7 @@ class MainActivity : AppCompatActivity() {
         fun setAdSlotBounds(left: Float, top: Float, width: Float, height: Float, visible: Boolean) {
             runOnUiThread {
                 if (calculatorAdActive) return@runOnUiThread
-                if (!visible || width <= 0f || height <= 0f) {
+                if (!visible || width <= 0f || height <= 0f || !normalAdLoaded) {
                     adContainer.visibility = View.INVISIBLE
                     return@runOnUiThread
                 }
@@ -728,8 +742,8 @@ class MainActivity : AppCompatActivity() {
                     calculatorAdView?.visibility = if (visible) View.VISIBLE else View.INVISIBLE
                     if (visible && calculatorAdView != null && adConsentReady) loadCalculatorAdWhenReady()
                 } else {
-                    adView?.visibility = if (visible) View.VISIBLE else View.INVISIBLE
-                    adContainer.visibility = if (visible) View.VISIBLE else View.INVISIBLE
+                    adView?.visibility = if (visible && normalAdLoaded) View.VISIBLE else View.INVISIBLE
+                    adContainer.visibility = if (visible && normalAdLoaded) View.VISIBLE else View.INVISIBLE
                     if (visible && adView != null && adConsentReady && !adsRequested) loadAdsWhenReady()
                 }
             }
