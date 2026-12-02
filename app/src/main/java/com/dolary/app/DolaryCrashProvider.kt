@@ -1,0 +1,65 @@
+package com.dolary.app
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.database.Cursor
+import android.net.Uri
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.util.Log
+import java.io.File
+
+class DolaryCrashProvider : ContentProvider() {
+
+    override fun onCreate(): Boolean {
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            try {
+                val ctx = context
+                if (ctx != null) {
+                    File(ctx.filesDir, "dolary_release_crash.txt").writeText(
+                        "stage=before_application_or_provider
+" +
+                            "thread=${thread.name}
+" +
+                            "time=${System.currentTimeMillis()}
+" +
+                            Log.getStackTraceString(throwable)
+                    )
+                }
+            } catch (_: Exception) {
+            }
+
+            try {
+                previousHandler?.uncaughtException(thread, throwable)
+            } catch (_: Exception) {
+                android.os.Process.killProcess(android.os.Process.myPid())
+            }
+        }
+
+        return true
+    }
+
+    override fun query(
+        uri: Uri,
+        projection: Array<String>?,
+        queryArgs: android.os.Bundle?,
+        cancellationSignal: CancellationSignal?
+    ): Cursor? = null
+
+    override fun getType(uri: Uri): String? = null
+
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<String>?): Int = 0
+
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<String>?
+    ): Int = 0
+
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? = null
+}
