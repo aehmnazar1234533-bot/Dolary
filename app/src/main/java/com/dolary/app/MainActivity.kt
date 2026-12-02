@@ -776,7 +776,7 @@ class MainActivity : AppCompatActivity() {
                 val bannerWidthPx = (calculatorBanner.adSize?.getWidthInPixels(this@MainActivity)
                     ?: slotWidthPx).coerceAtMost(slotWidthPx)
                 val bannerHeightPx = (calculatorBanner.adSize?.getHeightInPixels(this@MainActivity)
-                    ?: (50f * density).toInt()).coerceAtMost(slotHeightPx)
+                    ?: (50f * resources.displayMetrics.density).toInt()).coerceAtMost(slotHeightPx)
 
                 val bannerLp = calculatorBanner.layoutParams as? FrameLayout.LayoutParams
                     ?: FrameLayout.LayoutParams(
