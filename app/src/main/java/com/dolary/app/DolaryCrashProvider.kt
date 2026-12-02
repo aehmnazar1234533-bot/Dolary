@@ -19,12 +19,9 @@ class DolaryCrashProvider : ContentProvider() {
                 val ctx = context
                 if (ctx != null) {
                     File(ctx.filesDir, "dolary_release_crash.txt").writeText(
-                        "stage=before_application_or_provider
-" +
-                            "thread=${thread.name}
-" +
-                            "time=${System.currentTimeMillis()}
-" +
+                        "stage=before_application_or_provider\n" +
+                            "thread=${thread.name}\n" +
+                            "time=${System.currentTimeMillis()}\n" +
                             Log.getStackTraceString(throwable)
                     )
                 }
@@ -43,22 +40,23 @@ class DolaryCrashProvider : ContentProvider() {
 
     override fun query(
         uri: Uri,
-        projection: Array<String>?,
-        queryArgs: android.os.Bundle?,
-        cancellationSignal: CancellationSignal?
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?
     ): Cursor? = null
 
     override fun getType(uri: Uri): String? = null
 
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null
 
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<String>?): Int = 0
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
 
     override fun update(
         uri: Uri,
         values: ContentValues?,
         selection: String?,
-        selectionArgs: Array<String>?
+        selectionArgs: Array<out String>?
     ): Int = 0
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? = null
