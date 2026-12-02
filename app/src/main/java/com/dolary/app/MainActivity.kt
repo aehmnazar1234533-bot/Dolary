@@ -726,9 +726,11 @@ class MainActivity : AppCompatActivity() {
                 findViewById<View>(R.id.root).getLocationOnScreen(rootLocation)
 
                 val lp = adContainer.layoutParams as FrameLayout.LayoutParams
-                lp.width = (width * density).toInt().coerceAtLeast((240f * density).toInt())
+                val slotWidthPx = (width * density).toInt().coerceAtLeast(1)
+                val slotHeightPx = (height * density).toInt().coerceAtLeast(1)
                 val actualAdHeightPx = normalAdHeightPx.coerceAtLeast((40f * density).toInt())
-                lp.height = actualAdHeightPx
+                lp.width = slotWidthPx
+                lp.height = actualAdHeightPx.coerceAtMost(slotHeightPx)
                 lp.leftMargin = (webLocation[0] - rootLocation[0] + left * density).toInt()
                 lp.topMargin = (webLocation[1] - rootLocation[1] + top * density).toInt()
                 lp.rightMargin = 0
