@@ -470,12 +470,19 @@ html[dir=ltr]{--dx:1}
 }
 #calculatorScreen.screen.active{
   display:block;
-  animation:none!important;
+  animation:rise .45s var(--ease) both;
 }
 #calculatorScreen.screen.active>.calculator-new{
-  animation:none!important;
-  transform:none!important;
+  animation:rise .45s var(--ease) both;
+  transform:none;
 }
+#calculatorScreen.screen.active>.calculator-new>*{
+  animation:rise .4s var(--ease) backwards;
+}
+#calculatorScreen.screen.active>.calculator-new>*:nth-child(1){animation-delay:40ms}
+#calculatorScreen.screen.active>.calculator-new>*:nth-child(2){animation-delay:85ms}
+#calculatorScreen.screen.active>.calculator-new>*:nth-child(3){animation-delay:130ms}
+#calculatorScreen.screen.active>.calculator-new>*:nth-child(4){animation-delay:175ms}
 #calculatorScreen .calculator-new{
   width:100%;
   height:100%;
@@ -725,16 +732,23 @@ html[dir=ltr]{--dx:1}
 }
 #calculatorScreen .calculator-key.key-clear strong{font-size:23px}
 #calculatorScreen .calculator-key.key-delete{
-  background:var(--surface-2);
-  color:var(--muted);
+  background:color-mix(in srgb,var(--danger) 9%,var(--surface-2));
+  border-color:color-mix(in srgb,var(--danger) 28%,var(--border));
+  color:var(--danger);
 }
-#calculatorScreen .calculator-key.key-delete strong{font-size:22px}
+#calculatorScreen .calculator-key.key-delete strong{font-size:21px}
+#calculatorScreen .calculator-key.key-delete span{font-size:6.5px;color:inherit}
 #calculatorScreen .calculator-key.key-swap{
   background:var(--primary);
   border-color:var(--primary);
   color:#fff;
 }
 #calculatorScreen .calculator-key.key-swap strong{font-size:22px}
+#calculatorScreen .calculator-key.key-swap span{
+  font-size:7px;
+  font-weight:900;
+  white-space:nowrap;
+}
 #calculatorScreen .calculator-key:active,
 #calculatorScreen .calculator-quick:active,
 #calculatorScreen .calculator-direction-switch:active{
@@ -937,12 +951,12 @@ html[dir=ltr]{--dx:1}
             <button type="button" class="calculator-key key-clear" data-key="clear"><strong>C</strong><span>مسح</span></button>
             <button type="button" class="calculator-key" data-key="7">7</button>
             <button type="button" class="calculator-key" data-key="8">8</button>
-            <button type="button" class="calculator-key" data-key="9">9</button>
+            <button type="button" class="calculator-key key-delete" data-key="backspace" aria-label="حذف آخر رقم"><strong>⌫</strong><span>حذف</span></button>
 
             <button type="button" class="calculator-key" data-key="4">4</button>
             <button type="button" class="calculator-key" data-key="5">5</button>
             <button type="button" class="calculator-key" data-key="6">6</button>
-            <button type="button" class="calculator-key key-delete" data-key="backspace"><strong>⌫</strong></button>
+            <button type="button" class="calculator-key" data-key="9">9</button>
 
             <button type="button" class="calculator-key" data-key="1">1</button>
             <button type="button" class="calculator-key" data-key="2">2</button>
@@ -952,7 +966,7 @@ html[dir=ltr]{--dx:1}
             <button type="button" class="calculator-key" data-key="00">00</button>
             <button type="button" class="calculator-key" data-key="000">000</button>
             <button type="button" class="calculator-key" data-key="0">0</button>
-            <button type="button" class="calculator-key key-swap" data-calculator-action="swap"><strong>↔</strong><span>تبديل</span></button>
+            <button type="button" class="calculator-key key-swap" data-calculator-action="swap" aria-label="تبديل العملة من دولار إلى دينار أو من دينار إلى دولار"><strong>⇄</strong><span>تبديل العملة</span></button>
           </div>
 
           <div class="calculator-hidden-legacy" aria-hidden="true">
