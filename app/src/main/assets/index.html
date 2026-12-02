@@ -2544,7 +2544,75 @@ function updateAdvancedConverter(){
   input.addEventListener("beforeinput",event=>event.preventDefault());
 })();
 
-document.getElementById("converterAmount")?.addEventListener("input",updateAdvancedConverter);
+document.getElementById("converterAmount")?.addEventListener("input",()=>{
+  updateAdvancedConverter();
+  ["calcSummaryAmount","converterResult","calcSummaryPapers"].forEach(id=>{
+    const el=document.getElementById(id)?.closest(".calculator-summary-card");
+    if(!el)return;
+    el.classList.remove("calc-card-pop");
+    void el.offsetWidth;
+    el.classList.add("calc-card-pop");
+  });
+  const inputCard=document.querySelector("#calculatorScreen .calculator-input-card");
+  if(inputCard){
+    inputCard.classList.remove("calc-card-pop");
+    void inputCard.offsetWidth;
+    inputCard.classList.add("calc-card-pop");
+  }
+});
+
+(function(){
+  const root=document.getElementById("calculatorScreen");
+  if(!root)return;
+
+  let audioCtx=null;
+
+  function playCalculatorTick(){
+    try{
+      const AudioContext=window.AudioContext||window.webkitAudioContext;
+      if(!AudioContext)return;
+      audioCtx=audioCtx||new AudioContext();
+      if(audioCtx.state==="suspended")audioCtx.resume().catch(()=>{});
+      const now=audioCtx.currentTime;
+      const osc=audioCtx.createOscillator();
+      const gain=audioCtx.createGain();
+      osc.type="sine";
+      osc.frequency.setValueAtTime(760,now);
+      osc.frequency.exponentialRampToValueAtTime(610,now+0.028);
+      gain.gain.setValueAtTime(0.0001,now);
+      gain.gain.exponentialRampToValueAtTime(0.018,now+0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001,now+0.034);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now+0.038);
+    }catch(_){}
+  }
+
+  function pressOn(btn){
+    btn.classList.add("calc-key-pressed");
+  }
+  function pressOff(btn){
+    btn.classList.remove("calc-key-pressed");
+  }
+
+  root.addEventListener("pointerdown",event=>{
+    const btn=event.target.closest("button");
+    if(!btn||!root.contains(btn)||btn.disabled)return;
+    pressOn(btn);
+    playCalculatorTick();
+  },{passive:true});
+
+  root.addEventListener("pointerup",event=>{
+    const btn=event.target.closest("button");
+    if(btn)window.setTimeout(()=>pressOff(btn),60);
+  },{passive:true});
+
+  root.addEventListener("pointercancel",event=>{
+    const btn=event.target.closest("button");
+    if(btn)pressOff(btn);
+  },{passive:true});
+})();
 
 document.querySelectorAll('#calculatorScreen [data-calculator-action="swap"]').forEach(btn=>{
   btn.addEventListener("click",()=>{
