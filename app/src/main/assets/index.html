@@ -474,17 +474,23 @@ html[dir=ltr]{--dx:1}
   box-sizing:border-box;
   background:transparent;
   overflow:hidden;
+  transform:none!important;
+  animation:none!important;
 }
 #calculatorScreen.screen.active{
   display:block;
-  animation:none;
+  animation:none!important;
+  transform:none!important;
 }
 #calculatorScreen.screen.active>.calculator-new{
-  animation:none;
-  transform:none;
+  animation:none!important;
+  transform:none!important;
+  transition:none!important;
 }
 #calculatorScreen.screen.active>.calculator-new>*{
-  animation:none;
+  animation:none!important;
+  transform:none;
+  transition:none;
 }
 #calculatorScreen .calculator-new{
   width:100%;
