@@ -226,10 +226,10 @@ button:focus-visible,.nav-item:focus-visible{outline:3px solid rgba(23,105,255,.
 .screen-ad-slot{
   --native-ad-height:60px;
   display:none;
-  height:calc(var(--native-ad-height) + 36px);
+  height:calc(var(--native-ad-height) + 28px);
   min-height:0;
   margin:14px 0 16px;
-  padding:26px 12px 10px;
+  padding:22px 10px 6px;
   position:relative;
   border:1px solid var(--border);
   border-radius:18px;
@@ -237,6 +237,8 @@ button:focus-visible,.nav-item:focus-visible{outline:3px solid rgba(23,105,255,.
   box-shadow:var(--shadow-sm);
   overflow:hidden;
   box-sizing:border-box;
+  contain:layout paint;
+  isolation:isolate;
   transition:height .22s ease,opacity .18s ease;
 }
 .screen-ad-slot.ad-ready{display:block}
@@ -1646,7 +1648,7 @@ function syncNativeAdSlot(){
       AndroidBridge.setAdSlotBounds(0,0,0,0,false);
       return;
     }
-    AndroidBridge.setAdSlotBounds(rect.left,rect.top+20,rect.width,nativeAdHeightDp,true);
+    AndroidBridge.setAdSlotBounds(rect.left,rect.top+18,rect.width,nativeAdHeightDp,true);
   }catch(_){
     try{ AndroidBridge.setAdSlotBounds(0,0,0,0,false); }catch(e){}
   }
