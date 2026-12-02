@@ -511,7 +511,7 @@ html[dir=ltr]{--dx:1}
 #calculatorScreen .calculator-summary-card{
   min-width:0;
   height:84px;
-  padding:9px 6px;
+  padding:9px 10px;
   border-radius:18px;
   border:1px solid var(--border);
   background:linear-gradient(145deg,var(--surface),var(--surface-2));
@@ -565,12 +565,26 @@ html[dir=ltr]{--dx:1}
   direction:ltr;
 }
 #calculatorScreen .calculator-summary-card.amount-card strong{
+  display:block;
+  width:100%;
+  max-width:100%;
+  padding:0 2px;
+  box-sizing:border-box;
+  overflow:hidden;
+  text-overflow:clip;
   font-size:18px;
-  letter-spacing:-.65px;
+  letter-spacing:-.8px;
 }
 #calculatorScreen .calculator-summary-card.conversion-card strong{
+  display:block;
+  width:100%;
+  max-width:100%;
+  padding:0 2px;
+  box-sizing:border-box;
+  overflow:hidden;
+  text-overflow:clip;
   font-size:17px;
-  letter-spacing:-.7px;
+  letter-spacing:-.8px;
 }
 #calculatorScreen .calculator-summary-card.papers-card span{
   font-size:7px;
