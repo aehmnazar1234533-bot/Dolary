@@ -784,6 +784,8 @@ class MainActivity : AppCompatActivity() {
 
                 // Explicitly clear any transform so the native layer cannot
                 // drift away from the HTML slot during screen transitions.
+                adContainer.animate().cancel()
+                adContainer.clearAnimation()
                 adContainer.translationX = 0f
                 adContainer.translationY = 0f
                 adContainer.scaleX = 1f
