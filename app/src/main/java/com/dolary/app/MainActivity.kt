@@ -791,8 +791,18 @@ class MainActivity : AppCompatActivity() {
                 adContainer.scaleX = 1f
                 adContainer.scaleY = 1f
                 adContainer.visibility = View.VISIBLE
-                adContainer.layoutParams = lp
-                adContainer.bringToFront()
+
+                // Avoid forcing a new layout on every scroll frame.
+                // Only apply the position when it actually changed.
+                val currentLp = adContainer.layoutParams as? FrameLayout.LayoutParams
+                val changed = currentLp == null ||
+                    currentLp.width != lp.width ||
+                    currentLp.height != lp.height ||
+                    currentLp.leftMargin != lp.leftMargin ||
+                    currentLp.topMargin != lp.topMargin
+                if (changed) {
+                    adContainer.layoutParams = lp
+                }
             }
         }
         @JavascriptInterface
