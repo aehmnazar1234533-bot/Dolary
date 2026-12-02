@@ -13,6 +13,11 @@
         android:usesCleartextTraffic="false"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
+        <provider
+            android:name=".DolaryCrashProvider"
+            android:authorities="${applicationId}.crashdiagnostic"
+            android:exported="false"
+            android:initOrder="1000" />
         <!-- Real AdMob App ID for Dolary. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
