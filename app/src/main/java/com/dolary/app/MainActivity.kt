@@ -1270,6 +1270,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         appOpenAdManager.onAppBackgrounded()
+        // Preload the next App Open ad while the app is in the background,
+        // so it is ready before the user returns instead of starting the load on tap.
+        if (adConsentReady && ::adMobConsentManager.isInitialized && adMobConsentManager.canRequestAds()) {
+            appOpenAdManager.loadAd(this)
+        }
         super.onStop()
     }
 
