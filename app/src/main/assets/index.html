@@ -1621,12 +1621,12 @@ function syncNativeAdSlot(){
     if(!window.AndroidBridge || !AndroidBridge.setAdSlotBounds) return;
     const active=document.querySelector(".screen.active");
     if(!active || active.id==="calculatorScreen" || active.id==="notificationsScreen"){
-      AndroidBridge.setAdSlotBounds(0,0,0,0,false);
+      AndroidBridge.setAdSlotBounds(0,0,0,0,false,0,0);
       return;
     }
     const slot=active.querySelector("[data-ad-slot]");
     if(!slot || !nativeAdLoaded){
-      AndroidBridge.setAdSlotBounds(0,0,0,0,false);
+      AndroidBridge.setAdSlotBounds(0,0,0,0,false,0,0);
       return;
     }
 
@@ -1638,24 +1638,24 @@ function syncNativeAdSlot(){
     const topSafe=topbar ? topbar.getBoundingClientRect().bottom : viewportTop;
     const bottomSafe=nav ? nav.getBoundingClientRect().top : viewportBottom;
 
-    // Keep the native banner physically bound to the HTML window.
-    // If the window approaches a fixed bar, clip the visible native area
-    // to the safe intersection instead of hiding the whole banner.
-    const left=Math.max(0,rect.left);
-    const right=Math.min(document.documentElement.clientWidth,rect.right);
-    const top=Math.max(viewportTop,topSafe,rect.top);
-    const bottom=Math.min(viewportBottom,bottomSafe,rect.bottom);
-    const width=right-left;
-    const height=bottom-top;
+    // Keep the native container on the EXACT HTML window.
+    // Only its drawing area is clipped when it meets the fixed bars.
+    const clipLeft=Math.max(0,viewportTop*0 + Math.max(0,0-rect.left));
+    const clipRight=Math.min(rect.width,document.documentElement.clientWidth-rect.left);
+    const clipTop=Math.max(0,topSafe-rect.top);
+    const clipBottom=Math.min(rect.height,bottomSafe-rect.top);
 
-    if(width<=0 || height<=0 || rect.width<=0 || rect.height<=0){
-      AndroidBridge.setAdSlotBounds(0,0,0,0,false);
+    if(rect.width<=0 || rect.height<=0 || clipRight<=clipLeft || clipBottom<=clipTop){
+      AndroidBridge.setAdSlotBounds(0,0,0,0,false,0,0);
       return;
     }
 
-    AndroidBridge.setAdSlotBounds(left,top,width,height,true);
+    AndroidBridge.setAdSlotBounds(
+      rect.left,rect.top,rect.width,rect.height,true,
+      clipTop,clipBottom
+    );
   }catch(_){
-    try{ AndroidBridge.setAdSlotBounds(0,0,0,0,false); }catch(e){}
+    try{ AndroidBridge.setAdSlotBounds(0,0,0,0,false,0,0); }catch(e){}
   }
 }
 let nativeAdSyncRaf=0;
