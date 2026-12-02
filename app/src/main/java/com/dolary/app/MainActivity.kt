@@ -465,12 +465,20 @@ class MainActivity : AppCompatActivity() {
                     if (!isFinishing && !isDestroyed) {
                         // The ad slot is reserved from app startup, so loading
                         // the ad never changes the WebView height or moves the fixed HTML nav.
+                        normalAdHeightPx = banner.adSize?.getHeightInPixels(this)
+                            ?.coerceAtLeast((40f * resources.displayMetrics.density).toInt())
+                            ?: normalAdHeightPx.coerceAtLeast((40f * resources.displayMetrics.density).toInt())
                         normalAdLoaded = true
+                        val adHeightDp = (normalAdHeightPx / resources.displayMetrics.density).coerceAtLeast(40f)
                         if (!calculatorAdActive) {
                             banner.visibility = View.VISIBLE
                             adContainer.visibility = View.INVISIBLE
                         }
-                        webView.evaluateJavascript("window.setNativeAdLoaded && window.setNativeAdLoaded(true);", null)
+                        webView.evaluateJavascript(
+                            "window.setNativeAdHeight && window.setNativeAdHeight(" + adHeightDp + ");" +
+                                "window.setNativeAdLoaded && window.setNativeAdLoaded(true);",
+                            null
+                        )
                     }
                 }
 
@@ -719,7 +727,8 @@ class MainActivity : AppCompatActivity() {
 
                 val lp = adContainer.layoutParams as FrameLayout.LayoutParams
                 lp.width = (width * density).toInt().coerceAtLeast((240f * density).toInt())
-                lp.height = normalAdHeightPx.coerceAtLeast((50f * density).toInt())
+                val actualAdHeightPx = normalAdHeightPx.coerceAtLeast((40f * density).toInt())
+                lp.height = actualAdHeightPx
                 lp.leftMargin = (webLocation[0] - rootLocation[0] + left * density).toInt()
                 lp.topMargin = (webLocation[1] - rootLocation[1] + top * density).toInt()
                 lp.rightMargin = 0
