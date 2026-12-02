@@ -481,7 +481,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             adView = banner
-            normalAdHeightPx = banner.adSize.getHeightInPixels(this)
+            normalAdHeightPx = banner.adSize?.getHeightInPixels(this) ?: 0
 
             // Dedicated calculator AdMob unit. This does not change the calculator layout;
             // it only keeps the old normal banner out of the calculator.
@@ -672,7 +672,7 @@ class MainActivity : AppCompatActivity() {
                     calculatorAdView?.visibility = View.GONE
                     adView?.visibility = View.VISIBLE
                     adContainer.setPadding(0, 0, 0, 0)
-                    adContainer.background = android.graphics.Color.TRANSPARENT
+                    adContainer.background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
                     adContainer.visibility = View.INVISIBLE
                     lp.width = 0
                     lp.height = 0
