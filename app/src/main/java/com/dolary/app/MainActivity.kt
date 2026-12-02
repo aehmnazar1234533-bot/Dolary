@@ -711,7 +711,15 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun setAdSlotBounds(left: Float, top: Float, width: Float, height: Float, visible: Boolean) {
+        fun setAdSlotBounds(
+            left: Float,
+            top: Float,
+            width: Float,
+            height: Float,
+            visible: Boolean,
+            clipTop: Float,
+            clipBottom: Float
+        ) {
             runOnUiThread {
                 if (calculatorAdActive) return@runOnUiThread
                 if (!visible || width <= 0f || height <= 0f || !normalAdLoaded) {
@@ -730,8 +738,9 @@ class MainActivity : AppCompatActivity() {
                 val slotHeightPx = (height * density).toInt().coerceAtLeast(1)
                 val actualAdHeightPx = normalAdHeightPx.coerceAtLeast((40f * density).toInt())
 
-                // This native container is the HTML ad window itself.
-                // The AdMob banner is centered inside it and clipped by its bounds.
+                // Keep the native container at the exact HTML slot bounds.
+                // The clip is applied to the container's drawing area only,
+                // so the AdMob banner stays centered in the original window.
                 lp.width = slotWidthPx
                 lp.height = slotHeightPx
                 lp.leftMargin = (webLocation[0] - rootLocation[0] + left * density).toInt()
@@ -740,16 +749,16 @@ class MainActivity : AppCompatActivity() {
                 lp.bottomMargin = 0
                 lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
 
-                // The container itself is the clipping boundary. Never let a
-                // previous layout/animation transform move the native ad away
-                // from the HTML window it is bound to.
-                adContainer.translationX = 0f
-                adContainer.translationY = 0f
-                adContainer.scaleX = 1f
-                adContainer.scaleY = 1f
-
+                val clipTopPx = (clipTop * density).toInt().coerceIn(0, slotHeightPx)
+                val clipBottomPx = (clipBottom * density).toInt().coerceIn(clipTopPx, slotHeightPx)
                 adContainer.clipChildren = true
                 adContainer.clipToPadding = true
+                adContainer.clipBounds = android.graphics.Rect(
+                    0,
+                    clipTopPx,
+                    slotWidthPx,
+                    clipBottomPx
+                )
                 adContainer.setPadding(0, 0, 0, 0)
                 adContainer.background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
 
@@ -763,7 +772,7 @@ class MainActivity : AppCompatActivity() {
                         ?: slotWidthPx).coerceAtMost(slotWidthPx)
                     bannerLp.width = bannerWidthPx
                     bannerLp.height = actualAdHeightPx.coerceAtMost(slotHeightPx)
-                    bannerLp.gravity = android.view.Gravity.CENTER
+                    bannerLp.gravity = Gravity.CENTER
                     bannerLp.leftMargin = 0
                     bannerLp.topMargin = 0
                     bannerLp.rightMargin = 0
@@ -772,12 +781,17 @@ class MainActivity : AppCompatActivity() {
                     banner.visibility = View.VISIBLE
                 }
 
+                // Explicitly clear any transform so the native layer cannot
+                // drift away from the HTML slot during screen transitions.
+                adContainer.translationX = 0f
+                adContainer.translationY = 0f
+                adContainer.scaleX = 1f
+                adContainer.scaleY = 1f
                 adContainer.visibility = View.VISIBLE
                 adContainer.layoutParams = lp
                 adContainer.bringToFront()
             }
         }
-
         @JavascriptInterface
         fun setCalculatorBannerVisible(visible: Boolean) {
             runOnUiThread {
