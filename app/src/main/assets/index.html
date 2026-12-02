@@ -743,10 +743,37 @@ html[dir=ltr]{--dx:1}
   border-color:var(--primary);
   color:#fff;
 }
-#calculatorScreen .calculator-key.key-swap strong{font-size:22px}
-#calculatorScreen .calculator-key.key-swap span{
-  font-size:7px;
+#calculatorScreen .calculator-key.key-swap strong{
+  font-size:22px;
+  line-height:1;
+}
+#calculatorScreen .calculator-key.key-swap .calculator-currency-pair{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  direction:ltr;
+  letter-spacing:-.2px;
+}
+#calculatorScreen .calculator-key.key-swap .calculator-currency-pair b{
+  font-size:20px;
+  line-height:1;
+  font-weight:950;
+  font-family:inherit;
+}
+#calculatorScreen .calculator-key.key-swap .calculator-currency-pair b:first-child{color:#fff}
+#calculatorScreen .calculator-key.key-swap .calculator-currency-pair b:last-child{color:#ffd76a}
+#calculatorScreen .calculator-key.key-swap .calculator-currency-pair i{
+  font-style:normal;
+  font-size:15px;
   font-weight:900;
+  color:rgba(255,255,255,.72);
+}
+#calculatorScreen .calculator-key.key-swap span{
+  margin-top:1px;
+  color:#ffd76a;
+  font-size:7px;
+  font-weight:950;
   white-space:nowrap;
 }
 #calculatorScreen .calculator-key:active,
@@ -948,15 +975,15 @@ html[dir=ltr]{--dx:1}
           </div>
 
           <div class="calculator-keypad calculator-keypad-main" id="calculatorKeypad" aria-label="لوحة أرقام الحاسبة">
-            <button type="button" class="calculator-key key-clear" data-key="clear"><strong>C</strong><span>مسح</span></button>
             <button type="button" class="calculator-key" data-key="7">7</button>
             <button type="button" class="calculator-key" data-key="8">8</button>
-            <button type="button" class="calculator-key key-delete" data-key="backspace" aria-label="حذف آخر رقم"><strong>⌫</strong><span>حذف</span></button>
+            <button type="button" class="calculator-key" data-key="9">9</button>
+            <button type="button" class="calculator-key key-clear" data-key="clear"><strong>C</strong><span>مسح</span></button>
 
             <button type="button" class="calculator-key" data-key="4">4</button>
             <button type="button" class="calculator-key" data-key="5">5</button>
             <button type="button" class="calculator-key" data-key="6">6</button>
-            <button type="button" class="calculator-key" data-key="9">9</button>
+            <button type="button" class="calculator-key key-delete" data-key="backspace" aria-label="حذف آخر رقم"><strong>⌫</strong><span>حذف</span></button>
 
             <button type="button" class="calculator-key" data-key="1">1</button>
             <button type="button" class="calculator-key" data-key="2">2</button>
@@ -966,7 +993,10 @@ html[dir=ltr]{--dx:1}
             <button type="button" class="calculator-key" data-key="00">00</button>
             <button type="button" class="calculator-key" data-key="000">000</button>
             <button type="button" class="calculator-key" data-key="0">0</button>
-            <button type="button" class="calculator-key key-swap" data-calculator-action="swap" aria-label="تبديل العملة من دولار إلى دينار أو من دينار إلى دولار"><strong>⇄</strong><span>تبديل العملة</span></button>
+            <button type="button" class="calculator-key key-swap" data-calculator-action="swap" aria-label="تبديل العملة من دولار إلى دينار أو من دينار إلى دولار">
+              <strong class="calculator-currency-pair"><b>$</b><i>⇄</i><b>د.ع</b></strong>
+              <span>تبديل العملة</span>
+            </button>
           </div>
 
           <div class="calculator-hidden-legacy" aria-hidden="true">
