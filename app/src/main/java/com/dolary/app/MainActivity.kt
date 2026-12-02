@@ -740,6 +740,14 @@ class MainActivity : AppCompatActivity() {
                 lp.bottomMargin = 0
                 lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
 
+                // The container itself is the clipping boundary. Never let a
+                // previous layout/animation transform move the native ad away
+                // from the HTML window it is bound to.
+                adContainer.translationX = 0f
+                adContainer.translationY = 0f
+                adContainer.scaleX = 1f
+                adContainer.scaleY = 1f
+
                 adContainer.clipChildren = true
                 adContainer.clipToPadding = true
                 adContainer.setPadding(0, 0, 0, 0)
