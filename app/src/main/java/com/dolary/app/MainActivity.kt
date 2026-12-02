@@ -516,8 +516,10 @@ class MainActivity : AppCompatActivity() {
                         if (calculatorAdActive) {
                             calculatorBanner.visibility = View.VISIBLE
                             adView?.visibility = View.GONE
-                            // Geometry is supplied by setCalculatorAdSlotBounds().
-                            adContainer.visibility = View.INVISIBLE
+                            // setCalculatorAdSlotBounds() applies the exact window first.
+                            adContainer.visibility =
+                                if (adContainer.width > 0 && adContainer.height > 0) View.VISIBLE
+                                else View.INVISIBLE
                         } else {
                             calculatorBanner.visibility = View.GONE
                         }
