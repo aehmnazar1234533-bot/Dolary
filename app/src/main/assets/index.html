@@ -1648,19 +1648,18 @@ function syncNativeAdSlot(){
       AndroidBridge.setAdSlotBounds(0,0,0,0,false);
       return;
     }
-    const visibleTop=Math.max(rect.top,topSafe);
-    const visibleBottom=Math.min(rect.bottom,bottomSafe);
-    const visibleHeight=Math.max(0,visibleBottom-visibleTop);
-    if(visibleHeight<=0){
+    // The native AdView is bound to the complete HTML window.
+    // It must use the window's exact bounds so both move as one unit.
+    const fullyInsideSafeArea =
+      rect.top >= topSafe &&
+      rect.bottom <= bottomSafe &&
+      rect.width > 0 &&
+      rect.height > 0;
+    if(!fullyInsideSafeArea){
       AndroidBridge.setAdSlotBounds(0,0,0,0,false);
       return;
     }
-    // Keep the native banner exactly aligned with the HTML window while it scrolls.
-    // Do not clamp it to a different vertical position; both move together.
-    const bannerTop=Math.max(rect.top+18,topSafe);
-    const bannerBottom=Math.min(bannerTop+nativeAdHeightDp,bottomSafe,rect.bottom-6);
-    const bannerHeight=Math.max(1,bannerBottom-bannerTop);
-    AndroidBridge.setAdSlotBounds(rect.left,bannerTop,rect.width,bannerHeight,true);
+    AndroidBridge.setAdSlotBounds(rect.left,rect.top,rect.width,rect.height,true);
   }catch(_){
     try{ AndroidBridge.setAdSlotBounds(0,0,0,0,false); }catch(e){}
   }
