@@ -1,5 +1,6 @@
 package com.dolary.app
 
+import android.view.Gravity
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
