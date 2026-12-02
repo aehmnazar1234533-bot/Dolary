@@ -950,7 +950,7 @@ html[dir=ltr]{--dx:1}
           <div class="calculator-summary-grid" aria-label="ملخص الحاسبة">
             <div class="calculator-summary-card amount-card">
               <span>المتبقي</span>
-              <strong id="calcSummaryAmount">0</strong>
+              <strong id="calcSummaryAmount">0 د.ع</strong>
             </div>
             <div class="calculator-summary-card conversion-card">
               <span id="converterResultLabel">التحويل إلى دينار</span>
@@ -2427,7 +2427,7 @@ function updateAdvancedConverter(){
 
   if(inputUnit)inputUnit.textContent=converterDirection==="usd"?"USD":"د.ع";
   if(rateSummary)rateSummary.textContent="محافظة "+selectedProvince+" · "+nIQD.format(perDollar)+" د.ع لكل 1 USD";
-  if(summaryAmount)summaryAmount.textContent=nIQD.format(remainderIqd);
+  if(summaryAmount)summaryAmount.textContent=nIQD.format(remainderIqd)+" د.ع";
   if(summaryPapers)summaryPapers.textContent=nIQD.format(papers);
 
   if(converterDirection==="usd"){
