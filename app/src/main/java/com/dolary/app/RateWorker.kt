@@ -52,8 +52,12 @@ class RateWorker(context: Context, params: WorkerParameters) : Worker(context, p
                 .setBackoffCriteria(BackoffPolicy.LINEAR, 5, TimeUnit.MINUTES)
                 .build()
             // UPDATE: picks up a new interval, but leaves the existing schedule alone when nothing changed.
+            try {
             WorkManager.getInstance(context.applicationContext)
                 .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
+        } catch (e: IllegalStateException) {
+            android.util.Log.e("DolaryWorkManager", "WorkManager initialization failed", e)
+        }
         }
 
         fun cancel(context: Context) {
