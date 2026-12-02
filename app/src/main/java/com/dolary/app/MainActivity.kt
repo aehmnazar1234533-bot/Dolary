@@ -76,6 +76,7 @@ class MainActivity : AppCompatActivity() {
     private var adView: AdView? = null
     private var calculatorAdView: AdView? = null
     private var calculatorAdRequested = false
+    private var calculatorAdLoaded = false
     private var calculatorAdActive = false
     private var normalAdLoaded = false
     private var normalAdHeightPx = 0
@@ -504,17 +505,19 @@ class MainActivity : AppCompatActivity() {
             // it only keeps the old normal banner out of the calculator.
             val calculatorBanner = AdView(this)
             calculatorBanner.adUnitId = "ca-app-pub-9157735624204920/1071081963"
-            calculatorBanner.setAdSize(getAdaptiveBannerSize())
+            calculatorBanner.setAdSize(getCalculatorAdaptiveBannerSize())
             calculatorBanner.visibility = View.GONE
             calculatorBanner.adListener = object : AdListener() {
                 override fun onAdLoaded() {
                     Log.d("DolaryAds", "Calculator banner loaded")
                     if (!isFinishing && !isDestroyed) {
                         calculatorAdRequested = false
+                        calculatorAdLoaded = true
                         if (calculatorAdActive) {
                             calculatorBanner.visibility = View.VISIBLE
                             adView?.visibility = View.GONE
-                            adContainer.visibility = View.VISIBLE
+                            // Geometry is supplied by setCalculatorAdSlotBounds().
+                            adContainer.visibility = View.INVISIBLE
                         } else {
                             calculatorBanner.visibility = View.GONE
                         }
@@ -529,7 +532,9 @@ class MainActivity : AppCompatActivity() {
                             ", message=" + error.message
                     )
                     calculatorAdRequested = false
+                    calculatorAdLoaded = false
                     calculatorBanner.visibility = View.GONE
+                    adContainer.visibility = View.INVISIBLE
                 }
             }
             adContainer.addView(
@@ -611,13 +616,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadCalculatorAdWhenReady() {
-        if (!mainPageLoaded || !adConsentReady || calculatorAdRequested || isFinishing || isDestroyed) return
+        if (!mainPageLoaded || !adConsentReady || calculatorAdRequested || calculatorAdLoaded || isFinishing || isDestroyed) return
         val calculatorBanner = calculatorAdView ?: return
         calculatorAdRequested = true
         calculatorBanner.visibility = View.GONE
         adView?.visibility = View.GONE
         adContainer.visibility = View.INVISIBLE
         calculatorBanner.loadAd(AdRequest.Builder().build())
+    }
+
+    private fun getCalculatorAdaptiveBannerSize(): AdSize {
+        val displayMetrics = resources.displayMetrics
+        val widthPx = adContainer.width.takeIf { it > 0 } ?: displayMetrics.widthPixels
+        val widthDp = (widthPx / displayMetrics.density).toInt().coerceAtLeast(320)
+        return AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this, widthDp)
     }
 
     private fun getAdaptiveBannerSize(): AdSize {
@@ -660,41 +672,33 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setCalculatorAdMode(calculatorActive: Boolean) {
             runOnUiThread {
-                calculatorAdActive = calculatorActive
-                val density = resources.displayMetrics.density
+                this@MainActivity.calculatorAdActive = calculatorActive
                 val lp = adContainer.layoutParams as FrameLayout.LayoutParams
 
                 if (calculatorActive) {
-                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT
-                    lp.height = (72f * density).toInt()
-                    lp.gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
-                    lp.leftMargin = (12f * density).toInt()
-                    lp.rightMargin = (12f * density).toInt()
-                    lp.topMargin = (92f * density).toInt()
+                    // The HTML calculator slot supplies the exact remaining strip
+                    // between the fixed top bar and the summary cards.
+                    lp.width = 0
+                    lp.height = 0
+                    lp.leftMargin = 0
+                    lp.rightMargin = 0
+                    lp.topMargin = 0
                     lp.bottomMargin = 0
-
-                    adContainer.setPadding(
-                        (8f * density).toInt(),
-                        (8f * density).toInt(),
-                        (8f * density).toInt(),
-                        (8f * density).toInt()
-                    )
-                    adContainer.background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(android.graphics.Color.parseColor("#101B2D"))
-                        cornerRadius = 16f * density
-                        setStroke((1f * density).toInt(), android.graphics.Color.parseColor("#30486B"))
-                    }
+                    lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
 
                     adView?.visibility = View.GONE
-                    calculatorAdView?.visibility = View.GONE
+                    calculatorAdView?.visibility = if (calculatorAdLoaded) View.VISIBLE else View.GONE
+                    adContainer.setPadding(0, 0, 0, 0)
+                    adContainer.clipChildren = true
+                    adContainer.clipToPadding = true
+                    adContainer.clipBounds = null
+                    adContainer.background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
                     adContainer.visibility = View.INVISIBLE
-                    if (calculatorAdView != null && adConsentReady) {
-                        loadCalculatorAdWhenReady()
-                    }
                 } else {
                     calculatorAdView?.visibility = View.GONE
                     adView?.visibility = if (normalAdLoaded) View.VISIBLE else View.GONE
                     adContainer.setPadding(0, 0, 0, 0)
+                    adContainer.clipBounds = null
                     adContainer.background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
                     adContainer.visibility = View.INVISIBLE
                     lp.width = 0
@@ -708,6 +712,100 @@ class MainActivity : AppCompatActivity() {
 
                 adContainer.layoutParams = lp
                 if (!calculatorActive) adContainer.bringToFront()
+            }
+        }
+
+        @JavascriptInterface
+        fun setCalculatorAdSlotBounds(
+            left: Float,
+            top: Float,
+            width: Float,
+            height: Float,
+            visible: Boolean
+        ) {
+            runOnUiThread {
+                if (!calculatorAdActive) return@runOnUiThread
+                val calculatorBanner = calculatorAdView ?: return@runOnUiThread
+                if (!visible || width <= 0f || height <= 0f) {
+                    adContainer.visibility = View.INVISIBLE
+                    calculatorBanner.visibility = View.GONE
+                    return@runOnUiThread
+                }
+
+                val density = resources.displayMetrics.density
+                val webLocation = IntArray(2)
+                val rootLocation = IntArray(2)
+                webView.getLocationOnScreen(webLocation)
+                findViewById<View>(R.id.root).getLocationOnScreen(rootLocation)
+
+                val slotWidthPx = (width * density).toInt().coerceAtLeast(1)
+                val slotHeightPx = (height * density).toInt().coerceAtLeast(1)
+                val lp = adContainer.layoutParams as FrameLayout.LayoutParams
+                lp.width = slotWidthPx
+                lp.height = slotHeightPx
+                lp.leftMargin = (webLocation[0] - rootLocation[0] + left * density).toInt()
+                lp.topMargin = (webLocation[1] - rootLocation[1] + top * density).toInt()
+                lp.rightMargin = 0
+                lp.bottomMargin = 0
+                lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
+
+                adContainer.clipChildren = true
+                adContainer.clipToPadding = true
+                adContainer.clipBounds = android.graphics.Rect(0, 0, slotWidthPx, slotHeightPx)
+                adContainer.setPadding(0, 0, 0, 0)
+                adContainer.background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+
+                val slotWidthDp = width.toInt().coerceAtLeast(320)
+                try {
+                    calculatorBanner.setAdSize(
+                        AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+                            this@MainActivity,
+                            slotWidthDp
+                        )
+                    )
+                } catch (_: Exception) {
+                    // Keep the already-created adaptive size as a safe fallback.
+                }
+
+                val bannerWidthPx = (calculatorBanner.adSize?.getWidthInPixels(this@MainActivity)
+                    ?: slotWidthPx).coerceAtMost(slotWidthPx)
+                val bannerHeightPx = (calculatorBanner.adSize?.getHeightInPixels(this@MainActivity)
+                    ?: (50f * density).toInt()).coerceAtMost(slotHeightPx)
+
+                val bannerLp = calculatorBanner.layoutParams as? FrameLayout.LayoutParams
+                    ?: FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
+                bannerLp.width = bannerWidthPx
+                bannerLp.height = bannerHeightPx
+                bannerLp.gravity = Gravity.CENTER
+                bannerLp.leftMargin = 0
+                bannerLp.topMargin = 0
+                bannerLp.rightMargin = 0
+                bannerLp.bottomMargin = 0
+                calculatorBanner.layoutParams = bannerLp
+
+                val currentLp = adContainer.layoutParams as? FrameLayout.LayoutParams
+                val changed = currentLp == null ||
+                    currentLp.width != lp.width ||
+                    currentLp.height != lp.height ||
+                    currentLp.leftMargin != lp.leftMargin ||
+                    currentLp.topMargin != lp.topMargin
+                if (changed) {
+                    adContainer.layoutParams = lp
+                }
+
+                if (calculatorAdLoaded) {
+                    adView?.visibility = View.GONE
+                    calculatorBanner.visibility = View.VISIBLE
+                    adContainer.bringToFront()
+                    adContainer.visibility = View.VISIBLE
+                } else {
+                    calculatorBanner.visibility = View.GONE
+                    adContainer.visibility = View.INVISIBLE
+                    loadCalculatorAdWhenReady()
+                }
             }
         }
 
