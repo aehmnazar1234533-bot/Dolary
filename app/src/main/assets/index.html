@@ -79,8 +79,7 @@ h1,h2,p{margin:0}
 .star-btn.active{animation:star-pop .34s cubic-bezier(.22,.8,.2,1) both}
 .icon-btn.spinning{box-shadow:0 0 0 0 rgba(23,105,255,.18);animation:refresh-flash .8s ease-out}
 
-.screen.active .hero-card,.screen.active .stats-row,.screen.active .section-head,.screen.active .rate-list,.screen.active .info-card,.screen.active .daily-share-section,.screen.active .page-title,.screen.active .settings-card,.screen.active .about-card,.screen.active .notify-master,.screen.active .notification-feed,.screen.active .notification-page-title,.screen.active .notification-page-head-card,.screen.active .screen-ad-slot{animation:motion-surface-in .34s cubic-bezier(.22,.8,.2,1) both}
-.screen.active .screen-ad-slot{animation-delay:85ms}
+.screen.active .hero-card,.screen.active .stats-row,.screen.active .section-head,.screen.active .rate-list,.screen.active .info-card, .screen.active .daily-share-section,.screen.active .page-title,.screen.active .settings-card,.screen.active .about-card,.screen.active .notify-master,.screen.active .notification-feed,.screen.active .notification-page-title,.screen.active .notification-page-head-card{animation:motion-surface-in .34s cubic-bezier(.22,.8,.2,1) both}
 .screen.active .stats-row{animation-delay:35ms}.screen.active .section-head,.screen.active .page-title{animation-delay:55ms}.screen.active .rate-list,.screen.active .settings-card,.screen.active .notification-feed{animation-delay:75ms}
 .hero-price.rate-changed{animation:price-pop .48s cubic-bezier(.22,.8,.2,1) both}
 
@@ -416,8 +415,8 @@ button:focus-visible,.nav-item:focus-visible{outline:3px solid rgba(23,105,255,.
 :root{--dx:-1;--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.6,.5,1)}
 html[dir=ltr]{--dx:1}
 /* Staggered entrance of each block inside the active screen */
-.screen.active>*:not(.rate-list):not(.notification-feed){animation:rise .45s var(--ease) backwards}
-.screen.active>*:not(.rate-list):not(.notification-feed):nth-child(1){animation-delay:40ms}.screen.active>*:not(.rate-list):not(.notification-feed):nth-child(2){animation-delay:95ms}.screen.active>*:not(.rate-list):not(.notification-feed):nth-child(3){animation-delay:150ms}.screen.active>*:not(.rate-list):not(.notification-feed):nth-child(4){animation-delay:205ms}.screen.active>*:not(.rate-list):not(.notification-feed):nth-child(5){animation-delay:260ms}.screen.active>*:not(.rate-list):not(.notification-feed):nth-child(6){animation-delay:315ms}.screen.active>*:not(.rate-list):not(.notification-feed):nth-child(7){animation-delay:370ms}.screen.active>*:not(.rate-list):not(.notification-feed):nth-child(8){animation-delay:425ms}
+.screen.active>*:not(.rate-list):not(.notification-feed):not(.screen-ad-slot){animation:rise .45s var(--ease) backwards}
+.screen.active>*:not(.rate-list):not(.notification-feed):not(.screen-ad-slot):nth-child(1){animation-delay:40ms}.screen.active>*:not(.rate-list):not(.notification-feed):not(.screen-ad-slot):nth-child(2){animation-delay:95ms}.screen.active>*:not(.rate-list):not(.notification-feed):not(.screen-ad-slot):nth-child(3){animation-delay:150ms}.screen.active>*:not(.rate-list):not(.notification-feed):not(.screen-ad-slot):nth-child(4){animation-delay:205ms}.screen.active>*:not(.rate-list):not(.notification-feed):not(.screen-ad-slot):nth-child(5){animation-delay:260ms}.screen.active>*:not(.rate-list):not(.notification-feed):not(.screen-ad-slot):nth-child(6){animation-delay:315ms}.screen.active>*:not(.rate-list):not(.notification-feed):not(.screen-ad-slot):nth-child(7){animation-delay:370ms}.screen.active>*:not(.rate-list):not(.notification-feed):not(.screen-ad-slot):nth-child(8){animation-delay:425ms}
 .topbar{animation:dropIn .45s var(--ease) backwards}
 
 /* Home hero */
@@ -1621,45 +1620,40 @@ function syncNativeAdSlot(){
     });
     if(!window.AndroidBridge || !AndroidBridge.setAdSlotBounds) return;
     const active=document.querySelector(".screen.active");
-    if(!active){
-      AndroidBridge.setAdSlotBounds(0,0,0,0,false);
-      return;
-    }
-    if(active.id==="calculatorScreen" || active.id==="notificationsScreen"){
+    if(!active || active.id==="calculatorScreen" || active.id==="notificationsScreen"){
       AndroidBridge.setAdSlotBounds(0,0,0,0,false);
       return;
     }
     const slot=active.querySelector("[data-ad-slot]");
-    if(!nativeAdLoaded){
+    if(!slot || !nativeAdLoaded){
       AndroidBridge.setAdSlotBounds(0,0,0,0,false);
       return;
     }
+
+    const rect=slot.getBoundingClientRect();
     const topbar=document.querySelector(".topbar");
     const nav=document.querySelector(".bottom-nav");
-    if(!slot){
+    const viewportTop=0;
+    const viewportBottom=document.documentElement.clientHeight;
+    const topSafe=topbar ? topbar.getBoundingClientRect().bottom : viewportTop;
+    const bottomSafe=nav ? nav.getBoundingClientRect().top : viewportBottom;
+
+    // Keep the native banner physically bound to the HTML window.
+    // If the window approaches a fixed bar, clip the visible native area
+    // to the safe intersection instead of hiding the whole banner.
+    const left=Math.max(0,rect.left);
+    const right=Math.min(document.documentElement.clientWidth,rect.right);
+    const top=Math.max(viewportTop,topSafe,rect.top);
+    const bottom=Math.min(viewportBottom,bottomSafe,rect.bottom);
+    const width=right-left;
+    const height=bottom-top;
+
+    if(width<=0 || height<=0 || rect.width<=0 || rect.height<=0){
       AndroidBridge.setAdSlotBounds(0,0,0,0,false);
       return;
     }
-    const rect=slot.getBoundingClientRect();
-    const topSafe=topbar ? topbar.getBoundingClientRect().bottom + 4 : 0;
-    const bottomSafe=nav ? nav.getBoundingClientRect().top - 4 : document.documentElement.clientHeight - 4;
-    const inSafeArea=rect.top < bottomSafe && rect.bottom > topSafe && rect.width>0 && rect.height>0;
-    if(!inSafeArea){
-      AndroidBridge.setAdSlotBounds(0,0,0,0,false);
-      return;
-    }
-    // The native AdView is bound to the complete HTML window.
-    // It must use the window's exact bounds so both move as one unit.
-    const fullyInsideSafeArea =
-      rect.top >= topSafe &&
-      rect.bottom <= bottomSafe &&
-      rect.width > 0 &&
-      rect.height > 0;
-    if(!fullyInsideSafeArea){
-      AndroidBridge.setAdSlotBounds(0,0,0,0,false);
-      return;
-    }
-    AndroidBridge.setAdSlotBounds(rect.left,rect.top,rect.width,rect.height,true);
+
+    AndroidBridge.setAdSlotBounds(left,top,width,height,true);
   }catch(_){
     try{ AndroidBridge.setAdSlotBounds(0,0,0,0,false); }catch(e){}
   }
