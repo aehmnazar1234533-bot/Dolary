@@ -1643,12 +1643,19 @@ function syncNativeAdSlot(){
     const rect=slot.getBoundingClientRect();
     const topSafe=topbar ? topbar.getBoundingClientRect().bottom + 4 : 0;
     const bottomSafe=nav ? nav.getBoundingClientRect().top - 4 : document.documentElement.clientHeight - 4;
-    const fullyVisible=rect.top >= topSafe && rect.bottom <= bottomSafe && rect.width>0 && rect.height>0;
-    if(!fullyVisible){
+    const inSafeArea=rect.top < bottomSafe && rect.bottom > topSafe && rect.width>0 && rect.height>0;
+    if(!inSafeArea){
       AndroidBridge.setAdSlotBounds(0,0,0,0,false);
       return;
     }
-    AndroidBridge.setAdSlotBounds(rect.left,rect.top+18,rect.width,nativeAdHeightDp,true);
+    const visibleTop=Math.max(rect.top,topSafe);
+    const visibleBottom=Math.min(rect.bottom,bottomSafe);
+    const visibleHeight=Math.max(0,visibleBottom-visibleTop);
+    if(visibleHeight<=0){
+      AndroidBridge.setAdSlotBounds(0,0,0,0,false);
+      return;
+    }
+    AndroidBridge.setAdSlotBounds(rect.left,visibleTop+2,rect.width,Math.min(nativeAdHeightDp,visibleHeight),true);
   }catch(_){
     try{ AndroidBridge.setAdSlotBounds(0,0,0,0,false); }catch(e){}
   }
