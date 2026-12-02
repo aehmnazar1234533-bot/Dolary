@@ -14,7 +14,7 @@ class AppOpenAdManager(private val prefs: SharedPreferences) {
 
     companion object {
         private const val AD_UNIT_ID = "ca-app-pub-9157735624204920/7580078208"
-        private const val MIN_BACKGROUND_DURATION_MS = 30_000L
+        private const val MIN_BACKGROUND_DURATION_MS = 15_000L
         private const val MIN_TIME_BETWEEN_ADS_MS = 4 * 60 * 60 * 1000L
         private const val KEY_LAST_AD_SHOWN_AT = "app_open_ad_last_shown_at"
     }
