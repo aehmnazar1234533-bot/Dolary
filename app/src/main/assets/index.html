@@ -502,6 +502,41 @@ html[dir=ltr]{--dx:1}
   gap:8px;
   box-sizing:border-box;
 }
+#calculatorScreen .calculator-ad-slot{
+  position:fixed;
+  top:92px;
+  left:12px;
+  right:12px;
+  height:50px;
+  border:1px solid color-mix(in srgb,var(--primary) 22%,var(--border));
+  border-radius:16px;
+  background:linear-gradient(145deg,var(--surface),var(--surface-2));
+  box-shadow:var(--shadow-sm);
+  overflow:hidden;
+  z-index:34;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transition:opacity .16s ease,border-color .16s ease;
+}
+#calculatorScreen .calculator-ad-slot.ad-ready{
+  opacity:1;
+  visibility:visible;
+}
+#calculatorScreen .calculator-ad-label{
+  position:absolute;
+  top:3px;
+  inset-inline-start:7px;
+  z-index:1;
+  padding:2px 5px;
+  border-radius:999px;
+  background:color-mix(in srgb,var(--primary) 10%,var(--surface));
+  color:var(--muted);
+  font-size:6.5px;
+  line-height:1;
+  font-weight:800;
+  pointer-events:none;
+}
 #calculatorScreen .calculator-summary-grid{
   width:100%;
   display:grid;
@@ -552,9 +587,9 @@ html[dir=ltr]{--dx:1}
 #calculatorScreen .calculator-summary-card.papers-card{
   align-self:stretch;
   width:100%;
-  height:74px;
-  border-color:var(--border);
-  background:var(--surface-2);
+  height:84px;
+  border-color:color-mix(in srgb,var(--primary) 34%,var(--border));
+  background:linear-gradient(145deg,var(--surface),var(--primary-soft));
 }
 #calculatorScreen .calculator-summary-icon{
   display:none;
@@ -590,10 +625,36 @@ html[dir=ltr]{--dx:1}
   font-size:18px;
   letter-spacing:-.8px;
 }
+#calculatorScreen .calculator-conversion-value{
+  width:100%;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  direction:ltr;
+  overflow:hidden;
+}
+#calculatorScreen .calculator-currency-mark{
+  flex:0 0 auto;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:28px;
+  padding:4px 6px;
+  border-radius:9px;
+  background:var(--primary-soft);
+  border:1px solid color-mix(in srgb,var(--primary) 28%,var(--border));
+  color:var(--primary);
+  font-size:9px;
+  line-height:1;
+  font-weight:950;
+  white-space:nowrap;
+}
 #calculatorScreen .calculator-summary-card.conversion-card strong{
   display:block;
-  width:100%;
-  max-width:100%;
+  min-width:0;
+  max-width:calc(100% - 38px);
   padding:0 2px;
   box-sizing:border-box;
   overflow:hidden;
@@ -602,7 +663,7 @@ html[dir=ltr]{--dx:1}
   letter-spacing:-.8px;
 }
 #calculatorScreen .calculator-summary-card.papers-card span{
-  font-size:7px;
+  font-size:8.5px;
 }
 #calculatorScreen .calculator-summary-card.papers-card strong{
   font-size:14px;
@@ -890,6 +951,7 @@ html[dir=ltr]{--dx:1}
   100%{transform:scale(1)}
 }
 @media (prefers-reduced-motion:reduce){
+  #calculatorScreen .calculator-ad-slot{transition:none}
   #calculatorScreen .calculator-key,
   #calculatorScreen .calculator-quick,
   #calculatorScreen .calculator-direction-switch{transition:none}
@@ -910,7 +972,7 @@ html[dir=ltr]{--dx:1}
   #calculatorScreen .calculator-summary-card.amount-card{height:78px}
   #calculatorScreen .calculator-summary-card.conversion-card{height:78px}
   #calculatorScreen .calculator-summary-card.conversion-card strong{font-size:17px}
-  #calculatorScreen .calculator-summary-card.papers-card{width:100%;height:68px}
+  #calculatorScreen .calculator-summary-card.papers-card{width:100%;height:78px}
   #calculatorScreen .calculator-summary-card.papers-card strong{font-size:13px}
   #calculatorScreen .calculator-input-card{min-height:72px;padding:8px 10px}
   #calculatorScreen .calculator-display-copy input{height:39px;font-size:30px}
@@ -1057,6 +1119,9 @@ html[dir=ltr]{--dx:1}
       </section>
 
       <section id="calculatorScreen" class="screen calculator-screen-new">
+        <div id="calculatorAdSlot" class="calculator-ad-slot" aria-label="مساحة إعلان الحاسبة">
+          <span class="calculator-ad-label">إعلان</span>
+        </div>
         <div class="calculator-new">
           <div class="calculator-summary-grid" aria-label="ملخص الحاسبة">
             <div class="calculator-summary-card amount-card">
@@ -1065,7 +1130,10 @@ html[dir=ltr]{--dx:1}
             </div>
             <div class="calculator-summary-card conversion-card">
               <span id="converterResultLabel">التحويل إلى دينار</span>
-              <strong id="converterResult">—</strong>
+              <div class="calculator-conversion-value" dir="ltr">
+                <span id="converterCurrencyMark" class="calculator-currency-mark">د.ع</span>
+                <strong id="converterResult">—</strong>
+              </div>
             </div>
             <div class="calculator-summary-card papers-card">
               <span>عدد الورق</span>
@@ -1723,7 +1791,54 @@ window.setNativeAdLoaded=function(loaded){
     slot.classList.toggle("ad-ready",nativeAdLoaded && !!screen && screen.classList.contains("active"));
   });
   requestNativeAdSlotSync();
+  requestCalculatorAdSlotSync();
 };
+
+function syncCalculatorAdSlot(){
+  try{
+    const active=document.querySelector(".screen.active");
+    const slot=document.getElementById("calculatorAdSlot");
+    if(!slot || !active || active.id!=="calculatorScreen" || !nativeAdLoaded || !window.AndroidBridge || !AndroidBridge.setCalculatorAdSlotBounds){
+      if(slot) slot.classList.remove("ad-ready");
+      if(window.AndroidBridge && AndroidBridge.setCalculatorAdSlotBounds) AndroidBridge.setCalculatorAdSlotBounds(0,0,0,0,false);
+      return;
+    }
+
+    const topbar=document.querySelector(".topbar");
+    const summary=document.querySelector("#calculatorScreen .calculator-summary-grid");
+    const topSafe=topbar ? topbar.getBoundingClientRect().bottom : 92;
+    const summaryTop=summary ? summary.getBoundingClientRect().top : 150;
+    const top=Math.max(topSafe,0);
+    const bottom=Math.max(top,summaryTop-8);
+    const height=Math.max(0,bottom-top);
+
+    slot.style.top=top+"px";
+    slot.style.height=height+"px";
+    const rect=slot.getBoundingClientRect();
+
+    if(rect.width<=0 || rect.height<=0){
+      slot.classList.remove("ad-ready");
+      AndroidBridge.setCalculatorAdSlotBounds(0,0,0,0,false);
+      return;
+    }
+
+    slot.classList.add("ad-ready");
+    AndroidBridge.setCalculatorAdSlotBounds(rect.left,rect.top,rect.width,rect.height,true);
+  }catch(_){
+    try{
+      document.getElementById("calculatorAdSlot")?.classList.remove("ad-ready");
+      AndroidBridge.setCalculatorAdSlotBounds(0,0,0,0,false);
+    }catch(e){}
+  }
+}
+let calculatorAdSyncRaf=0;
+function requestCalculatorAdSlotSync(){
+  if(calculatorAdSyncRaf) return;
+  calculatorAdSyncRaf=requestAnimationFrame(()=>{
+    calculatorAdSyncRaf=0;
+    syncCalculatorAdSlot();
+  });
+}
 
 function syncNativeAdSlot(){
   try{
@@ -1780,6 +1895,7 @@ function requestNativeAdSlotSync(){
   });
 }
 window.addEventListener("scroll",requestNativeAdSlotSync,{passive:true});
+window.addEventListener("resize",requestCalculatorAdSlotSync,{passive:true});
 
 const SCREEN_ORDER = ["homeScreen","favoritesScreen","calculatorScreen","settingsScreen","notificationsScreen"];
 let previousScreenBeforeNotifications = "homeScreen";
@@ -1818,11 +1934,15 @@ function activateScreen(nextId, options = {}){
   if (nextId === "favoritesScreen") { animateRows = true; renderFavorites(); }
   if (nextId === "calculatorScreen") {
     updateAdvancedConverter();
+    requestCalculatorAdSlotSync();
   }
   if (nextId === "settingsScreen") { renderTargetAlert(); refreshNotificationPermissionStatus(); }
 
   window.scrollTo(0, 0);
-  setTimeout(requestNativeAdSlotSync, 30);
+  setTimeout(()=>{
+    requestNativeAdSlotSync();
+    requestCalculatorAdSlotSync();
+  }, 30);
 
   // Prevent rapid taps from leaving a stale transition class on the next screen.
   window.setTimeout(() => {
@@ -2152,6 +2272,7 @@ function renderDailyCard(p) {
 document.getElementById("shareDailyCard")?.addEventListener("click",()=>{
   const button=document.getElementById("shareDailyCard");
   const p=provinces.find(x=>x.name===selectedProvince)||provinces[0];
+  if(currencyMark) currencyMark.textContent=converterDirection==="usd"?"د.ع":"$";
   if(!p||!Number.isFinite(Number(p.rate))||Number(p.rate)<=0){
     showToast("السعر غير متاح حالياً، حدّث الأسعار أولاً");
     return;
@@ -2506,6 +2627,7 @@ function updateAdvancedConverter(){
         rateSummary=document.getElementById("calculatorRateSummary"),
         summaryAmount=document.getElementById("calcSummaryAmount"),
         summaryPapers=document.getElementById("calcSummaryPapers"),
+        currencyMark=document.getElementById("converterCurrencyMark"),
         p=provinces.find(x=>x.name===selectedProvince)||provinces[0];
 
   if(!result||!label||!note)return;
@@ -2530,6 +2652,7 @@ function updateAdvancedConverter(){
 
   const value=converterDirection==="usd"?amount*perDollar:amount/perDollar;
   const usdAmount=converterDirection==="usd"?amount:value;
+  if(currencyMark) currencyMark.textContent=converterDirection==="usd"?"د.ع":"$";
   const papers=Math.floor((usdAmount+1e-9)/100);
   const remainderUsd=Math.max(0,usdAmount-papers*100);
   const remainderIqd=remainderUsd*perDollar;
