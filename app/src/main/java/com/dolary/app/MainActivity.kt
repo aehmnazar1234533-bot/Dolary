@@ -108,17 +108,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun installReleaseCrashCapture() {
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             try {
                 val crashFile = File(filesDir, "dolary_release_crash.txt")
                 crashFile.writeText(
-                    "thread=${thread.name}\n" +
+                    "stage=main_activity\n" +
+                        "thread=${thread.name}\n" +
                         "time=${System.currentTimeMillis()}\n" +
                         Log.getStackTraceString(throwable)
                 )
             } catch (_: Exception) {
             }
-            android.os.Process.killProcess(android.os.Process.myPid())
+            try {
+                previousHandler?.uncaughtException(thread, throwable)
+            } catch (_: Exception) {
+                android.os.Process.killProcess(android.os.Process.myPid())
+            }
         }
     }
 
