@@ -1798,7 +1798,7 @@ function syncCalculatorAdSlot(){
   try{
     const active=document.querySelector(".screen.active");
     const slot=document.getElementById("calculatorAdSlot");
-    if(!slot || !active || active.id!=="calculatorScreen" || !nativeAdLoaded || !window.AndroidBridge || !AndroidBridge.setCalculatorAdSlotBounds){
+    if(!slot || !active || active.id!=="calculatorScreen" || !window.AndroidBridge || !AndroidBridge.setCalculatorAdSlotBounds){
       if(slot) slot.classList.remove("ad-ready");
       if(window.AndroidBridge && AndroidBridge.setCalculatorAdSlotBounds) AndroidBridge.setCalculatorAdSlotBounds(0,0,0,0,false);
       return;
