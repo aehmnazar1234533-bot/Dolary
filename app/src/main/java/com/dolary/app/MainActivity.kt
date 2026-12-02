@@ -107,10 +107,42 @@ class MainActivity : AppCompatActivity() {
         const val NOTIFICATION_CHANNEL_ID = "dolary_rate_changes"
     }
 
+    private fun installReleaseCrashCapture() {
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            try {
+                val crashFile = File(filesDir, "dolary_release_crash.txt")
+                crashFile.writeText(
+                    "thread=${thread.name}\n" +
+                        "time=${System.currentTimeMillis()}\n" +
+                        Log.getStackTraceString(throwable)
+                )
+            } catch (_: Exception) {
+            }
+            android.os.Process.killProcess(android.os.Process.myPid())
+        }
+    }
+
+    private fun showPreviousReleaseCrashIfAny() {
+        try {
+            val crashFile = File(filesDir, "dolary_release_crash.txt")
+            if (!crashFile.exists()) return
+            val crash = crashFile.readText()
+            crashFile.delete()
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Dolary — Release Crash")
+                .setMessage(crash)
+                .setPositiveButton("موافق", null)
+                .show()
+        } catch (_: Exception) {
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        installReleaseCrashCapture()
         setContentView(R.layout.activity_main)
+        showPreviousReleaseCrashIfAny()
 
         prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         createNotificationChannel()
