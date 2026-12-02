@@ -73,6 +73,10 @@ class MainActivity : AppCompatActivity() {
     private var splashFinishScheduled = false
     @Volatile private var liveRatesReady = false
     private var adView: AdView? = null
+    private var calculatorAdView: AdView? = null
+    private var calculatorAdRequested = false
+    private var calculatorAdActive = false
+    private var normalAdHeightPx = 0
     private var mainPageLoaded = false
     private var adConsentReady = false
     private var adsRequested = false
@@ -477,9 +481,47 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             adView = banner
+            normalAdHeightPx = banner.adSize.getHeightInPixels(this)
 
+            // Dedicated calculator AdMob unit. This does not change the calculator layout;
+            // it only keeps the old normal banner out of the calculator.
+            val calculatorBanner = AdView(this)
+            calculatorBanner.adUnitId = "ca-app-pub-9157735624204920/1071081963"
+            calculatorBanner.setAdSize(getAdaptiveBannerSize())
+            calculatorBanner.visibility = View.GONE
+            calculatorBanner.adListener = object : AdListener() {
+                override fun onAdLoaded() {
+                    Log.d("DolaryAds", "Calculator banner loaded")
+                    if (!isFinishing && !isDestroyed) {
+                        calculatorAdRequested = false
+                        calculatorBanner.visibility = View.VISIBLE
+                        adView?.visibility = View.GONE
+                        adContainer.visibility = View.VISIBLE
+                    }
+                }
 
-            // Keep the existing normal banner slot unchanged outside the calculator.
+                override fun onAdFailedToLoad(error: com.google.android.gms.ads.LoadAdError) {
+                    Log.w(
+                        "DolaryAds",
+                        "Calculator banner failed: code=" + error.code +
+                            ", domain=" + error.domain +
+                            ", message=" + error.message
+                    )
+                    calculatorAdRequested = false
+                    calculatorBanner.visibility = View.GONE
+                }
+            }
+            adContainer.addView(
+                calculatorBanner,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    android.view.Gravity.CENTER
+                )
+            )
+            calculatorAdView = calculatorBanner
+
+            // The normal banner is positioned only over explicit HTML ad slots.
             adContainer.visibility = View.VISIBLE
 
             // Do not show the Google consent dialog over the startup splash.
@@ -539,9 +581,20 @@ class MainActivity : AppCompatActivity() {
         Log.d("DolaryAds", "Requesting banner + app-open ads")
         adsRequested = true
         banner.visibility = View.VISIBLE
+        calculatorAdView?.visibility = View.GONE
         adContainer.visibility = View.VISIBLE
         banner.loadAd(AdRequest.Builder().build())
         appOpenAdManager.loadAd(this)
+    }
+
+    private fun loadCalculatorAdWhenReady() {
+        if (!mainPageLoaded || !adConsentReady || calculatorAdRequested || isFinishing || isDestroyed) return
+        val calculatorBanner = calculatorAdView ?: return
+        calculatorAdRequested = true
+        calculatorBanner.visibility = View.VISIBLE
+        adView?.visibility = View.GONE
+        adContainer.visibility = View.VISIBLE
+        calculatorBanner.loadAd(AdRequest.Builder().build())
     }
 
     private fun getAdaptiveBannerSize(): AdSize {
@@ -584,11 +637,11 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setCalculatorAdMode(calculatorActive: Boolean) {
             runOnUiThread {
-                val lp = adContainer.layoutParams as FrameLayout.LayoutParams
+                calculatorAdActive = calculatorActive
                 val density = resources.displayMetrics.density
+                val lp = adContainer.layoutParams as FrameLayout.LayoutParams
 
                 if (calculatorActive) {
-                    // Existing app banner only, displayed inside a dedicated calculator ad window.
                     lp.width = ViewGroup.LayoutParams.MATCH_PARENT
                     lp.height = (72f * density).toInt()
                     lp.gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
@@ -609,29 +662,60 @@ class MainActivity : AppCompatActivity() {
                         setStroke((1f * density).toInt(), android.graphics.Color.parseColor("#30486B"))
                     }
 
-                    adView?.visibility = View.VISIBLE
+                    adView?.visibility = View.GONE
+                    calculatorAdView?.visibility = View.VISIBLE
                     adContainer.visibility = View.VISIBLE
-                    if (adView != null && adConsentReady && !adsRequested) {
-                        loadAdsWhenReady()
+                    if (calculatorAdView != null && adConsentReady) {
+                        loadCalculatorAdWhenReady()
                     }
                 } else {
-                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT
-                    lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
-                    lp.gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
+                    calculatorAdView?.visibility = View.GONE
+                    adView?.visibility = View.VISIBLE
+                    adContainer.setPadding(0, 0, 0, 0)
+                    adContainer.background = android.graphics.Color.TRANSPARENT
+                    adContainer.visibility = View.INVISIBLE
+                    lp.width = 0
+                    lp.height = 0
                     lp.leftMargin = 0
                     lp.rightMargin = 0
                     lp.topMargin = 0
-                    lp.bottomMargin = (96f * density).toInt()
-
-                    adContainer.setPadding(0, 0, 0, 0)
-                    adContainer.background = android.graphics.Color.TRANSPARENT
-                    adView?.visibility = View.VISIBLE
-                    adContainer.visibility = View.VISIBLE
-                    if (adView != null && adConsentReady && !adsRequested) {
-                        loadAdsWhenReady()
-                    }
+                    lp.bottomMargin = 0
+                    lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
                 }
 
+                adContainer.layoutParams = lp
+                if (!calculatorActive) adContainer.bringToFront()
+            }
+        }
+
+        @JavascriptInterface
+        fun setAdSlotBounds(left: Float, top: Float, width: Float, height: Float, visible: Boolean) {
+            runOnUiThread {
+                if (calculatorAdActive) return@runOnUiThread
+                if (!visible || width <= 0f || height <= 0f) {
+                    adContainer.visibility = View.INVISIBLE
+                    return@runOnUiThread
+                }
+
+                val density = resources.displayMetrics.density
+                val webLocation = IntArray(2)
+                val rootLocation = IntArray(2)
+                webView.getLocationOnScreen(webLocation)
+                findViewById<View>(R.id.root).getLocationOnScreen(rootLocation)
+
+                val lp = adContainer.layoutParams as FrameLayout.LayoutParams
+                lp.width = (width * density).toInt().coerceAtLeast((240f * density).toInt())
+                lp.height = normalAdHeightPx.coerceAtLeast((50f * density).toInt())
+                lp.leftMargin = (webLocation[0] - rootLocation[0] + left * density).toInt()
+                lp.topMargin = (webLocation[1] - rootLocation[1] + top * density).toInt()
+                lp.rightMargin = 0
+                lp.bottomMargin = 0
+                lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
+
+                adContainer.setPadding(0, 0, 0, 0)
+                adContainer.background = android.graphics.Color.TRANSPARENT
+                adView?.visibility = View.VISIBLE
+                adContainer.visibility = View.VISIBLE
                 adContainer.layoutParams = lp
                 adContainer.bringToFront()
             }
@@ -640,15 +724,13 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setCalculatorBannerVisible(visible: Boolean) {
             runOnUiThread {
-                if (visible) {
-                    adContainer.visibility = View.VISIBLE
-                    adView?.visibility = View.VISIBLE
-                    if (adView != null && adConsentReady && !adsRequested) {
-                        loadAdsWhenReady()
-                    }
+                if (calculatorAdActive) {
+                    calculatorAdView?.visibility = if (visible) View.VISIBLE else View.INVISIBLE
+                    if (visible && calculatorAdView != null && adConsentReady) loadCalculatorAdWhenReady()
                 } else {
-                    adView?.visibility = View.INVISIBLE
-                    adContainer.visibility = View.GONE
+                    adView?.visibility = if (visible) View.VISIBLE else View.INVISIBLE
+                    adContainer.visibility = if (visible) View.VISIBLE else View.INVISIBLE
+                    if (visible && adView != null && adConsentReady && !adsRequested) loadAdsWhenReady()
                 }
             }
         }
