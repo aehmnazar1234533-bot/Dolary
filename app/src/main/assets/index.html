@@ -223,6 +223,7 @@ button:focus-visible,.nav-item:focus-visible{outline:3px solid rgba(23,105,255,.
 .daily-share-note{display:block;margin-top:8px;text-align:center;font-size:9.5px;color:var(--muted);line-height:1.7}
 
 .screen-ad-slot{
+  display:none;
   min-height:96px;
   margin:14px 0 16px;
   padding:26px 12px 10px;
@@ -233,6 +234,7 @@ button:focus-visible,.nav-item:focus-visible{outline:3px solid rgba(23,105,255,.
   box-shadow:var(--shadow-sm);
   overflow:hidden;
 }
+.screen-ad-slot.ad-ready{display:block}
 .screen-ad-slot::before{
   content:"";
   position:absolute;
@@ -1536,8 +1538,22 @@ document.getElementById("provinceModal").addEventListener("click", e => {
   }
 });
 
+let nativeAdLoaded=false;
+window.setNativeAdLoaded=function(loaded){
+  nativeAdLoaded=!!loaded;
+  document.querySelectorAll("[data-ad-slot]").forEach(slot=>{
+    const screen=slot.closest(".screen");
+    slot.classList.toggle("ad-ready",nativeAdLoaded && !!screen && screen.classList.contains("active"));
+  });
+  requestNativeAdSlotSync();
+};
+
 function syncNativeAdSlot(){
   try{
+    document.querySelectorAll("[data-ad-slot]").forEach(slot=>{
+      const screen=slot.closest(".screen");
+      slot.classList.toggle("ad-ready",nativeAdLoaded && !!screen && screen.classList.contains("active"));
+    });
     if(!window.AndroidBridge || !AndroidBridge.setAdSlotBounds) return;
     const active=document.querySelector(".screen.active");
     if(!active){
@@ -1549,6 +1565,10 @@ function syncNativeAdSlot(){
       return;
     }
     const slot=active.querySelector("[data-ad-slot]");
+    if(!nativeAdLoaded){
+      AndroidBridge.setAdSlotBounds(0,0,0,0,false);
+      return;
+    }
     const topbar=document.querySelector(".topbar");
     const nav=document.querySelector(".bottom-nav");
     if(!slot){
@@ -2455,6 +2475,7 @@ if (window.AndroidBridge) {
   AndroidBridge.setFavorites(JSON.stringify(favorites));
 }
 refreshNotificationPermissionStatus();
+setNativeAdLoaded(false);
 setTimeout(() => {
   if (window.AndroidBridge && AndroidBridge.setCalculatorAdMode) AndroidBridge.setCalculatorAdMode(false);
   requestNativeAdSlotSync();
