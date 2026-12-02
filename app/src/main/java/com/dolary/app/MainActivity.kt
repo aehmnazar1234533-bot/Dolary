@@ -734,19 +734,23 @@ class MainActivity : AppCompatActivity() {
                     return@runOnUiThread
                 }
 
-                val density = resources.displayMetrics.density
+                // JS getBoundingClientRect() reports WebView CSS pixels, which are
+                // not always equal to Android dp on devices with a non-1:1 WebView scale.
+                // Use the WebView's actual rendering scale so the native ad window lands
+                // on the exact same rectangle as the HTML slot.
+                val webScale = webView.scale.takeIf { it.isFinite() && it > 0f } ?: 1f
                 val webLocation = IntArray(2)
                 val rootLocation = IntArray(2)
                 webView.getLocationOnScreen(webLocation)
                 findViewById<View>(R.id.root).getLocationOnScreen(rootLocation)
 
-                val slotWidthPx = (width * density).toInt().coerceAtLeast(1)
-                val slotHeightPx = (height * density).toInt().coerceAtLeast(1)
+                val slotWidthPx = (width * webScale).toInt().coerceAtLeast(1)
+                val slotHeightPx = (height * webScale).toInt().coerceAtLeast(1)
                 val lp = adContainer.layoutParams as FrameLayout.LayoutParams
                 lp.width = slotWidthPx
                 lp.height = slotHeightPx
-                lp.leftMargin = (webLocation[0] - rootLocation[0] + left * density).toInt()
-                lp.topMargin = (webLocation[1] - rootLocation[1] + top * density).toInt()
+                lp.leftMargin = (webLocation[0] - rootLocation[0] + left * webScale).toInt()
+                lp.topMargin = (webLocation[1] - rootLocation[1] + top * webScale).toInt()
                 lp.rightMargin = 0
                 lp.bottomMargin = 0
                 lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
