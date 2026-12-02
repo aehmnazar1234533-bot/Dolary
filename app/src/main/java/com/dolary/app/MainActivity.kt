@@ -465,7 +465,7 @@ class MainActivity : AppCompatActivity() {
                     if (!isFinishing && !isDestroyed) {
                         // The ad slot is reserved from app startup, so loading
                         // the ad never changes the WebView height or moves the fixed HTML nav.
-                        normalAdHeightPx = banner.adSize?.getHeightInPixels(this)
+                        normalAdHeightPx = banner.adSize?.getHeightInPixels(this@MainActivity)
                             ?.coerceAtLeast((40f * resources.displayMetrics.density).toInt())
                             ?: normalAdHeightPx.coerceAtLeast((40f * resources.displayMetrics.density).toInt())
                         normalAdLoaded = true
