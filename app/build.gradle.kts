@@ -24,7 +24,7 @@ android {
             // signingConfigs block here and point this build type at it.
         }
         getByName("release") {
-            isMinifyEnabled = true
+            isMinifyEnabled = false
             isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
