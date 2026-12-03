@@ -147,7 +147,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         installReleaseCrashCapture()
-        setContentView(R.layout.activity_main)
+        setContentView(R.layout.activity_main_release)
         showPreviousReleaseCrashIfAny()
 
         prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
