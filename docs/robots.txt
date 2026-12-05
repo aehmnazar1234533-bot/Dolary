@@ -1,4 +1,12 @@
 User-agent: *
 Allow: /
 
+# Primary public URLs
+Allow: /dolary/
+Allow: /dolary/branding/
+
+# Keep implementation/private artifacts out of crawl where possible
+Disallow: /dolary/admin/
+Disallow: /dolary/.well-known/
+
 Sitemap: https://aehamtech.top/sitemap.xml
