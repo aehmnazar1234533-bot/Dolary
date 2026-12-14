@@ -1112,14 +1112,25 @@ class MainActivity : AppCompatActivity() {
         fun shareDailyCard(base64Image: String, caption: String) {
             val encodedImage = base64Image.substringAfter("base64,", base64Image).trim()
             if (encodedImage.isBlank()) {
+                Log.w("DolaryShare", "shareDailyCard: empty image payload")
                 runOnUiThread {
-                    Toast.makeText(this@MainActivity, "صورة البطاقة فارغة، حاول مرة ثانية", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        this@MainActivity,
+                        "صورة البطاقة فارغة، حاول مرة ثانية",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
                 return
             }
+
             if (encodedImage.length > 16_000_000) {
+                Log.w("DolaryShare", "shareDailyCard: payload too large, chars=${encodedImage.length}")
                 runOnUiThread {
-                    Toast.makeText(this@MainActivity, "حجم صورة البطاقة كبير، أعد المحاولة", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        this@MainActivity,
+                        "حجم صورة البطاقة كبير، أعد المحاولة",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
                 return
             }
@@ -1127,62 +1138,110 @@ class MainActivity : AppCompatActivity() {
             Thread({
                 var createdFile: File? = null
                 try {
+                    Log.d("DolaryShare", "shareDailyCard: decoding payload")
                     val bytes = Base64.decode(encodedImage, Base64.DEFAULT)
+                    Log.d("DolaryShare", "shareDailyCard: decoded bytes=${bytes.size}")
+
                     if (bytes.isEmpty() || bytes.size > 12 * 1024 * 1024) {
                         throw IllegalArgumentException("حجم الصورة غير صالح")
                     }
 
-                    // Inspect image metadata without decoding the full bitmap into memory.
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    // Read only image metadata. Do not decode the full bitmap into memory.
+                    val bounds = BitmapFactory.Options().apply {
+                        inJustDecodeBounds = true
+                    }
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+
+                    val mimeType = bounds.outMimeType
                     if (bounds.outWidth <= 0 || bounds.outHeight <= 0 ||
                         bounds.outWidth > 5000 || bounds.outHeight > 5000 ||
-                        bounds.outMimeType != "image/jpeg") {
+                        mimeType.isNullOrBlank() || !mimeType.startsWith("image/")
+                    ) {
+                        Log.w(
+                            "DolaryShare",
+                            "shareDailyCard: invalid image metadata width=${bounds.outWidth}, " +
+                                "height=${bounds.outHeight}, mime=$mimeType"
+                        )
                         throw IllegalArgumentException("صيغة صورة البطاقة غير صالحة")
                     }
+
+                    Log.d(
+                        "DolaryShare",
+                        "shareDailyCard: image=${bounds.outWidth}x${bounds.outHeight}, mime=$mimeType"
+                    )
+
+                    val extension = when (mimeType.lowercase(Locale.ROOT)) {
+                        "image/png" -> "png"
+                        "image/webp" -> "webp"
+                        "image/gif" -> "gif"
+                        else -> "jpg"
+                    }
+                    val outputMimeType = mimeType.lowercase(Locale.ROOT)
 
                     val shareDirectory = File(cacheDir, "shared").apply {
                         if (!exists() && !mkdirs()) {
                             throw IllegalStateException("تعذر إنشاء مجلد المشاركة")
                         }
                     }
+
                     shareDirectory.listFiles()?.filter {
                         it.name.startsWith("dolary-daily-card-") &&
                             System.currentTimeMillis() - it.lastModified() > 2L * 24 * 60 * 60 * 1000
-                    }?.forEach { it.delete() }
+                    }?.forEach { stale ->
+                        stale.delete()
+                    }
 
                     val outputFile = File(
                         shareDirectory,
-                        "dolary-daily-card-${System.currentTimeMillis()}.jpg"
+                        "dolary-daily-card-${System.currentTimeMillis()}.$extension"
                     )
                     createdFile = outputFile
+
                     FileOutputStream(outputFile).use { output ->
                         output.write(bytes)
+                        output.flush()
                     }
+
+                    Log.d("DolaryShare", "shareDailyCard: file=${outputFile.absolutePath}")
 
                     val imageUri = FileProvider.getUriForFile(
                         this@MainActivity,
                         "${packageName}.fileprovider",
                         outputFile
                     )
+                    Log.d("DolaryShare", "shareDailyCard: uri=$imageUri")
+
                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "image/jpeg"
+                        type = outputMimeType
                         putExtra(Intent.EXTRA_STREAM, imageUri)
                         putExtra(Intent.EXTRA_TEXT, caption.take(2000))
                         clipData = ClipData.newUri(contentResolver, "بطاقة دولاري", imageUri)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
+
+                    val chooser = Intent.createChooser(
+                        shareIntent,
+                        "مشاركة بطاقة دولاري"
+                    ).apply {
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+
                     runOnUiThread {
                         try {
                             if (isFinishing || isDestroyed) {
+                                Log.w("DolaryShare", "shareDailyCard: activity unavailable")
                                 outputFile.delete()
                                 return@runOnUiThread
                             }
-                            val chooser = Intent.createChooser(shareIntent, "مشاركة بطاقة دولاري").apply {
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            }
+
+                            Log.d("DolaryShare", "shareDailyCard: opening chooser")
                             startActivity(chooser)
                         } catch (error: Exception) {
+                            Log.e(
+                                "DolaryShare",
+                                "shareDailyCard: failed to open chooser",
+                                error
+                            )
                             outputFile.delete()
                             Toast.makeText(
                                 this@MainActivity,
@@ -1192,6 +1251,11 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 } catch (error: Exception) {
+                    Log.e(
+                        "DolaryShare",
+                        "shareDailyCard: failed to prepare share file",
+                        error
+                    )
                     createdFile?.delete()
                     runOnUiThread {
                         Toast.makeText(
