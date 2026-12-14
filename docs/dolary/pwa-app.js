@@ -279,13 +279,13 @@
   async function sendPwaDailyCard(payload){
     if(!payload)return;
     try{
+      // Android WebView: send the canvas JPEG directly to the existing native share bridge.
+      // This avoids FileReader/blob handoff issues inside WebView.
       if(window.AndroidBridge&&typeof window.AndroidBridge.shareDailyCard==='function'){
-        const dataUrl=await new Promise(function(resolve,reject){
-          const reader=new FileReader();
-          reader.onload=function(){resolve(String(reader.result||''));};
-          reader.onerror=function(){reject(new Error('file_read'));};
-          reader.readAsDataURL(payload.blob);
-        });
+        var canvas=document.getElementById('pwaDailyShareCanvas');
+        if(!canvas)throw new Error('canvas_missing');
+        var dataUrl=canvas.toDataURL('image/jpeg',0.92);
+        if(!dataUrl||dataUrl.length<100)throw new Error('image_empty');
         window.AndroidBridge.shareDailyCard(dataUrl,payload.caption);
         return;
       }
