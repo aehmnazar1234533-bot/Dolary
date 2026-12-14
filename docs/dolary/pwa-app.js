@@ -276,16 +276,37 @@
     if(opening){setTimeout(function(){card.scrollIntoView({behavior:'smooth',block:'start'});},40);}
   });
   const pwaDailyShareActions=document.getElementById('pwaDailyShareActions');
-  document.getElementById('pwaShareDailyCard').addEventListener('click',()=>{
-    if(pwaDailyShareActions)pwaDailyShareActions.hidden=!pwaDailyShareActions.hidden;
+  async function sendPwaDailyCard(payload){
+    if(!payload)return;
+    try{
+      if(window.AndroidBridge&&typeof window.AndroidBridge.shareDailyCard==='function'){
+        const dataUrl=await new Promise(function(resolve,reject){
+          const reader=new FileReader();
+          reader.onload=function(){resolve(String(reader.result||''));};
+          reader.onerror=function(){reject(new Error('file_read'));};
+          reader.readAsDataURL(payload.blob);
+        });
+        window.AndroidBridge.shareDailyCard(dataUrl,payload.caption);
+        return;
+      }
+      if(navigator.share&&navigator.canShare&&navigator.canShare({files:[payload.file]})){
+        await navigator.share({files:[payload.file],title:'بطاقة دولاري اليومية',text:payload.caption});
+      }else{
+        await downloadPwaDailyShareImage(payload);
+        showPwaToast('تم تجهيز بطاقة دولاري للمشاركة');
+      }
+    }catch(error){
+      if(error&&error.name==='AbortError')return;
+      showPwaToast('تعذرت المشاركة، حاول مرة ثانية');
+    }
+  }
+  document.getElementById('pwaShareDailyCard').addEventListener('click',async()=>{
+    const payload=await buildPwaDailySharePayload();
+    await sendPwaDailyCard(payload);
   });
   document.getElementById('pwaShareDailySend').addEventListener('click',async()=>{
     const payload=await buildPwaDailySharePayload();
-    if(!payload)return;
-    try{
-      if(navigator.share&&navigator.canShare&&navigator.canShare({files:[payload.file]}))await navigator.share({files:[payload.file],title:'بطاقة دولاري اليومية',text:payload.caption});
-      else{await downloadPwaDailyShareImage(payload);showPwaToast('تم تجهيز بطاقة دولاري للمشاركة');}
-    }catch(error){if(error&&error.name!=='AbortError')showPwaToast('تعذرت المشاركة، حاول مرة ثانية');}
+    await sendPwaDailyCard(payload);
   });
   document.getElementById('pwaPermissionBtn').addEventListener('click',async function(){if(!('Notification'in window)){permissionStatus();return;}try{await Notification.requestPermission();}catch(_){}permissionStatus();});
   document.getElementById('pwaSaveAlert').addEventListener('click',async function(){var slug=document.getElementById('pwaAlertProvince').value,target=Number(document.getElementById('pwaAlertTarget').value),condition=document.getElementById('pwaAlertCondition').value,city=appState.cities.find(function(c){return c.slug===slug;}),status=document.getElementById('pwaAlertStatus');if(!city||!Number.isFinite(target)||target<=0){status.textContent='اكتب سعراً مستهدفاً صحيحاً أولاً.';return;}if('Notification'in window&&Notification.permission!=='granted'){try{await Notification.requestPermission();}catch(_){}}var rule={slug:slug,province:cityName(city),condition:condition,target:target};try{localStorage.setItem(ALERT_KEY,JSON.stringify(rule));status.textContent='تم تفعيل التنبيه لمحافظة '+rule.province+'.';}catch(_){status.textContent='تعذر حفظ التنبيه على هذا الجهاز.';}});
