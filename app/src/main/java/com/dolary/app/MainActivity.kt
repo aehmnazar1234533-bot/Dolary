@@ -226,6 +226,53 @@ class MainActivity : AppCompatActivity() {
                 webView.evaluateJavascript("(function(){try{if(window.posthog&&window.posthog.register){window.posthog.register({platform:'android_app',app_name:'dolary'});}}catch(e){}})();", null)
                 webView.evaluateJavascript("(function(){try{var m=document.getElementById('provinceModal');if(m){m.classList.add('hidden');m.classList.remove('closing');m.style.pointerEvents='none';}}catch(e){}})();", null)
                 pushCachedDataToWebView()
+
+                // Android-only hardening for the daily-card share button.
+                // The APK owns this fallback so sharing does not depend on a dynamic JS listener
+                // that may be missed during WebView startup. It replaces only that button's
+                // existing listeners after the bundled page has loaded.
+                webView.evaluateJavascript("""
+                    (function(){
+                        try{
+                            var oldButton=document.getElementById('shareDailyCard');
+                            if(!oldButton || oldButton.dataset.nativeAndroidShareBound==='1') return;
+                            var button=oldButton.cloneNode(true);
+                            button.dataset.nativeAndroidShareBound='1';
+                            oldButton.parentNode.replaceChild(button,oldButton);
+                            button.addEventListener('click',function(){
+                                try{
+                                    var canvas=document.getElementById('dailyShareCanvas');
+                                    if(!canvas) throw new Error('canvas_missing');
+                                    var dataUrl=canvas.toDataURL('image/jpeg',0.92);
+                                    if(!dataUrl || dataUrl.indexOf('data:image/jpeg;base64,')!==0){
+                                        throw new Error('jpeg_encode_failed');
+                                    }
+                                    var info=window.__dailyCardInfo||{};
+                                    var province=String(info.province||'العراق');
+                                    var rate=Number(info.rate);
+                                    if(!Number.isFinite(rate)||rate<=0) throw new Error('rate_missing');
+                                    var caption='الدولار اليوم في '+province+': '+Math.round(rate).toLocaleString('en-US')+' د.ع لكل 100 دولار. تابع دولاري: https://aehamtech.top/dolary/';
+                                    if(!window.AndroidBridge || typeof window.AndroidBridge.shareDailyCard!=='function'){
+                                        throw new Error('android_bridge_missing');
+                                    }
+                                    window.AndroidBridge.shareDailyCard(dataUrl,caption);
+                                }catch(error){
+                                    try{
+                                        if(window.AndroidBridge && typeof window.AndroidBridge.showShareDailyCardError==='function'){
+                                            window.AndroidBridge.showShareDailyCardError(String(error&&error.message||'share_failed'));
+                                        }
+                                    }catch(_){}
+                                }
+                            });
+                        }catch(error){
+                            try{
+                                if(window.AndroidBridge && typeof window.AndroidBridge.showShareDailyCardError==='function'){
+                                    window.AndroidBridge.showShareDailyCardError(String(error&&error.message||'bind_failed'));
+                                }
+                            }catch(_){}
+                        }
+                    })();
+                """.trimIndent(), null)
                 // If the device is offline, use the last valid cached rates so the app can open.
                 // When online, keep waiting for the fresh XEIQD response before dismissing splash.
                 if (!hasInternetConnection()) {
