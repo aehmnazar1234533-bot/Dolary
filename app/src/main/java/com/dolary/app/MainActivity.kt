@@ -1156,6 +1156,18 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun showShareDailyCardError(stage: String) {
+            Log.e("DolaryShare", "shareDailyCard JS stage failed: $stage")
+            runOnUiThread {
+                Toast.makeText(
+                    this@MainActivity,
+                    "تعذرت مشاركة بطاقة اليوم، حاول مرة ثانية",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+
+        @JavascriptInterface
         fun shareDailyCard(base64Image: String, caption: String) {
             val encodedImage = base64Image.substringAfter("base64,", base64Image).trim()
             if (encodedImage.isBlank()) {
