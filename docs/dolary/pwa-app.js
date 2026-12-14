@@ -172,6 +172,15 @@
     if(id==='pwaSettingsScreen')renderAlertForm();
     if(id==='pwaCalculatorScreen'){try{window.dispatchEvent(new CustomEvent('dolary-calculator-opened'));}catch(_){} }
   }
+  // Android system Back: navigate within the PWA first; return false to let Android exit the Activity.
+  window.handleBack=function(){
+    var active=document.querySelector('.pwa-screen.active');
+    if(!active)return false;
+    if(active.id==='pwaPrivacyScreen'){showScreen('pwaSettingsScreen');return true;}
+    if(active.id==='pwaNotificationsScreen'){showScreen('pwaHomeScreen');return true;}
+    if(active.id!=='pwaHomeScreen'){showScreen('pwaHomeScreen');return true;}
+    return false;
+  };
   function favorites(){var f=readJson(FAV_KEY,[]);return Array.isArray(f)?f:[];}
   function toggleFavorite(slug){var f=favorites(),i=f.indexOf(slug);if(i>=0)f.splice(i,1);else f.unshift(slug);try{localStorage.setItem(FAV_KEY,JSON.stringify(f));}catch(_){}renderHome();renderFavorites();}
   var pwaDailyCardLogo=new Image();
@@ -218,7 +227,6 @@
       syncSelectedProvince(slug);
     });
   }
-  document.addEventListener('change',function(ev){var target=ev.target;if(target&&target.id==='pwaProvinceSelect'){syncSelectedProvince(String(target.value||''));}});
   function syncSelectedProvince(slug){
     var city=appState.cities.find(function(c){return c&&c.slug===slug;})||null;
     if(!city)return false;
@@ -232,6 +240,25 @@
     renderAlertForm();
     return true;
   }
+  // Native Android can push a cached/live rate snapshot into the same state path used by the PWA.
+  // Keep this bridge rate-only; notifications and ads remain on their existing native/PWA paths.
+  window.setLiveRates=function(payload,stale){
+    try{
+      var data=typeof payload==='string'?JSON.parse(payload):payload;
+      applyRatesData(data,Boolean(stale));
+      try{localStorage.setItem(RATES_CACHE_KEY,JSON.stringify({data:data,savedAt:new Date().toISOString()}));}catch(_){}
+      return true;
+    }catch(_){return false;}
+  };
+  window.setLiveRatesError=function(message){
+    appState.rateError=true;
+    renderHome();
+    renderFavorites();
+    renderAlertForm();
+    notifyCalculatorState();
+    return false;
+  };
+
   async function loadRates(){try{var shared=window.__dolaryRatesData;if(shared&&Array.isArray(shared.cities)){applyRatesData(shared,false);try{localStorage.setItem(RATES_CACHE_KEY,JSON.stringify({data:shared,savedAt:new Date().toISOString()}));}catch(_){}return;}}catch(_){}try{var direct=await fetch('https://xeiqd.com/rates.json',{cache:'no-store',headers:{Accept:'application/json'}});if(!direct.ok)throw new Error('direct_rates');var directData=await direct.json();applyRatesData(directData,false);try{localStorage.setItem(RATES_CACHE_KEY,JSON.stringify({data:directData,savedAt:new Date().toISOString()}));}catch(_){}return;}catch(_){ }try{var r=await fetch('https://dolary.aehmnazar-1234533.workers.dev/api/rates',{cache:'no-store',headers:{Accept:'application/json'}});if(!r.ok)throw new Error('rates');var data=await r.json();applyRatesData(data,false);try{localStorage.setItem(RATES_CACHE_KEY,JSON.stringify({data:data,savedAt:new Date().toISOString()}));}catch(_){}return;}catch(_){ }var cached=readJson(RATES_CACHE_KEY,null);if(cached&&cached.data){try{applyRatesData(cached.data,true);return;}catch(__){}}appState.rateError=true;appState.updatedAt=null;renderHome();renderFavorites();renderAlertForm();notifyCalculatorState();}
   document.querySelectorAll('.pwa-nav-item').forEach(function(b){b.addEventListener('click',function(){var screen=b.getAttribute('data-pwa-screen');showScreen(screen);});});
   document.querySelectorAll('[data-pwa-go]').forEach(function(b){b.addEventListener('click',function(){showScreen(b.getAttribute('data-pwa-go'));});});
