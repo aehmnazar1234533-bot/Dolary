@@ -103,7 +103,7 @@ class MainActivity : AppCompatActivity() {
         const val KEY_NOTIFICATION_HISTORY = "notification_history"
         const val KEY_DARK_MODE = "dark_mode_last"
         const val KEY_PERMISSION_ASKED = "notification_permission_asked"
-        const val RATES_URL = "https://xeiqd.com/rates.json"
+        const val RATES_URL = "https://dolary.aehmnazar-1234533.workers.dev/api/rates"
         const val NOTIFICATION_CHANNEL_ID = "dolary_rate_changes"
     }
 
