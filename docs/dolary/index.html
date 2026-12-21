@@ -128,7 +128,13 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
 .rate-card>*:not(.app-hero-glow):not(.app-hero-coin){position:relative;z-index:1}
 .app-hero-glow{position:absolute;z-index:0;left:-60px;bottom:-90px;width:240px;height:240px;border-radius:50%;background:rgba(80,150,255,.14);filter:blur(4px);pointer-events:none}
 .app-hero-coin{position:absolute;z-index:0;left:-10px;bottom:-38px;font-weight:900;font-size:170px;line-height:1;color:rgba(255,255,255,.06);pointer-events:none}
-.rate-value,.result strong{font-variant-numeric:tabular-nums}
+.rate-value,.result strong,.buy-sell-item strong{font-variant-numeric:tabular-nums}
+.buy-sell-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.buy-sell-item{padding:14px 12px;border:1px solid var(--line);border-radius:15px;background:rgba(255,255,255,.045);text-align:center;min-width:0}
+.buy-sell-item span{display:block;color:#aebbd0;font-size:12px;margin-bottom:5px}
+.buy-sell-item strong{display:block;color:var(--text);font-size:22px;line-height:1.2}
+.buy-sell-item small{display:block;color:#8492aa;font-size:10px;margin-top:4px}
+@media (max-width:520px){.buy-sell-grid{gap:8px}.buy-sell-item{padding:12px 8px}.buy-sell-item strong{font-size:19px}}
 .rate-value.number-change,.result strong.number-change{animation:numberPop .32s ease-out;transform-origin:center}
 @keyframes numberPop{0%{transform:scale(1)}35%{transform:scale(1.065)}100%{transform:scale(1)}}
 .result strong{display:block}
@@ -361,6 +367,10 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
   <div class="rate-label">سعر 100 دولار أمريكي <span class="flag">🇺🇸</span> في السوق الموازي</div>
   <select class="province-picker website-province-native" id="provinceSelect" aria-label="اختيار المحافظة" tabindex="-1"><option value="baghdad">بغداد</option></select><button type="button" class="website-province-trigger" id="provincePickerOpen" aria-label="اختيار المحافظة" aria-controls="provincePickerModal" aria-haspopup="dialog" aria-expanded="false"><span id="provincePickerLabel">بغداد</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   <div class="rate-value" id="rateValue">—</div><div class="currency">دينار عراقي لكل 100 دولار <span>🇮🇶</span></div>
+  <div class="buy-sell-grid" aria-label="سعر الشراء والبيع">
+   <div class="buy-sell-item"><span>سعر الشراء</span><strong id="buyRate">—</strong><small>د.ع / 100 دولار</small></div>
+   <div class="buy-sell-item"><span>سعر البيع</span><strong id="sellRate">—</strong><small>د.ع / 100 دولار</small></div>
+  </div>
   <div class="rate-foot"><span>المصدر: <strong>دولاري iQ</strong></span><span id="updated">بانتظار البيانات</span></div>
  </div></div>
 </section>
@@ -548,6 +558,8 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
 <script>
 (()=>{'use strict';
  const rateEl=document.getElementById('rateValue');
+ const buyRateEl=document.getElementById('buyRate');
+ const sellRateEl=document.getElementById('sellRate');
  const statusEl=document.getElementById('status');
  const updatedEl=document.getElementById('updated');
  const amountEl=document.getElementById('usd');
@@ -714,9 +726,13 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
   provinceSelect.value=slug;
   provincePickerLabel.textContent=cityName(city);
   ratePer100=pickDisplayRate(city);
+  const buyRate=Number(city.buy_iqd_per_100);
+  const sellRate=Number(city.sell_iqd_per_100||city.usd_iqd_per_100);
   if(ratePer100===null)return;
   evaluatePriceAlert(city,ratePer100);
   animateNumber(rateEl,ratePer100);
+  animateNumber(buyRateEl,Number.isFinite(buyRate)&&buyRate>0?buyRate:null);
+  animateNumber(sellRateEl,Number.isFinite(sellRate)&&sellRate>0?sellRate:null);
   statusEl.textContent='سعر السوق الموازي';
   const stamp=city.updated_at||window.__ratesUpdatedAt;
   const date=stamp?new Date(stamp):null;
@@ -950,7 +966,11 @@ document.getElementById("shareDailyCard").addEventListener("click",async()=>{
    ratePer100=null;
    availableCities=[];
    rateEl.textContent='—';
+   buyRateEl.textContent='—';
+   sellRateEl.textContent='—';
    delete rateEl.dataset.currentValue;
+   delete buyRateEl.dataset.currentValue;
+   delete sellRateEl.dataset.currentValue;
    updateProvinceOptions();
    renderProvinceCards();
    calculate();
