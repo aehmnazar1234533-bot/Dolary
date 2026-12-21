@@ -1006,6 +1006,57 @@ html[dir=ltr]{--dx:1}
   #calculatorScreen .calculator-keypad-main{margin-top:0!important;grid-template-rows:repeat(4,39px);gap:4px}
   #calculatorScreen .calculator-key{border-radius:11px;font-size:17px}
 }
+
+/* APK-only interface polish: preserve Dolary colors, screen flow, ad slots and native bridges. */
+.topbar {
+  box-shadow: 0 5px 18px rgba(18,38,76,.08);
+}
+.theme-dark .topbar {
+  box-shadow: 0 5px 20px rgba(0,0,0,.20);
+}
+.icon-btn {
+  width: 44px;
+  height: 44px;
+}
+.province-select-btn {
+  min-height: 44px;
+}
+.chip {
+  min-height: 44px;
+}
+.rate-row {
+  min-height: 74px;
+}
+.rate-value {
+  font-size: 16px;
+}
+.star-btn {
+  width: 44px;
+  height: 44px;
+}
+.modal-close {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.bottom-nav {
+  height: 66px;
+}
+.nav-item {
+  min-height: 50px;
+}
+button:disabled {
+  cursor: wait;
+  opacity: .72;
+}
+@media (max-width: 360px) {
+  .topbar { padding-inline: 12px; }
+  .icon-btn { width: 42px; height: 42px; }
+  .rate-row { gap: 9px; padding: 11px; }
+  .star-btn { width: 42px; height: 42px; }
+}
+
 </style>
 </head>
 <body>
@@ -1056,7 +1107,7 @@ html[dir=ltr]{--dx:1}
             <span id="lastUpdated">آخر تحديث: الآن</span>
             <span class="trend up" id="mainTrend">—</span>
           </div>
-          <div id="sourceStatus" style="position:relative;z-index:2;margin-top:9px;font-size:10px;color:#c3d4ea">المصدر: XEIQD · بانتظار التحقق من الاتصال</div>
+          <div id="sourceStatus" style="position:relative;z-index:2;margin-top:9px;font-size:10px;color:#c3d4ea">المصدر: دولاري iQ · بانتظار التحقق من الاتصال</div>
         </div>
 
         <div class="stats-row">
@@ -1113,7 +1164,7 @@ html[dir=ltr]{--dx:1}
           <div class="info-icon">i</div>
           <div>
             <strong>ملاحظة</strong>
-            <p>الأسعار تُجلب تلقائياً من مصدر XEIQD. قد تختلف القراءة بين وقت وآخر وبين مدينة وأخرى. التطبيق للعرض والمعلومات فقط، وليس منصة تداول أو صرافة ولا يمثّل أي جهة رسمية.</p>
+            <p>الأسعار تُجلب تلقائياً من مصدر دولاري iQ. قد تختلف القراءة بين وقت وآخر وبين مدينة وأخرى. التطبيق للعرض والمعلومات فقط، وليس منصة تداول أو صرافة ولا يمثّل أي جهة رسمية.</p>
           </div>
         </div>
       </section>
@@ -1721,7 +1772,7 @@ function openProvince(name) {
     <div class="mini-grid">
       <div class="mini-box"><span>آخر تحديث</span><strong>${safeUpdatedAt}</strong></div>
       <div class="mini-box"><span>التغير</span><strong>${p.change == null ? "غير متوفر" : `${p.change >= 0 ? "+" : "-"}${money(Math.abs(p.change))} د.ع`}</strong></div>
-      <div class="mini-box"><span>المصدر</span><strong>XEIQD</strong></div>
+      <div class="mini-box"><span>المصدر</span><strong>دولاري iQ</strong></div>
       <div class="mini-box"><span>الوحدة</span><strong>100 دولار</strong></div>
     </div>`;
   openModal();
@@ -2590,7 +2641,7 @@ window.setLiveRates = function(jsonText, fromCache=false, silent=false) {
     if(!fromCache) recordRateHistory();
     lastNetworkError = null;
     document.getElementById("lastUpdated").textContent = data.updated_at ? `آخر تحديث من المصدر: ${fmtTime(data.updated_at)}` : "آخر تحديث: الآن";
-    const sourceStatus = document.getElementById("sourceStatus"); if (sourceStatus) sourceStatus.textContent = fromCache ? "المصدر: XEIQD · تعرض آخر بيانات محفوظة وقد لا تكون حديثة" : "المصدر: XEIQD · تم الاتصال وتحديث الأسعار";
+    const sourceStatus = document.getElementById("sourceStatus"); if (sourceStatus) sourceStatus.textContent = fromCache ? "المصدر: دولاري iQ · تعرض آخر بيانات محفوظة وقد لا تكون حديثة" : "المصدر: دولاري iQ · تم الاتصال وتحديث الأسعار";
     updateSelectedProvince();
     renderRates();
     renderFavorites();
@@ -2610,7 +2661,7 @@ window.setLiveRatesError = function(message) {
   loadState = allProvinces.some(p => p.rate != null) ? "ready" : "error";
   const cachedExists = allProvinces.some(p => p.rate != null);
   document.getElementById("lastUpdated").textContent = cachedExists ? "الاتصال غير متوفر · آخر سعر محفوظ ظاهر" : "لا يوجد اتصال بالإنترنت";
-  const sourceStatus = document.getElementById("sourceStatus"); if (sourceStatus) sourceStatus.textContent = cachedExists ? "المصدر: XEIQD · تعذر الاتصال، البيانات المعروضة محفوظة" : "المصدر: XEIQD · لا توجد بيانات حالية أو محفوظة";
+  const sourceStatus = document.getElementById("sourceStatus"); if (sourceStatus) sourceStatus.textContent = cachedExists ? "المصدر: دولاري iQ · تعذر الاتصال، البيانات المعروضة محفوظة" : "المصدر: دولاري iQ · لا توجد بيانات حالية أو محفوظة";
   updateStats();
   renderRates();
   updateSelectedProvince();
