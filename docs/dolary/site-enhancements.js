@@ -142,8 +142,10 @@
     if (byId('historyLow')) byId('historyLow').textContent = low ? formatRate(low) : '—';
 
     if (points.length < 2) {
-      var msg = all.length === 0
-        ? 'بدأنا نجمع القراءات من زياراتك الآن. سيظهر الرسم بعد تسجيل قراءتين فعليتين على الأقل لهذه المحافظة.'
+      var msg = points.length === 0
+        ? (all.length === 0
+          ? 'بدأنا نجمع القراءات من زياراتك الآن. سيظهر الرسم بعد تسجيل قراءتين فعليتين على الأقل لهذه المحافظة.'
+          : 'لا توجد قراءات مرصودة ضمن هذه الفترة. جرّب فترة 7 أيام أو ارجع لاحقاً بعد تسجيل قراءات جديدة.')
         : 'لدينا قراءة فعلية واحدة فقط لهذه المدة. استخدم دولاري لاحقاً حتى يكتمل الرسم؛ لن نعرض بيانات تقديرية.';
       setHistoryEmpty(msg);
       return;
@@ -249,8 +251,8 @@
     var updated = byId('updated');
     if (window.MutationObserver) {
       var observer = new MutationObserver(function () {
+        /* Debounce rate animations; draw only after a stable observed value. */
         scheduleCapture();
-        renderHistory();
       });
       [rateEl, cityLabel, updated].forEach(function (node) {
         if (node) observer.observe(node, { childList: true, characterData: true, subtree: true });
