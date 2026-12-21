@@ -1994,6 +1994,9 @@ function activateScreen(nextId, options = {}){
   if (window.AndroidBridge && AndroidBridge.setCalculatorAdMode) {
     AndroidBridge.setCalculatorAdMode(nextId === "calculatorScreen");
   }
+  if (window.AndroidBridge && AndroidBridge.setNativeCalculatorVisible) {
+    AndroidBridge.setNativeCalculatorVisible(nextId === "calculatorScreen");
+  }
 
   document.querySelectorAll(".nav-item").forEach(x => {
     x.classList.toggle("active", x.dataset.screen === nextId && nextId !== "notificationsScreen");
@@ -2024,6 +2027,7 @@ function activateScreen(nextId, options = {}){
     nextEl.classList.remove("in-fwd","in-back");
   }, 430);
 }
+window.activateScreen = activateScreen;
 document.querySelectorAll(".nav-item").forEach(btn => {
   btn.addEventListener("click", () => activateScreen(btn.dataset.screen));
 });
