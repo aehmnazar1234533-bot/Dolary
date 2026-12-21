@@ -5,6 +5,9 @@
 (function () {
   'use strict';
 
+  /* Never run website-only helpers inside the installed PWA shell. */
+  if (document.documentElement.classList.contains('pwa-mode')) return;
+
   var STORAGE_KEY = 'dolary.site.rateHistory.v1';
   var RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
   var currentRange = 24;
