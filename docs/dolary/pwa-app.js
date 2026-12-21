@@ -35,7 +35,7 @@
         <div class="pwa-hero"><div class="pwa-hero-glow"></div><div class="pwa-hero-coin">$</div><div class="pwa-hero-top"><span class="pwa-live"><i></i> سعر السوق</span><span class="pwa-hero-unit">لكل 100 دولار</span></div>
           <div class="pwa-province-row"><div><div class="pwa-province-label">المحافظة</div><div class="pwa-province-name" id="pwaProvinceName">بغداد</div></div><select class="pwa-province-select" id="pwaProvinceSelect" aria-label="اختيار المحافظة"></select></div>
           <div class="pwa-rate-label">سعر الدولار</div><div class="pwa-rate-value" id="pwaRateValue">— <small>د.ع / 100 USD</small></div>
-          <div class="pwa-rate-meta"><span id="pwaUpdatedText">بانتظار البيانات</span><span>باشا الدولارات — السوق الموازي</span></div>
+          <div class="pwa-rate-meta"><span id="pwaUpdatedText">بانتظار البيانات</span><span>المصدر: دولاري iQ</span></div>
         </div>
         <button type="button" class="pwa-share-price-trigger" id="pwaSharePriceTrigger" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"></path><path d="m7 9 5-5 5 5"></path><path d="M5 12v7h14v-7"></path></svg>
