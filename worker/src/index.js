@@ -7,241 +7,155 @@ import { getDevDraft, putDevDraft, createDevPreviewToken, getDevPreview, listDev
 import { publishFilesAtomically, readBranchHead } from "./dev-github.js";
 import { renderDevLoginPage, renderDevPage } from "./dev-ui.js";
 
-const DINARLIVE_BASE_URL = "https://dinarlive.com/api/v2/get-price";
-const DINARLIVE_LOCATIONS = [
-  { slug: "baghdad", name_ar: "بغداد", location: "baghdad" },
-  { slug: "duhok", name_ar: "دهوك", location: "duhok" },
-  { slug: "erbil", name_ar: "أربيل", location: "erbil" },
-  { slug: "kirkuk", name_ar: "كركوك", location: "kirkuk" },
-  { slug: "slemani", name_ar: "السليمانية", location: "sulaymaniah" }
-];
-const SUB_PREFIX = "sub:";
-const ANDROID_PREFIX = "android:";
-const BROADCAST_PREFIX = "broadcast:";
-const DELIVERY_PREFIX = "delivery:";
-const MAX_ANDROID_LIST_SIZE = 1000;
-const CURSOR_KEY = "meta:last-key";
-const MAX_SUBSCRIPTIONS_PER_TICK = 4;
-const MAX_LIST_SIZE = 1000;
+const MARKET_RATES_URL = "https://pashadollar.com/en/dollar";
+const MARKET_SOURCE_URL = "https://pashadollar.com/en/dollar";
+const MARKET_CITY_MAP = {
+  Baghdad: { slug: "baghdad", name_ar: "بغداد" },
+  Erbil: { slug: "erbil", name_ar: "أربيل" },
+  Sulaymaniyah: { slug: "slemani", name_ar: "السليمانية" },
+  Basra: { slug: "basra", name_ar: "البصرة" },
+  Najaf: { slug: "najaf", name_ar: "النجف" },
+  Karbala: { slug: "karbala", name_ar: "كربلاء" },
+  Kirkuk: { slug: "kirkuk", name_ar: "كركوك" },
+  Duhok: { slug: "duhok", name_ar: "دهوك" },
+  Mosul: { slug: "mosul", name_ar: "الموصل" },
+  Babylon: { slug: "babylon", name_ar: "بابل" },
+  Diyala: { slug: "diyala", name_ar: "ديالى" },
+  Anbar: { slug: "anbar", name_ar: "الأنبار" },
+  Saladin: { slug: "saladin", name_ar: "صلاح الدين" },
+  Wasit: { slug: "wasit", name_ar: "واسط" },
+  Qadisiyah: { slug: "qadisiyah", name_ar: "القادسية" },
+  Muthanna: { slug: "muthanna", name_ar: "المثنى" },
+  "Dhi Qar": { slug: "dhi-qar", name_ar: "ذي قار" },
+  Maysan: { slug: "maysan", name_ar: "ميسان" },
+  Halabja: { slug: "halabja", name_ar: "حلبجة" }
+};
 
-function json(data, status = 200, origin = null, env = {}) {
-  const headers = {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store"
-  };
-  const allowedCorsOrigins = new Set([
-    env.APP_ORIGIN || "https://aehamtech.top",
-    "https://aehamtech.top",
-    "https://www.aehamtech.top"
-  ]);
-  if (origin && allowedCorsOrigins.has(origin)) {
-    headers["Access-Control-Allow-Origin"] = origin;
-    headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
-    headers["Access-Control-Allow-Headers"] = "Content-Type, Accept, X-Dolary-Admin-Password";
-    headers["Access-Control-Max-Age"] = "86400";
-    headers["Vary"] = "Origin";
-  }
-  return new Response(JSON.stringify(data), { status, headers });
+function normalizeArabicDigits(value) {
+  return String(value || "").replace(/[٠-٩]/g, ch => String("٠١٢٣٤٥٦٧٨٩".indexOf(ch)));
 }
 
-function allowedPushEndpoint(endpoint) {
-  let url;
-  try {
-    url = new URL(endpoint);
-  } catch (_) {
-    return false;
-  }
-  if (url.protocol !== "https:" || url.username || url.password) return false;
-  const host = url.hostname.toLowerCase();
-  return host === "web.push.apple.com" ||
-    host.endsWith(".push.apple.com") ||
-    host === "fcm.googleapis.com" ||
-    host === "updates.push.services.mozilla.com" ||
-    host.endsWith(".push.services.mozilla.com") ||
-    host.endsWith(".notify.windows.com");
+function cleanHtmlCell(html) {
+  return normalizeArabicDigits(
+    String(html || "")
+      .replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
+      .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&#x27;/gi, "'")
+      .replace(/&lrm;|&rlm;|&zwnj;|&zwj;/gi, " ")
+      .replace(/&ndash;/gi, "-")
+      .replace(/&mdash;/gi, "—")
+  ).replace(/[\\t\\r\\n]+/g, " ").replace(/\\s+/g, " ").trim();
 }
 
-function cleanSubscription(input) {
-  if (!input || typeof input !== "object") return null;
-  if (typeof input.endpoint !== "string" || !allowedPushEndpoint(input.endpoint)) return null;
-  if (!input.keys || typeof input.keys.p256dh !== "string" || typeof input.keys.auth !== "string") return null;
-  if (input.keys.p256dh.length < 40 || input.keys.p256dh.length > 200 ||
-      input.keys.auth.length < 16 || input.keys.auth.length > 100) return null;
-  return {
-    endpoint: input.endpoint,
-    expirationTime: input.expirationTime || null,
-    keys: {
-      p256dh: input.keys.p256dh,
-      auth: input.keys.auth
-    }
-  };
+function parseMarketNumber(value) {
+  const normalized = normalizeArabicDigits(value).replace(/[,٬،\\s]/g, "");
+  const number = Number(normalized);
+  return Number.isFinite(number) && number > 0 ? Math.round(number) : null;
 }
 
-function cleanRule(input) {
-  if (input == null) return null;
-  if (typeof input !== "object") return undefined;
-  const slug = String(input.slug || "").trim();
-  const province = String(input.province || "").trim().slice(0, 60);
-  const condition = input.condition === "below" ? "below" : input.condition === "above" ? "above" : "";
-  const target = Number(input.target);
-  if (!/^[a-z0-9-]{1,40}$/i.test(slug) || !province || !condition ||
-      !Number.isFinite(target) || target < 1000 || target > 10000000) return undefined;
-  return { slug, province, condition, target: Math.round(target) };
-}
+function parseMarketUpdatedAt(pageText) {
+  const match = pageText.match(/Last updated\\s+(\\d{1,2})\\/(\\d{1,2})\\s+(\\d{1,2}):(\\d{2})\\s*[—-]\\s*Baghdad time/i);
+  if (!match) return null;
 
-function cleanBroadcastId(input) {
-  if (typeof input !== "string") return null;
-  const id = input.trim();
-  if (id.length < 8 || id.length > 120) return null;
-  if (!/^[A-Za-z0-9._:-]+$/.test(id)) return null;
-  return id;
-}
-function newBroadcastId() {
-  return "broadcast-" + crypto.randomUUID();
-}
-function deliveryKey(broadcastId, recipientKey) {
-  return DELIVERY_PREFIX + broadcastId + ":" + recipientKey.replace(/[^A-Za-z0-9._:-]/g, "_");
-}
-function cleanFcmToken(input) {
-  if (typeof input !== "string") return null;
-  const token = input.trim();
-  if (token.length < 20 || token.length > 4096) return null;
-  if (/[^A-Za-z0-9_:\-.~%]+/.test(token)) return null;
-  return token;
-}
-
-function base64UrlEncodeBytes(bytes) {
-  let binary = "";
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-
-function base64UrlEncodeText(text) {
-  return base64UrlEncodeBytes(new TextEncoder().encode(text));
-}
-
-function base64UrlEncodeBigInt(value) {
-  let hex = value.toString(16);
-  if (hex.length % 2) hex = "0" + hex;
-  const bytes = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  return base64UrlEncodeBytes(bytes);
-}
-
-function parsePemPrivateKey(pem) {
-  const body = String(pem || "").replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s+/g, "");
-  return Uint8Array.from(atob(body), c => c.charCodeAt(0));
-}
-
-async function fcmAccessToken(env) {
-  if (!env.FCM_SERVICE_ACCOUNT_JSON) throw new Error("FCM service account is not configured");
-  const account = JSON.parse(env.FCM_SERVICE_ACCOUNT_JSON);
-  if (!account.project_id || !account.client_email || !account.private_key) {
-    throw new Error("Invalid FCM service account");
-  }
-
-  const now = Math.floor(Date.now() / 1000);
-  const header = { alg: "RS256", typ: "JWT" };
-  const claim = {
-    iss: account.client_email,
-    scope: "https://www.googleapis.com/auth/firebase.messaging",
-    aud: "https://oauth2.googleapis.com/token",
-    iat: now,
-    exp: now + 3600
-  };
-  const unsigned = base64UrlEncodeText(JSON.stringify(header)) + "." + base64UrlEncodeText(JSON.stringify(claim));
-  const key = await crypto.subtle.importKey(
-    "pkcs8",
-    parsePemPrivateKey(account.private_key),
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-    false,
-    ["sign"]
+  const now = new Date();
+  let year = now.getUTCFullYear();
+  const month = Number(match[2]);
+  const day = Number(match[1]);
+  const hour = Number(match[3]);
+  const minute = Number(match[4]);
+  let timestamp = new Date(
+    String(year).padStart(4, "0") + "-" +
+    String(month).padStart(2, "0") + "-" +
+    String(day).padStart(2, "0") + "T" +
+    String(hour).padStart(2, "0") + ":" +
+    String(minute).padStart(2, "0") + ":00+03:00"
   );
-  const signature = await crypto.subtle.sign(
-    "RSASSA-PKCS1-v1_5",
-    key,
-    new TextEncoder().encode(unsigned)
-  );
-  const assertion = unsigned + "." + base64UrlEncodeBytes(new Uint8Array(signature));
 
-  const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=" + encodeURIComponent(assertion)
-  });
-  if (!response.ok) throw new Error("Google OAuth token request failed: " + response.status);
-  const data = await response.json();
-  if (!data.access_token) throw new Error("Google OAuth token missing");
-  return { accessToken: data.access_token, projectId: account.project_id };
-}
-
-async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
+  if (!Number.isFinite(timestamp.getTime())) return null;
+  if (timestamp.getTime() > now.getTime() + 36 * 60 * 60 * 1000) {
+    year -= 1;
+    timestamp = new Date(
+      String(year).padStart(4, "0") + "-" +
+      String(month).padStart(2, "0") + "-" +
+      String(day).padStart(2, "0") + "T" +
+      String(hour).padStart(2, "0") + ":" +
+      String(minute).padStart(2, "0") + ":00+03:00"
+    );
   }
+
+  const ageMs = now.getTime() - timestamp.getTime();
+  if (ageMs < -60 * 60 * 1000 || ageMs > 48 * 60 * 60 * 1000) return null;
+  return timestamp.toISOString();
 }
 
-function normalizeDinarliveTime(value) {
-  const raw = String(value || "").trim();
-  if (!raw) return null;
-  if (/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/.test(raw)) {
-    const date = new Date(raw.replace(" ", "T") + "+03:00");
-    return Number.isFinite(date.getTime()) ? date.toISOString() : null;
-  }
-  const date = new Date(raw);
-  return Number.isFinite(date.getTime()) ? date.toISOString() : null;
-}
-
-async function fetchDinarliveRates() {
-  const results = await Promise.all(DINARLIVE_LOCATIONS.map(async (city) => {
-    try {
-      const endpoint = DINARLIVE_BASE_URL +
-        "?id=5&location=" + encodeURIComponent(city.location);
-      const response = await fetchWithTimeout(endpoint, {
-        headers: {
-          "Accept": "application/json",
-          "User-Agent": "Dolary Worker/1.0"
-        },
-        cf: { cacheTtl: 600 }
-      }, 10000);
-      if (!response.ok) throw new Error("Dinarlive returned " + response.status);
-
-      const payload = await response.json();
-      const value = Number(payload && payload.value);
-      if (!Number.isFinite(value) || value <= 0) throw new Error("invalid Dinarlive value");
-
-      return {
-        slug: city.slug,
-        name_ar: city.name_ar,
-        name: { ar: city.name_ar },
-        usd_iqd_per_100: Math.round(value),
-        updated_at: normalizeDinarliveTime(payload && payload.created_at) || new Date().toISOString()
-      };
-    } catch (error) {
-      console.warn("Dolary Dinarlive city skipped:", city.location, String(error && error.message || error));
-      return null;
+async function fetchMarketRates() {
+  const response = await fetchWithTimeout(MARKET_RATES_URL, {
+    headers: {
+      "Accept": "text/html,application/xhtml+xml",
+      "Accept-Language": "en-US,en;q=0.9",
+      "User-Agent": "Dolary Worker/1.0"
+    },
+    cf: {
+      cacheEverything: true,
+      cacheTtl: 600
     }
-  }));
+  }, 12000);
 
-  const cities = results.filter(Boolean);
-  if (!cities.length) throw new Error("Dinarlive unavailable");
+  if (!response.ok) throw new Error("Market source returned " + response.status);
 
-  const updatedAt = cities.reduce((latest, city) => {
-    const t = Date.parse(city.updated_at || "");
-    return Number.isFinite(t) && t > latest ? t : latest;
-  }, 0);
+  const html = await response.text();
+  const pageText = cleanHtmlCell(html);
+  const updatedAt = parseMarketUpdatedAt(pageText);
+  if (!updatedAt) throw new Error("Market source timestamp missing or stale");
+
+  const rows = [];
+  const rowRegex = /<tr\\b[^>]*>([\\s\\S]*?)<\\/tr>/gi;
+  let rowMatch;
+
+  while ((rowMatch = rowRegex.exec(html))) {
+    const cells = [];
+    const cellRegex = /<t[dh]\\b[^>]*>([\\s\\S]*?)<\\/t[dh]>/gi;
+    let cellMatch;
+    while ((cellMatch = cellRegex.exec(rowMatch[1]))) {
+      cells.push(cleanHtmlCell(cellMatch[1]));
+    }
+    if (cells.length < 3) continue;
+
+    const sourceCity = cells[0].replace(/[\\s]+/g, " ").trim();
+    const city = MARKET_CITY_MAP[sourceCity];
+    if (!city) continue;
+
+    const sell = parseMarketNumber(cells[1]);
+    const buy = parseMarketNumber(cells[2]);
+    if (!sell || !buy) continue;
+
+    rows.push({
+      slug: city.slug,
+      name_ar: city.name_ar,
+      name: { ar: city.name_ar },
+      usd_iqd_per_100: sell,
+      buy_iqd_per_100: buy,
+      sell_iqd_per_100: sell,
+      updated_at: updatedAt,
+      source: "pashadollar-public"
+    });
+  }
+
+  const unique = new Map();
+  for (const row of rows) unique.set(row.slug, row);
+
+  const cities = Array.from(unique.values());
+  if (cities.length < 3) throw new Error("Market source returned too few valid provinces");
 
   return {
     ok: true,
-    source: "dinarlive",
-    updated_at: updatedAt ? new Date(updatedAt).toISOString() : new Date().toISOString(),
+    source: "pashadollar-public",
+    source_url: MARKET_SOURCE_URL,
+    updated_at: updatedAt,
     cities
   };
 }
@@ -551,7 +465,7 @@ async function api(request, env) {
 
   if (url.pathname === "/api/rates" && request.method === "GET") {
     try {
-      const data = await fetchDinarliveRates();
+      const data = await fetchMarketRates();
       const response = json(data, 200, origin, env);
       response.headers.set("Cache-Control", "public, max-age=60, s-maxage=600");
       return response;
@@ -559,7 +473,7 @@ async function api(request, env) {
       return json({
         ok: false,
         error: "rates_unavailable",
-        source: "dinarlive"
+        source: "pashadollar-public"
       }, 502, origin, env);
     }
   }
@@ -1001,7 +915,7 @@ async function checkRates(env) {
   const socialReady = socialPublishingEnabled(env);
   if (!pushReady && !socialReady) return;
 
-  const data = await fetchDinarliveRates();
+  const data = await fetchMarketRates();
 
   if (socialReady) {
     const slug = env.SOCIAL_RATE_SLUG || "baghdad";
