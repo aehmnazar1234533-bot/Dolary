@@ -59,6 +59,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var progressBar: View
     private lateinit var adContainer: FrameLayout
+    private lateinit var nativeCalculatorContainer: FrameLayout
+    private lateinit var nativeCalculator: NativeCalculatorView
     private lateinit var splashOverlay: View
     private lateinit var splashLogo: View
     private lateinit var splashTitle: View
@@ -78,6 +80,7 @@ class MainActivity : AppCompatActivity() {
     private var calculatorAdRequested = false
     private var calculatorAdLoaded = false
     private var calculatorAdActive = false
+    private var nativeCalculatorVisible = false
     private var normalAdLoaded = false
     private var normalAdHeightPx = 0
     private var mainPageLoaded = false
@@ -156,6 +159,9 @@ class MainActivity : AppCompatActivity() {
         webView = findViewById(R.id.webView)
         progressBar = findViewById(R.id.progressBar)
         adContainer = findViewById(R.id.adContainer)
+        nativeCalculatorContainer = findViewById(R.id.nativeCalculatorContainer)
+        nativeCalculator = NativeCalculatorView(this)
+        nativeCalculatorContainer.addView(nativeCalculator, FrameLayout.LayoutParams(-1, -1))
         splashOverlay = findViewById(R.id.splashOverlay)
         splashLogo = findViewById(R.id.splashLogo)
         splashTitle = findViewById(R.id.splashTitle)
@@ -299,6 +305,12 @@ class MainActivity : AppCompatActivity() {
         webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (nativeCalculatorVisible) {
+                    nativeCalculatorVisible = false
+                    nativeCalculatorContainer.visibility = View.GONE
+                    webView.evaluateJavascript("window.activateScreen && window.activateScreen('homeScreen')", null)
+                    return
+                }
                 webView.evaluateJavascript("(window.handleBack && window.handleBack()) === true") { result ->
                     if (result != "true") {
                         isEnabled = false
@@ -753,9 +765,23 @@ class MainActivity : AppCompatActivity() {
         super.onConfigurationChanged(newConfig)
         // Device switched between light/dark: tell the page so "follow device" updates live.
         webView.evaluateJavascript("window.onSystemThemeChanged && window.onSystemThemeChanged()", null)
+        if (::nativeCalculator.isInitialized && nativeCalculatorVisible) {
+            nativeCalculatorContainer.removeAllViews()
+            nativeCalculator = NativeCalculatorView(this)
+            nativeCalculatorContainer.addView(nativeCalculator, FrameLayout.LayoutParams(-1, -1))
+        }
     }
 
     inner class AndroidBridge {
+        @JavascriptInterface
+        fun setNativeCalculatorVisible(visible: Boolean) {
+            runOnUiThread {
+                nativeCalculatorVisible = visible
+                nativeCalculatorContainer.visibility = if (visible) View.VISIBLE else View.GONE
+                if (visible) nativeCalculator.refreshFromPrefs()
+            }
+        }
+
         @JavascriptInterface
         fun setCalculatorAdMode(calculatorActive: Boolean) {
             runOnUiThread {
@@ -1045,6 +1071,9 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setSelectedProvince(name: String) {
             prefs.edit().putString(KEY_SELECTED_PROVINCE, name).apply()
+            runOnUiThread {
+                if (::nativeCalculator.isInitialized && nativeCalculatorVisible) nativeCalculator.refreshFromPrefs()
+            }
         }
 
         @JavascriptInterface
@@ -1450,6 +1479,7 @@ class MainActivity : AppCompatActivity() {
                 mainHandler.post {
                     if (requestId != latestRatesRequestId || isFinishing || isDestroyed) return@post
                     prefs.edit().putString(KEY_LAST_JSON, response).apply()
+                    if (::nativeCalculator.isInitialized && nativeCalculatorVisible) nativeCalculator.refreshFromPrefs()
                     progressBar.visibility = View.GONE
                     // Only release the splash after the live response contains a usable price.
                     liveRatesReady = true
