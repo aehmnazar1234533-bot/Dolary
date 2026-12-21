@@ -7,7 +7,14 @@ import { getDevDraft, putDevDraft, createDevPreviewToken, getDevPreview, listDev
 import { publishFilesAtomically, readBranchHead } from "./dev-github.js";
 import { renderDevLoginPage, renderDevPage } from "./dev-ui.js";
 
-const RATE_URL = "https://xeiqd.com/rates.json";
+const DINARLIVE_BASE_URL = "https://dinarlive.com/api/v2/get-price";
+const DINARLIVE_LOCATIONS = [
+  { slug: "baghdad", name_ar: "بغداد", location: "baghdad" },
+  { slug: "duhok", name_ar: "دهوك", location: "duhok" },
+  { slug: "erbil", name_ar: "أربيل", location: "erbil" },
+  { slug: "kirkuk", name_ar: "كركوك", location: "kirkuk" },
+  { slug: "slemani", name_ar: "السليمانية", location: "sulaymaniah" }
+];
 const SUB_PREFIX = "sub:";
 const ANDROID_PREFIX = "android:";
 const BROADCAST_PREFIX = "broadcast:";
@@ -179,6 +186,64 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+function normalizeDinarliveTime(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return null;
+  if (/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/.test(raw)) {
+    const date = new Date(raw.replace(" ", "T") + "+03:00");
+    return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+  }
+  const date = new Date(raw);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+}
+
+async function fetchDinarliveRates() {
+  const results = await Promise.all(DINARLIVE_LOCATIONS.map(async (city) => {
+    try {
+      const endpoint = DINARLIVE_BASE_URL +
+        "?id=5&location=" + encodeURIComponent(city.location);
+      const response = await fetchWithTimeout(endpoint, {
+        headers: {
+          "Accept": "application/json",
+          "User-Agent": "Dolary Worker/1.0"
+        },
+        cf: { cacheTtl: 600 }
+      }, 10000);
+      if (!response.ok) throw new Error("Dinarlive returned " + response.status);
+
+      const payload = await response.json();
+      const value = Number(payload && payload.value);
+      if (!Number.isFinite(value) || value <= 0) throw new Error("invalid Dinarlive value");
+
+      return {
+        slug: city.slug,
+        name_ar: city.name_ar,
+        name: { ar: city.name_ar },
+        usd_iqd_per_100: Math.round(value),
+        updated_at: normalizeDinarliveTime(payload && payload.created_at) || new Date().toISOString()
+      };
+    } catch (error) {
+      console.warn("Dolary Dinarlive city skipped:", city.location, String(error && error.message || error));
+      return null;
+    }
+  }));
+
+  const cities = results.filter(Boolean);
+  if (!cities.length) throw new Error("Dinarlive unavailable");
+
+  const updatedAt = cities.reduce((latest, city) => {
+    const t = Date.parse(city.updated_at || "");
+    return Number.isFinite(t) && t > latest ? t : latest;
+  }, 0);
+
+  return {
+    ok: true,
+    source: "dinarlive",
+    updated_at: updatedAt ? new Date(updatedAt).toISOString() : new Date().toISOString(),
+    cities
+  };
 }
 
 async function deliverFcm(token, data, env, auth = null) {
@@ -486,16 +551,16 @@ async function api(request, env) {
 
   if (url.pathname === "/api/rates" && request.method === "GET") {
     try {
-      const upstream = await fetchWithTimeout(RATE_URL, {
-        headers: { "Accept": "application/json" },
-        cf: { cacheTtl: 0 }
-      }, 10000);
-      if (!upstream.ok) return json({ ok: false, error: "rates_upstream_" + upstream.status }, 502, origin, env);
-      const data = await upstream.json();
-      if (!data || !Array.isArray(data.cities)) return json({ ok: false, error: "invalid_rates_response" }, 502, origin, env);
-      return json(data, 200, origin, env);
-    } catch (_) {
-      return json({ ok: false, error: "rates_unavailable" }, 502, origin, env);
+      const data = await fetchDinarliveRates();
+      const response = json(data, 200, origin, env);
+      response.headers.set("Cache-Control", "public, max-age=60, s-maxage=600");
+      return response;
+    } catch (error) {
+      return json({
+        ok: false,
+        error: "rates_unavailable",
+        source: "dinarlive"
+      }, 502, origin, env);
     }
   }
 
@@ -936,13 +1001,7 @@ async function checkRates(env) {
   const socialReady = socialPublishingEnabled(env);
   if (!pushReady && !socialReady) return;
 
-  const response = await fetch(RATE_URL, {
-    headers: { "Accept": "application/json" },
-    cf: { cacheTtl: 0 }
-  });
-  if (!response.ok) throw new Error("XEIQD returned " + response.status);
-  const data = await response.json();
-  if (!data || !Array.isArray(data.cities)) throw new Error("Invalid XEIQD rates response");
+  const data = await fetchDinarliveRates();
 
   if (socialReady) {
     const slug = env.SOCIAL_RATE_SLUG || "baghdad";
