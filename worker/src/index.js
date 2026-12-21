@@ -9,6 +9,8 @@ import { renderDevLoginPage, renderDevPage } from "./dev-ui.js";
 
 const MARKET_RATES_URL = "https://pashadollar.com/en/dollar";
 const MARKET_SOURCE_URL = "https://pashadollar.com/en/dollar";
+const MARKET_CROSSCHECK_URL = "https://iraqsm.com/data/fx.json";
+const MAX_CROSSCHECK_DIFFERENCE_IQD_PER_100 = 1000;
 const MARKET_CITY_MAP = {
   Baghdad: { slug: "baghdad", name_ar: "بغداد" },
   Erbil: { slug: "erbil", name_ar: "أربيل" },
@@ -57,6 +59,73 @@ function parseMarketNumber(value) {
   return Number.isFinite(number) && number > 0 ? Math.round(number) : null;
 }
 
+function parseMarketPer100(value) {
+  const number = Number(normalizeArabicDigits(value).replace(/[,٬،\\s]/g, ""));
+  if (!Number.isFinite(number) || number <= 0) return null;
+  return number < 20000 ? Math.round(number * 100) : Math.round(number);
+}
+
+function parseIqWealthCrosscheck(payload) {
+  const parallel = payload?.data?.parallel || payload?.parallel || null;
+  if (!parallel) return null;
+
+  const sell = parseMarketPer100(parallel.sell);
+  const buy = parseMarketPer100(parallel.buy);
+  if (!sell || !buy) return null;
+
+  return {
+    sell_iqd_per_100: sell,
+    buy_iqd_per_100: buy,
+    published_at: String(parallel.publishedAt || payload?.publishedAt || payload?.asOf || "").trim() || null
+  };
+}
+
+async function fetchIqWealthCrosscheck() {
+  const response = await fetchWithTimeout(MARKET_CROSSCHECK_URL, {
+    headers: {
+      "Accept": "application/json",
+      "User-Agent": "Dolary Worker/1.0"
+    },
+    cf: {
+      cacheEverything: true,
+      cacheTtl: 900
+    }
+  }, 10000);
+
+  if (!response.ok) throw new Error("Cross-check source returned " + response.status);
+
+  const payload = await response.json();
+  const rates = parseIqWealthCrosscheck(payload);
+  if (!rates) throw new Error("Cross-check source returned invalid Baghdad rates");
+  return rates;
+}
+
+async function validateBaghdadCrosscheck(cities) {
+  const baghdad = cities.find(item => item && item.slug === "baghdad");
+  if (!baghdad) return null;
+
+  const crosscheck = await fetchIqWealthCrosscheck();
+  const sellDiff = Math.abs(Number(baghdad.sell_iqd_per_100) - crosscheck.sell_iqd_per_100);
+  const buyDiff = Math.abs(Number(baghdad.buy_iqd_per_100) - crosscheck.buy_iqd_per_100);
+
+  if (sellDiff > MAX_CROSSCHECK_DIFFERENCE_IQD_PER_100 || buyDiff > MAX_CROSSCHECK_DIFFERENCE_IQD_PER_100) {
+    throw new Error(
+      "Market cross-check mismatch: Pasha sell/buy " +
+      baghdad.sell_iqd_per_100 + "/" + baghdad.buy_iqd_per_100 +
+      " vs IQWealth " + crosscheck.sell_iqd_per_100 + "/" + crosscheck.buy_iqd_per_100
+    );
+  }
+
+  return {
+    source: "iqwealth-public",
+    source_url: MARKET_CROSSCHECK_URL,
+    sell_iqd_per_100: crosscheck.sell_iqd_per_100,
+    buy_iqd_per_100: crosscheck.buy_iqd_per_100,
+    published_at: crosscheck.published_at,
+    max_difference_iqd_per_100: Math.max(sellDiff, buyDiff)
+  };
+}
+
 function parseMarketUpdatedAt(pageText) {
   const match = pageText.match(/Last updated\\s+(\\d{1,2})\\/(\\d{1,2})\\s+(\\d{1,2}):(\\d{2})\\s*[—-]\\s*Baghdad time/i);
   if (!match) return null;
@@ -92,7 +161,7 @@ function parseMarketUpdatedAt(pageText) {
   return timestamp.toISOString();
 }
 
-async function fetchMarketRates() {
+async function fetchMarketRates({ crossCheck = false } = {}) {
   const response = await fetchWithTimeout(MARKET_RATES_URL, {
     headers: {
       "Accept": "text/html,application/xhtml+xml",
@@ -151,11 +220,14 @@ async function fetchMarketRates() {
   const cities = Array.from(unique.values());
   if (cities.length < 3) throw new Error("Market source returned too few valid provinces");
 
+  const validation = crossCheck ? await validateBaghdadCrosscheck(cities) : null;
+
   return {
     ok: true,
     source: "pashadollar-public",
     source_url: MARKET_SOURCE_URL,
     updated_at: updatedAt,
+    crosscheck: validation,
     cities
   };
 }
@@ -465,7 +537,7 @@ async function api(request, env) {
 
   if (url.pathname === "/api/rates" && request.method === "GET") {
     try {
-      const data = await fetchMarketRates();
+      const data = await fetchMarketRates({ crossCheck: true });
       const response = json(data, 200, origin, env);
       response.headers.set("Cache-Control", "public, max-age=60, s-maxage=600");
       return response;
