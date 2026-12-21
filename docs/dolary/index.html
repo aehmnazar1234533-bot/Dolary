@@ -16,6 +16,7 @@ window.addEventListener('load',function(){window.dolaryTrack('$pageview',{page:'
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9157735624204920" data-overlays="bottom" crossorigin="anonymous"></script>
 <meta name="theme-color" content="#080d1b">
 <link rel="stylesheet" href="./pwa-app.css?v=13">
+<link rel="stylesheet" href="./site-enhancements.css?v=1">
 <script>
 (function(){
   try{
@@ -103,13 +104,7 @@ window.addEventListener('load',function(){window.dolaryTrack('$pageview',{page:'
     {
       "@type":"FAQPage",
       "@id":"https://aehamtech.top/dolary/#faq",
-      "mainEntity":[
-        {"@type":"Question","name":"كم يساوي 100 دولار بالدينار العراقي؟","acceptedAnswer":{"@type":"Answer","text":"يعرض دولاري قيمة 100 دولار بالدينار العراقي حسب آخر بيانات السوق الموازي المتاحة والمحافظة المختارة."}},
-        {"@type":"Question","name":"شكد الدولار اليوم؟ وبيش الدولار هسه؟","acceptedAnswer":{"@type":"Answer","text":"يمكن متابعة آخر سعر متاح للدولار مقابل الدينار العراقي من بطاقة الدولار اليوم في صفحة دولاري."}},
-        {"@type":"Question","name":"أين أتابع سعر الدولار اليوم في بغداد؟","acceptedAnswer":{"@type":"Answer","text":"اختر بغداد من قائمة المحافظات في دولاري لمشاهدة السعر المتاح وآخر وقت تحديث."}},
-        {"@type":"Question","name":"هل يمكن تحويل الدولار إلى دينار عراقي؟","acceptedAnswer":{"@type":"Answer","text":"نعم، توفر دولاري حاسبة للتحويل التقريبي بين الدولار والدينار العراقي بالاتجاهين."}},
-        {"@type":"Question","name":"هل سعر الدولار ثابت في جميع محافظات العراق؟","acceptedAnswer":{"@type":"Answer","text":"قد يختلف سعر الدولار بين بغداد والمحافظات ومكاتب الصيرفة، كما قد يتغير خلال اليوم."}}
-      ]
+      "mainEntity":[{"@type":"Question","name":"كم يساوي 100 دولار بالدينار العراقي؟","acceptedAnswer":{"@type":"Answer","text":"يعرض دولاري قيمة 100 دولار بالدينار العراقي حسب آخر بيانات السوق الموازي المتاحة والمحافظة المختارة."}},{"@type":"Question","name":"أين أتابع سعر الدولار اليوم في بغداد؟","acceptedAnswer":{"@type":"Answer","text":"اختر بغداد من قائمة المحافظات في دولاري لمشاهدة السعر المتاح وآخر وقت تحديث."}},{"@type":"Question","name":"هل سعر الدولار ثابت في جميع محافظات العراق؟","acceptedAnswer":{"@type":"Answer","text":"قد يختلف سعر الدولار بين بغداد والمحافظات ومكاتب الصيرفة، كما قد يتغير خلال اليوم."}},{"@type":"Question","name":"هل يمكن تحويل الدينار العراقي إلى دولار؟","acceptedAnswer":{"@type":"Answer","text":"نعم، توفر دولاري حاسبة للتحويل التقريبي بين الدولار والدينار العراقي بالاتجاهين."}},{"@type":"Question","name":"هل سعر السوق الموازي هو نفسه السعر الرسمي؟","acceptedAnswer":{"@type":"Answer","text":"لا، قد يختلف السعر المتداول في السوق الموازي عن السعر الرسمي، كما قد تختلف الأسعار بين المدن ومكاتب الصيرفة."}}]
     }
   ]
 }
@@ -345,7 +340,7 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
 <body>
 <header class="wrap nav">
  <a class="brand" href="#home" aria-label="دولاري الصفحة الرئيسية"><span class="logo"><img src="./branding/dolary-visual.png?v=brand" alt="شعار دولاري" onerror="this.onerror=null;this.src='./branding/dolary-master.svg?v=brand-20'"></span><span>DOLARY<small>دولاري</small></span></a>
- <nav class="navlinks" aria-label="القائمة الرئيسية"><a href="#rate">سعر الصرف</a><a href="#convert">حوّل الآن</a><a href="#features">مميزاتنا</a></nav>
+ <nav class="navlinks" aria-label="القائمة الرئيسية"><a href="#rate">سعر الصرف</a><a href="#provinces">المحافظات</a><a href="#convert">الحاسبة</a><a href="#price-history">سجل السعر</a><a href="#features">مميزاتنا</a></nav>
  <a class="nav-cta" href="#download">تحميل التطبيق</a>
 </header>
 <main>
@@ -357,11 +352,11 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
   <p class="hero-note">معلومات استرشادية — تحقق من السعر لدى جهة الصرف قبل إتمام أي عملية.</p>
  </div>
  <div class="rate-shell" id="rate"><h1 class="rate-heading">دولاري — <span class="gradient">سعر الدولار اليوم في العراق</span></h1><div class="glow"></div><div class="glass rate-card"><div class="app-hero-glow" aria-hidden="true"></div><div class="app-hero-coin" aria-hidden="true">$</div>
-  <div class="card-top"><span>مؤشر سعر الصرف</span><span class="live"><i></i> <span id="status">جاري التحديث</span></span></div>
+  <div class="card-top"><span>مؤشر سعر الصرف</span><span class="live" data-state="loading"><i></i> <span id="status">جاري التحديث</span></span><button type="button" class="rate-refresh-button" id="rateRefreshButton" aria-label="تحديث أسعار المحافظات الآن"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5"></path><path d="M19 12a7 7 0 0 0-12.1-4.8L5 9"></path><path d="M4 17v-5h5"></path><path d="M5 12a7 7 0 0 0 12.1 4.8L19 15"></path></svg>تحديث الآن</button></div>
   <div class="rate-label">سعر 100 دولار أمريكي <span class="flag">🇺🇸</span> في السوق الموازي</div>
   <select class="province-picker website-province-native" id="provinceSelect" aria-label="اختيار المحافظة" tabindex="-1"><option value="baghdad">بغداد</option></select><button type="button" class="website-province-trigger" id="provincePickerOpen" aria-label="اختيار المحافظة" aria-controls="provincePickerModal" aria-haspopup="dialog" aria-expanded="false"><span id="provincePickerLabel">بغداد</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   <div class="rate-value" id="rateValue">—</div><div class="currency">دينار عراقي لكل 100 دولار <span>🇮🇶</span></div>
-  <div class="rate-foot"><span>المصدر: <strong>دولاري iQ</strong></span><span id="updated">بانتظار البيانات</span></div>
+  <div class="rate-foot"><details class="source-details"><summary>المصدر: <strong>دولاري iQ</strong><span aria-hidden="true">i</span></summary><p>يعرض دولاري آخر قراءة متاحة من مصدر الأسعار المرتبط بالموقع. قد تختلف أسعار السوق الموازي بين المحافظات ومكاتب الصيرفة. وقت التحديث الظاهر هو الوقت الذي توفره بيانات المصدر، وليس ضماناً لسعر التنفيذ.</p></details><span id="updated">بانتظار البيانات</span></div>
  </div></div>
 </section>
 
@@ -377,6 +372,24 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
    <span class="quick-access-copy"><strong>بطاقة اليوم</strong><small>شوف البطاقة وشاركها مباشرة</small></span>
    <span class="quick-access-arrow" aria-hidden="true">←</span>
   </a>
+  <a class="quick-access-link" href="#provinces" aria-label="عرض أسعار المحافظات">
+   <span class="quick-access-icon province-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 20V7l8-4 8 4v13"></path><path d="M8 20v-6h8v6M8 9h.01M12 9h.01M16 9h.01"></path></svg></span>
+   <span class="quick-access-copy"><strong>أسعار المحافظات</strong><small>قارن السعر المتاح لكل محافظة</small></span>
+   <span class="quick-access-arrow" aria-hidden="true">←</span>
+  </a>
+  <a class="quick-access-link" href="#price-history" aria-label="عرض سجل حركة السعر">
+   <span class="quick-access-icon history-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M3 3v18h18"></path><path d="m7 14 4-4 3 3 6-7"></path><path d="M16 6h4v4"></path></svg></span>
+   <span class="quick-access-copy"><strong>سجل السعر</strong><small>تابع القراءات التي رصدها جهازك</small></span>
+   <span class="quick-access-arrow" aria-hidden="true">←</span>
+  </a>
+ </div>
+</section>
+
+<section class="wrap section daily-share-section" id="daily-card">
+ <div class="glass panel daily-share-panel">
+  <div class="daily-share-head"><div><h2>بطاقة دولاري اليومية</h2><p>اختَر محافظتك وشارك السعر بصورة أنيقة</p></div><span class="daily-share-tag">تتحدث تلقائياً</span></div>
+  <div class="daily-share-frame"><canvas id="dailyShareCanvas" class="daily-share-canvas" width="1080" height="1350" role="img" aria-label="بطاقة سعر الدولار اليومية من دولاري"></canvas></div>
+  <button type="button" class="daily-share-button" id="shareDailyCard">شارك بطاقة اليوم　↗</button>
  </div>
 </section>
 
@@ -440,7 +453,24 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
 
 <section class="wrap section province-section" id="provinces">
  <div class="section-head"><h2>أسعار الدولار في المحافظات</h2><p>اختَر المحافظة لمشاهدة سعر 100 دولار، والأسعار المعروضة تُجلب مباشرةً من مصدر التطبيق.</p></div>
+ <div class="province-search-wrap"><input class="province-search" id="provinceRatesSearch" type="search" inputmode="search" autocomplete="off" placeholder="ابحث عن محافظة..." aria-label="ابحث عن محافظة في قائمة الأسعار"></div>
  <div class="province-rates" id="provinceRates" aria-live="polite"><div class="province-empty">جاري تحميل أسعار المحافظات…</div></div>
+</section>
+<section class="wrap section price-history-section" id="price-history">
+ <div class="section-head"><h2>سجل حركة السعر</h2><p>راجع القراءات الفعلية التي رصدها دولاري على هذا الجهاز للمحافظة المختارة.</p></div>
+ <div class="glass panel price-history-panel">
+  <div class="history-toolbar">
+   <div class="history-ranges" role="group" aria-label="الفترة الزمنية لسجل السعر"><button type="button" class="history-range" data-history-range="24" aria-pressed="true">24 ساعة</button><button type="button" class="history-range" data-history-range="168" aria-pressed="false">7 أيام</button></div>
+   <span class="history-city" id="historyCity">المحافظة: بغداد</span>
+  </div>
+  <div class="history-summary" aria-live="polite">
+   <div class="history-stat"><span>آخر قراءة</span><strong id="historyLatest">—</strong></div>
+   <div class="history-stat"><span>أعلى قراءة مرصودة</span><strong id="historyHigh">—</strong></div>
+   <div class="history-stat"><span>أقل قراءة مرصودة</span><strong id="historyLow">—</strong></div>
+  </div>
+  <div class="history-chart-wrap"><svg id="rateHistoryChart" class="history-chart" viewBox="0 0 680 220" role="img" aria-label="رسم سجل السعر" hidden></svg><div class="history-empty" id="historyEmpty" role="status">نجمع القراءات الحقيقية لهذا الجهاز. سيظهر الرسم بعد تسجيل قراءتين على الأقل.</div></div>
+  <p class="history-note">هذا سجل محلي خاص بهذا المتصفح، يبدأ من أول قراءة يرصدها بعد تفعيل الميزة ولا يتزامن بين الأجهزة. وقت الرسم هو وقت رصد المتصفح للسعر، وقد لا يشمل التغيّرات التي تحدث عندما لا يكون الموقع مفتوحاً. لا نعرض أي بيانات تاريخية تقديرية.</p>
+ </div>
 </section>
 <section class="wrap section" id="features">
  <div class="section-head"><h2>كل ما تحتاجه، بواجهة واحدة</h2><p>دولاري يجعل متابعة العملات أبسط وأوضح.</p></div>
@@ -464,9 +494,9 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
    <details class="faq-item"><summary>أين أتابع سعر الدولار اليوم في بغداد؟</summary><p class="muted">اختر بغداد من قائمة المحافظات، وستظهر قيمة السعر الاسترشادي في بطاقة «الدولار اليوم» أعلى الصفحة، مع وقت آخر تحديث عند توفره.</p></details>
    <details class="faq-item"><summary>هل سعر الدولار ثابت في جميع محافظات العراق؟</summary><p class="muted">لا، قد يختلف سعر الصرف بين بغداد والمحافظات الأخرى وبين مكاتب الصيرفة، كما قد يتغير خلال اليوم.</p></details>
    <details class="faq-item"><summary>هل يمكن تحويل الدينار العراقي إلى دولار؟</summary><p class="muted">نعم، تتيح الحاسبة التحويل التقريبي بالاتجاهين وفق سعر المحافظة المختارة. تحقق من السعر لدى مكتب الصيرفة قبل إتمام التحويل.</p></details>
-   <details class="faq-item"><summary>شكد الدولار اليوم؟ وبيش الدولار هسه؟</summary><p class="muted">تابع بطاقة «الدولار اليوم» أعلى الصفحة لمعرفة آخر سعر متاح مقابل الدينار العراقي، ووقت التحديث عندما توفره بيانات المصدر.</p></details>
-   <details class="faq-item"><summary>الدولار بكم بالعراقي؟ وقديش الدولار بالدينار؟</summary><p class="muted">يعرض دولاري السعر الاسترشادي لكل 100 دولار بالدينار العراقي حسب المحافظة المختارة، ويمكنك استخدام الحاسبة لمعرفة قيمة أي مبلغ تقريباً.</p></details>
-   <details class="faq-item"><summary>ما هو سعر صرف الدولار الأمريكي مقابل الدينار العراقي؟</summary><p class="muted">هو مقدار الدينار العراقي المقابل للدولار الأمريكي. يعرض دولاري سعر 100 دولار في السوق الموازي حسب المحافظة المختارة، وليس سعراً رسمياً أو ضماناً لسعر التنفيذ لدى مكاتب الصيرفة.</p></details>
+   
+   
+   
    <details class="faq-item"><summary>هل سعر السوق الموازي هو نفسه السعر الرسمي؟</summary><p class="muted">لا، قد يختلف السعر المتداول في السوق الموازي عن السعر الرسمي، كما قد تختلف الأسعار بين المدن ومكاتب الصيرفة. تحقّق دائماً من السعر قبل إتمام التحويل.</p></details>
   </div>
  </div>
@@ -510,7 +540,7 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
 </div></section>
 </main>
 <footer class="wrap footer"><span>© <span id="year"></span> DOLARY — دولاري</span><span>صُنع ليكون أبسط وأسهل.</span>
-<span class="copyright-owner">حقوق الملكية: أيهم نزار الساعدي</span><a class="privacy-link" href="./privacy_policy.html">سياسة الخصوصية</a></footer>
+<span class="copyright-owner">حقوق الملكية: أيهم نزار الساعدي</span><a class="feedback-link" href="https://github.com/aehmnazar1234533-bot/Dolary/issues/new" target="_blank" rel="noopener noreferrer">الإبلاغ عن مشكلة</a><a class="privacy-link" href="./privacy_policy.html">سياسة الخصوصية</a></footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="ios-install-overlay" id="iosInstallModal" aria-hidden="true">
  <div class="ios-install-backdrop" data-close-ios-install></div>
@@ -549,6 +579,7 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
 (()=>{'use strict';
  const rateEl=document.getElementById('rateValue');
  const statusEl=document.getElementById('status');
+ const rateRefreshButton=document.getElementById('rateRefreshButton');
  const updatedEl=document.getElementById('updated');
  const amountEl=document.getElementById('usd');
  const convertedEl=document.getElementById('converted');
@@ -690,7 +721,12 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
    value.textContent=fmt(rate)+' د.ع';
    const note=document.createElement('small');
    note.textContent=city.slug===selectedSlug?'المحافظة المختارة':'لكل 100 دولار';
-   button.append(name,value,note);
+   const cityStamp=city.updated_at||window.__ratesUpdatedAt;
+   const cityDate=cityStamp?new Date(cityStamp):null;
+   const updatedNote=document.createElement('small');
+   updatedNote.className='province-rate-updated';
+   updatedNote.textContent=cityDate&&!Number.isNaN(cityDate.getTime())?'آخر تحديث: '+cityDate.toLocaleString('ar-IQ',{dateStyle:'short',timeStyle:'short'}):'وقت التحديث غير متاح';
+   button.append(name,value,note,updatedNote);
    button.addEventListener('click',()=>chooseCity(city.slug));
    provinceRates.append(button);
   });
@@ -717,12 +753,20 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
   if(ratePer100===null)return;
   evaluatePriceAlert(city,ratePer100);
   animateNumber(rateEl,ratePer100);
-  statusEl.textContent='سعر السوق الموازي';
   const stamp=city.updated_at||window.__ratesUpdatedAt;
   const date=stamp?new Date(stamp):null;
-  updatedEl.textContent=date&&!Number.isNaN(date.getTime())
-   ?'آخر تحديث: '+date.toLocaleString('ar-IQ',{dateStyle:'short',timeStyle:'short'})
-   :'تم جلب السعر الآن';
+  const liveIndicator=statusEl.closest('.live');
+  if(date&&!Number.isNaN(date.getTime())){
+   const ageMinutes=Math.max(0,(Date.now()-date.getTime())/60000);
+   const state=ageMinutes<=60?'fresh':ageMinutes<=360?'delayed':'stale';
+   if(liveIndicator)liveIndicator.dataset.state=state;
+   statusEl.textContent=state==='fresh'?'محدّث':state==='delayed'?'تحديث متأخر':'بيانات قديمة';
+   updatedEl.textContent='آخر تحديث: '+date.toLocaleString('ar-IQ',{dateStyle:'short',timeStyle:'short'});
+  }else{
+   if(liveIndicator)liveIndicator.dataset.state='unknown';
+   statusEl.textContent='وقت المصدر غير محدد';
+   updatedEl.textContent='وقت تحديث المصدر غير متاح';
+  }
   calculate();
   renderProvinceCards();
   renderDailyCard(city);
@@ -914,6 +958,9 @@ document.getElementById("shareDailyCard").addEventListener("click",async()=>{
  async function loadRate(){
   if(refreshInProgress)return;
   refreshInProgress=true;
+  if(rateRefreshButton)rateRefreshButton.disabled=true;
+  const liveIndicator=statusEl.closest('.live');
+  if(liveIndicator)liveIndicator.dataset.state='loading';
   statusEl.textContent='جاري التحديث';
   errorEl.textContent='يتم جلب سعر السوق الموازي من نفس مصدر تطبيق دولاري.';
   const controller=new AbortController();
@@ -942,7 +989,9 @@ document.getElementById("shareDailyCard").addEventListener("click",async()=>{
    chooseCity(selectedSlug);
    errorEl.textContent='الأسعار تُجلب مباشرةً من مصدر تطبيق دولاري، وقد تختلف حسب وقت التحديث ومكاتب الصيرفة.';
   }catch(error){
-   statusEl.textContent='غير متاح حالياً';
+   statusEl.textContent='تعذر التحديث';
+   const liveIndicator=statusEl.closest('.live');
+   if(liveIndicator)liveIndicator.dataset.state='error';
    updatedEl.textContent='تعذر جلب البيانات';
    errorEl.textContent=error&&error.name==='AbortError'
     ?'استغرق الاتصال وقتاً أطول من المعتاد. تحقق من الإنترنت وحاول لاحقاً.'
@@ -958,6 +1007,7 @@ document.getElementById("shareDailyCard").addEventListener("click",async()=>{
   }finally{
    clearTimeout(timeout);
    refreshInProgress=false;
+   if(rateRefreshButton)rateRefreshButton.disabled=false;
   }
  }
 
@@ -1009,6 +1059,7 @@ document.getElementById("shareDailyCard").addEventListener("click",async()=>{
  });
 
  provinceSelect.addEventListener('change',()=>chooseCity(provinceSelect.value));
+ if(rateRefreshButton)rateRefreshButton.addEventListener('click',loadRate);
  amountEl.addEventListener('input',calculate);
  directionButtons.forEach(button=>button.addEventListener('click',()=>{
   convertDirection=button.dataset.direction==='iqd'?'iqd':'usd';
@@ -1140,5 +1191,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   .hero{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr)}
 }
 </style>
+<script src="./site-enhancements.js?v=1" defer></script>
 </body>
 </html>
