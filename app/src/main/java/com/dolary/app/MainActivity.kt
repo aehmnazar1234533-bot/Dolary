@@ -778,6 +778,30 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 nativeCalculatorVisible = visible
                 nativeCalculatorContainer.visibility = if (visible) View.VISIBLE else View.GONE
+
+                // The calculator itself is native. Keep the old WebView calculator alive
+                // for its existing navigation/ad geometry logic, but hide only its visual
+                // surface and input while the native screen is shown.
+                val nativeVisibleJs = if (visible) "true" else "false"
+                webView.evaluateJavascript(
+                    """
+                    (function(){
+                        try{
+                            var screen=document.getElementById('calculatorScreen');
+                            if(!screen) return;
+                            if($nativeVisibleJs){
+                                screen.style.opacity='0';
+                                screen.style.pointerEvents='none';
+                            }else{
+                                screen.style.opacity='';
+                                screen.style.pointerEvents='';
+                            }
+                        }catch(_){}
+                    })();
+                    """.trimIndent(),
+                    null
+                )
+
                 if (visible) nativeCalculator.refreshFromPrefs()
             }
         }
