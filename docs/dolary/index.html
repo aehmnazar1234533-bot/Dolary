@@ -910,7 +910,6 @@ async function buildDailySharePayload(){
   if(!blob){showToast("تعذر تجهيز صورة البطاقة");resolve(null);return;}
   const city=availableCities.find(c=>c.slug===selectedSlug),name=city?cityName(city):"العراق";
   const caption="الدولار اليوم في "+name+": "+fmt(ratePer100)+" د.ع لكل 100 دولار. تابع دولاري: "+location.origin+location.pathname;
-  try{if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(caption);}catch(_){}
   resolve({blob,file:new File([blob],"dolary-daily-card.jpg",{type:"image/jpeg"}),caption});
  },"image/jpeg",.94));
 }
@@ -923,7 +922,7 @@ async function prepareDailySocialPost(platform){
  await downloadDailyShareImage(payload);
  const target=platform==="instagram"?"https://www.instagram.com/":"https://www.facebook.com/dolaryiq/";
  try{window.open(target,"_blank","noopener,noreferrer");}catch(_){location.href=target;}
- showToast((platform==="instagram"?"إنستغرام":"فيسبوك")+": تم تنزيل البطاقة ونسخ نص المنشور");
+ showToast((platform==="instagram"?"إنستغرام":"فيسبوك")+": تم تنزيل البطاقة؛ أضف وصف المنشور عند النشر");
 }
 document.getElementById("shareDailyCard").addEventListener("click",async()=>{
  const payload=await buildDailySharePayload();if(!payload)return;
