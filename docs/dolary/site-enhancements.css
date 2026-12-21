@@ -1,0 +1,73 @@
+/* Dolary public website refinements — scoped away from the installed PWA */
+body:not(.pwa-mode) .rate-refresh-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;
+  padding:6px 10px;border:1px solid var(--line);border-radius:11px;
+  background:rgba(255,255,255,.045);color:#dce7fa;font:700 11px 'IBM Plex Sans Arabic',Tahoma,sans-serif;
+  cursor:pointer;transition:border-color .18s,background .18s,transform .18s
+}
+body:not(.pwa-mode) .rate-refresh-button:hover{border-color:var(--cyan);background:rgba(103,232,249,.08)}
+body:not(.pwa-mode) .rate-refresh-button:active{transform:scale(.97)}
+body:not(.pwa-mode) .rate-refresh-button:disabled{opacity:.55;cursor:wait}
+body:not(.pwa-mode) .rate-refresh-button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body:not(.pwa-mode) .live[data-state="fresh"]{color:#8ef0c5}
+body:not(.pwa-mode) .live[data-state="delayed"]{color:var(--gold)}
+body:not(.pwa-mode) .live[data-state="stale"],body:not(.pwa-mode) .live[data-state="error"]{color:#ff9fae}
+body:not(.pwa-mode) .live[data-state="unknown"]{color:#b8c6dc}
+body:not(.pwa-mode) .live[data-state="loading"]{color:var(--cyan)}
+body:not(.pwa-mode) .live[data-state="delayed"] i{background:var(--gold);box-shadow:0 0 10px rgba(246,213,139,.55)}
+body:not(.pwa-mode) .live[data-state="stale"] i,body:not(.pwa-mode) .live[data-state="error"] i{background:#ff8d9e;box-shadow:0 0 10px rgba(255,141,158,.4)}
+body:not(.pwa-mode) .live[data-state="unknown"] i{background:#aab7cc;box-shadow:none}
+body:not(.pwa-mode) .rate-foot{align-items:center;flex-wrap:wrap}
+body:not(.pwa-mode) .source-details{position:relative;min-width:0}
+body:not(.pwa-mode) .source-details summary{display:flex;align-items:center;gap:5px;cursor:pointer;list-style:none;outline:none}
+body:not(.pwa-mode) .source-details summary::-webkit-details-marker{display:none}
+body:not(.pwa-mode) .source-details summary>span{width:17px;height:17px;display:inline-grid;place-items:center;border:1px solid rgba(103,232,249,.35);border-radius:50%;color:var(--cyan);font:700 10px Arial}
+body:not(.pwa-mode) .source-details summary:focus-visible{outline:2px solid var(--cyan);outline-offset:4px;border-radius:5px}
+body:not(.pwa-mode) .source-details p{display:none}
+body:not(.pwa-mode) .source-details[open] p{display:block;position:absolute;z-index:8;right:0;bottom:calc(100% + 11px);width:min(310px,78vw);margin:0;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:#111d32;color:#c6d3e8;box-shadow:0 14px 35px #0008;font-size:11px;line-height:1.9}
+body:not(.pwa-mode) .province-search-wrap{max-width:520px;margin:0 auto 14px}
+body:not(.pwa-mode) .province-search{width:100%;min-height:46px;padding:11px 15px;border:1px solid var(--line);border-radius:14px;background:rgba(5,12,27,.72);color:var(--text);font:500 13px 'IBM Plex Sans Arabic',Tahoma,sans-serif;outline:none}
+body:not(.pwa-mode) .province-search:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(103,232,249,.1)}
+body:not(.pwa-mode) .province-search::placeholder{color:#7f8da5}
+body:not(.pwa-mode) .province-rate .province-rate-updated{color:#8595ad;font-size:9px;line-height:1.6}
+body:not(.pwa-mode) .province-search-empty{grid-column:1/-1;padding:20px;text-align:center;color:var(--muted);font-size:12px}
+body:not(.pwa-mode) .price-history-section{padding-top:36px}
+body:not(.pwa-mode) .price-history-panel{padding:22px}
+body:not(.pwa-mode) .history-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 14px}
+body:not(.pwa-mode) .history-ranges{display:flex;gap:7px}
+body:not(.pwa-mode) .history-range{min-width:66px;min-height:36px;padding:7px 12px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.04);color:#b9c5d8;font:700 11px 'IBM Plex Sans Arabic',Tahoma,sans-serif;cursor:pointer}
+body:not(.pwa-mode) .history-range[aria-pressed="true"]{border-color:var(--cyan);background:rgba(103,232,249,.1);color:var(--cyan)}
+body:not(.pwa-mode) .history-city{color:var(--muted);font-size:12px}
+body:not(.pwa-mode) .history-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:13px}
+body:not(.pwa-mode) .history-stat{padding:12px;border:1px solid rgba(255,255,255,.085);border-radius:13px;background:rgba(255,255,255,.035);min-width:0}
+body:not(.pwa-mode) .history-stat span{display:block;color:var(--muted);font-size:10px}
+body:not(.pwa-mode) .history-stat strong{display:block;margin-top:5px;color:#f3f7ff;font-size:clamp(14px,2.8vw,19px);font-variant-numeric:tabular-nums;direction:ltr;text-align:right;overflow-wrap:anywhere}
+body:not(.pwa-mode) .history-chart-wrap{position:relative;min-height:190px;padding:8px 4px;border:1px solid rgba(255,255,255,.085);border-radius:16px;background:rgba(2,9,22,.25);overflow:hidden}
+body:not(.pwa-mode) .history-chart{display:block;width:100%;height:auto;min-height:170px;overflow:visible}
+body:not(.pwa-mode) .history-chart[hidden]{display:none}
+body:not(.pwa-mode) .history-empty{min-height:180px;display:flex;align-items:center;justify-content:center;padding:22px;color:var(--muted);font-size:12px;line-height:1.9;text-align:center}
+body:not(.pwa-mode) .history-empty[hidden]{display:none}
+body:not(.pwa-mode) .history-gridline{stroke:rgba(255,255,255,.09);stroke-width:1;stroke-dasharray:4 6}
+body:not(.pwa-mode) .history-axis-label{fill:#8595ad;font:11px 'IBM Plex Sans Arabic',Tahoma,sans-serif}
+body:not(.pwa-mode) .history-line{fill:none;stroke:var(--cyan);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+body:not(.pwa-mode) .history-area{fill:rgba(103,232,249,.09);stroke:none}
+body:not(.pwa-mode) .history-point{fill:#080d1b;stroke:var(--cyan);stroke-width:2.5}
+body:not(.pwa-mode) .history-note{margin:11px 2px 0;color:#8595ad;font-size:10px;line-height:1.9}
+body:not(.pwa-mode) .feedback-link{color:var(--cyan);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+body:not(.pwa-mode) .feedback-link:hover{color:#b5f5ff}
+body:not(.pwa-mode) .rate-refresh-button:focus-visible,
+body:not(.pwa-mode) .history-range:focus-visible,
+body:not(.pwa-mode) .province-rate:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+@media(max-width:560px){
+  body:not(.pwa-mode) .rate-card{padding:18px}
+  body:not(.pwa-mode) .card-top{gap:8px;flex-wrap:wrap}
+  body:not(.pwa-mode) .rate-foot{align-items:flex-start}
+  body:not(.pwa-mode) .price-history-panel{padding:16px}
+  body:not(.pwa-mode) .history-summary{gap:6px}
+  body:not(.pwa-mode) .history-stat{padding:10px 8px}
+  body:not(.pwa-mode) .history-chart-wrap{min-height:170px}
+  body:not(.pwa-mode) .history-chart{min-height:150px}
+}
+@media(prefers-reduced-motion:reduce){
+  body:not(.pwa-mode) .rate-refresh-button{transition:none}
+}
