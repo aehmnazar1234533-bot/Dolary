@@ -21,8 +21,8 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
     private var directionUsd = true
     private var per100 = 0.0
     private var province = "بغداد"
-    private val summaryRemaining = text("0 د.ع", 20f, true)
-    private val summaryConversion = text("—", 22f, true)
+    private val summaryRemaining = text("0 د.ع", 16f, true)
+    private val summaryConversion = text("—", 20f, true)
     private val summaryPapers = text("0", 20f, true)
     private val inputValue = text("100", 31f, true)
     private val inputUnit = text("USD", 11f, true)
@@ -81,7 +81,7 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
         val titleRow = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
         val title = text("الحاسبة", 22f, true).apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }
         titleRow.addView(title, LinearLayout.LayoutParams(0, dp(36), 1f))
-        val badge = text("NATIVE", 8f, true).apply {
+        val badge = text("أصلي", 8f, true).apply {
             setTextColor(primary())
             background = rounded(if (dark()) Color.parseColor("#14294A") else Color.parseColor("#E8F0FF"), 999)
             setPadding(dp(9), dp(6), dp(9), dp(6))
@@ -230,8 +230,8 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
         val converted = if (directionUsd) n * perDollar else n / perDollar
         val papers = floor(usd / 100.0).toInt()
         val remainderIqd = (usd - papers * 100.0).coerceAtLeast(0.0) * perDollar
-        summaryRemaining.text = numberFormat.format(remainderIqd) + " د.ع"
-        summaryConversion.text = if (directionUsd) numberFormat.format(converted) else decimalFormat.format(converted)
+        summaryRemaining.text = decimalFormat.format(remainderUsd) + " USD · " + numberFormat.format(remainderIqd) + " د.ع"
+        summaryConversion.text = (if (directionUsd) "د.ع " + numberFormat.format(converted) else "$ " + decimalFormat.format(converted))
         summaryPapers.text = papers.toString()
         ratePill.text = province + " · " + numberFormat.format(perDollar) + " د.ع لكل 1 USD · المصدر دولاري iQ"
     }
