@@ -18,7 +18,8 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_gravity="top"
-        android:layout_marginTop="0dp"
+        android:layout_marginTop="92dp"
+        android:layout_marginBottom="88dp"
         android:visibility="gone" />
 
     <FrameLayout
