@@ -114,7 +114,52 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
     private fun animatePress(v:View){ v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); v.animate().cancel(); v.animate().scaleX(.965f).scaleY(.965f).setDuration(45).withEndAction{v.animate().scaleX(1f).scaleY(1f).setDuration(85).start()}.start() }
     private fun handleKey(key:String){ when(key){"C"->rawAmount="0";"⌫"->rawAmount=if(rawAmount.length<=1)"0" else rawAmount.dropLast(1);"."->if(!rawAmount.contains("."))rawAmount+=".";"00","000"->if(rawAmount!="0")rawAmount+=key;"$ ⇄ د.ع"->directionUsd=!directionUsd;else->rawAmount=if(rawAmount=="0")key else rawAmount+key}; render() }
     fun refreshFromPrefs(){ selectedProvince=prefs.getString(MainActivity.KEY_SELECTED_PROVINCE,"بغداد")?.takeIf{it.isNotBlank()}?:"بغداد"; ratePer100=readSelectedRate(prefs.getString(MainActivity.KEY_LAST_JSON,null),selectedProvince); render() }
-    private fun readSelectedRate(jsonText:String?,province:String):BigDecimal{ if(jsonText.isNullOrBlank())return BigDecimal.ZERO; return try{ val cities=JSONObject(jsonText).optJSONArray("cities")?:return BigDecimal.ZERO; for(i in 0 until cities.length()){ val city=cities.optJSONObject(i)?:continue; if(city.optString("name")!=province)continue; var best=city.optString("usd_iqd_per_100").toBigDecimalOrNull()?.takeIf{it>BigDecimal.ZERO}; var bestTime=try{java.time.Instant.parse(city.optString("updated_at")).toEpochMilli()}catch(_:Exception){0L}; val sides=city.optJSONArray("sides"); if(sides!=null)for(j in 0 until sides.length()){ val side=sides.optJSONObject(j)?:continue; if(side.has("side")&&!side.isNull("side"))continue; val value=side.optString("usd_iqd_per_100").toBigDecimalOrNull()?.takeIf{it>BigDecimal.ZERO}?:continue; val time=try{java.time.Instant.parse(side.optString("updated_at")).toEpochMilli()}catch(_:Exception){0L}; if(best==null||time>bestTime){best=value;bestTime=time} }; return best?:BigDecimal.ZERO } }catch(_:Exception){}; return BigDecimal.ZERO }
+    private fun readSelectedRate(jsonText: String?, province: String): BigDecimal {
+        if (jsonText.isNullOrBlank()) return BigDecimal.ZERO
+        return try {
+            val cities = JSONObject(jsonText).optJSONArray("cities") ?: return BigDecimal.ZERO
+            for (i in 0 until cities.length()) {
+                val city = cities.optJSONObject(i) ?: continue
+                if (city.optString("name") != province) continue
+
+                var best = city.optString("usd_iqd_per_100")
+                    .toBigDecimalOrNull()
+                    ?.takeIf { it > BigDecimal.ZERO }
+                var bestTime = try {
+                    java.time.Instant.parse(city.optString("updated_at")).toEpochMilli()
+                } catch (_: Exception) {
+                    0L
+                }
+
+                val sides = city.optJSONArray("sides")
+                if (sides != null) {
+                    for (j in 0 until sides.length()) {
+                        val side = sides.optJSONObject(j) ?: continue
+                        if (side.has("side") && !side.isNull("side")) continue
+
+                        val value = side.optString("usd_iqd_per_100")
+                            .toBigDecimalOrNull()
+                            ?.takeIf { it > BigDecimal.ZERO }
+                            ?: continue
+                        val time = try {
+                            java.time.Instant.parse(side.optString("updated_at")).toEpochMilli()
+                        } catch (_: Exception) {
+                            0L
+                        }
+                        if (best == null || time > bestTime) {
+                            best = value
+                            bestTime = time
+                        }
+                    }
+                }
+                return best ?: BigDecimal.ZERO
+            }
+            BigDecimal.ZERO
+        } catch (_: Exception) {
+            BigDecimal.ZERO
+        }
+    }
+
     private fun render(){
         rateProvince.text=selectedProvince
         if(ratePer100<=BigDecimal.ZERO){ rateValue.text="السعر غير متاح"; resultLabel.text=if(directionUsd)"التحويل إلى دينار" else "التحويل إلى دولار"; resultValue.text="—"; resultUnit.text=if(directionUsd)"د.ع" else "USD"; remainingValue.text="—"; remainingIqd.text="السعر غير متاح حالياً"; papersValue.text="—"; papersRemainder.text="المتبقي —"; inputValue.text=formatInput(rawAmount); inputUnit.text=if(directionUsd)"USD" else "د.ع"; return }
