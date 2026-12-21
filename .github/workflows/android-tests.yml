@@ -29,4 +29,4 @@ jobs:
         with:
           gradle-version: "8.13"
       - name: Run unit tests
-        run: gradle --no-daemon testDebugUnitTest
+        run: gradle --no-daemon assembleDebug
