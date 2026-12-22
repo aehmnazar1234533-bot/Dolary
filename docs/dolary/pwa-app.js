@@ -37,6 +37,7 @@
           <div class="pwa-rate-label">سعر الدولار</div><div class="pwa-rate-value" id="pwaRateValue">— <small>د.ع / 100 USD</small></div>
           <div class="pwa-rate-meta"><span id="pwaUpdatedText">بانتظار البيانات</span><span>المصدر: دولاري iQ</span></div>
         </div>
+        <div class="pwa-ad-slot" id="pwaAdHome" aria-label="إعلان"></div>
         <button type="button" class="pwa-share-price-trigger" id="pwaSharePriceTrigger" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"></path><path d="m7 9 5-5 5 5"></path><path d="M5 12v7h14v-7"></path></svg>
           <span>مشاركة السعر</span>
@@ -55,7 +56,7 @@
         </section>
         <div class="pwa-section-title"><div><h2>آخر الأسعار</h2><p>المحافظات المتاحة من المصدر</p></div></div><div class="pwa-list" id="pwaHomeRates"></div>
       </section>
-      <section class="pwa-screen" id="pwaFavoritesScreen"><div class="pwa-title-row"><div><h2>المفضلة</h2><p>المحافظات التي تتابع أسعارها بسرعة</p></div><div class="pwa-title-icon"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9 4.5 4.4-1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z"></path></svg></div></div><div class="pwa-list" id="pwaFavoritesList"></div></section>
+      <section class="pwa-screen" id="pwaFavoritesScreen"><div class="pwa-title-row"><div><h2>المفضلة</h2><p>المحافظات التي تتابع أسعارها بسرعة</p></div><div class="pwa-title-icon"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9 4.5 4.4-1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z"></path></svg></div></div><div class="pwa-ad-slot" id="pwaAdFavorites" aria-label="إعلان"></div><div class="pwa-list" id="pwaFavoritesList"></div></section>
       <section class="pwa-screen" id="pwaCalculatorScreen" data-pwa-native-calculator="1">
         <div class="pwa-title-row"><div><h2>حاسبة الدولار</h2><p>احسب قيمة الدولار وأوراق الـ100</p></div><div class="pwa-title-icon" aria-hidden="true"></div></div>
         <div class="pwa-native-calc">
@@ -93,7 +94,7 @@
       </section>
       <section class="pwa-screen" id="pwaSettingsScreen"><div class="pwa-title-row"><div><h2>الإعدادات</h2><p>إشعارات وتنبيهات دولاري على الآيفون</p></div><div class="pwa-title-icon"><svg viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"></path><path d="m19.4 15 .1.1 1.1 1.8-1.7 1.7-1.8-1.1-.1.1c-.5.3-1-.5-1.5-.6l-.5 2.1h-2.4l-.5-2.1c-.5-.1-1-.3-1.5-.6l-.1-.1-1.8 1.1-1.7-1.7 1.1-1.8.1-.1c-.3-.5-.5-1-.6-1.5L4 13v-2l2.1-.5c.1-.5.3-1 .6-1.5L6.6 8.9 5.5 7.1 7.2 5.4 9 6.5l.1.1c.5-.3 1-.5 1.5-.6l.5-2.1h2.4l.5 2.1c.5.1 1 .3 1.5.6l.1-.1 1.8-1.1 1.7 1.7-1.1 1.8.1.1c-.3-.5-.5-1-.6-1.5L20 11v2l-2.1.5c-.1.5-.3 1-.6 1.5Z"></path></svg></div></div>
         <div class="pwa-privacy-card"><button type="button" class="pwa-privacy-link" id="pwaPrivacyBtn" aria-label="فتح سياسة الخصوصية"><span class="pwa-privacy-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 2.8 8.1 7 10 4.2-1.9 7-5.5 7-10V6l-7-3Z"></path><path d="m9 12 2 2 4-4"></path></svg></span><span><strong>سياسة الخصوصية</strong><small>اضغط هنا لفتح سياسة الخصوصية داخل دولاري</small></span><svg class="pwa-privacy-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button></div>
-        <div class="pwa-settings-card"><div class="pwa-setting-row"><strong>إشعارات دولاري</strong><span id="pwaPermissionStatus" class="pwa-notify-status">تحقق من صلاحية الإشعارات على هذا الجهاز.</span><button type="button" class="primary pwa-notify-control enable" id="pwaPermissionBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg><span>تفعيل إشعارات دولاري</span></button><button type="button" class="pwa-notify-control disable" id="pwaDisableNotifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path><path d="m4 4 16 16"></path></svg><span>إيقاف إشعارات هذا الجهاز</span></button></div>
+        <div class="pwa-settings-card"><div class="pwa-ad-slot" id="pwaAdSettings" aria-label="إعلان"></div><div class="pwa-setting-row"><strong>إشعارات دولاري</strong><span id="pwaPermissionStatus" class="pwa-notify-status">تحقق من صلاحية الإشعارات على هذا الجهاز.</span><button type="button" class="primary pwa-notify-control enable" id="pwaPermissionBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg><span>تفعيل إشعارات دولاري</span></button><button type="button" class="pwa-notify-control disable" id="pwaDisableNotifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path><path d="m4 4 16 16"></path></svg><span>إيقاف إشعارات هذا الجهاز</span></button></div>
           <div class="pwa-setting-row"><strong>تنبيه سعر مستهدف</strong><span>حدد سعراً لمحافظتك؛ عند عبوره يظهر في سجل التنبيهات ويمكن للنظام إظهار إشعار عندما يكون مسموحاً.</span><div class="pwa-alert-form"><select id="pwaAlertProvince"></select><select id="pwaAlertCondition"><option value="above">عندما يصل السعر إلى هذا الرقم أو أعلى</option><option value="below">عندما يصل السعر إلى هذا الرقم أو أقل</option></select><input id="pwaAlertTarget" type="number" min="1" step="250" inputmode="numeric" placeholder="مثال: 150000"></div><div class="pwa-alert-actions"><button type="button" class="primary" id="pwaSaveAlert">تفعيل التنبيه</button><button type="button" id="pwaRemoveAlert">إيقاف</button></div><p class="pwa-note" id="pwaAlertStatus">التنبيه يعمل عند فحص السعر أثناء تشغيل دولاري. الإرسال بالخلفية عند إغلاق التطبيق يحتاج خدمة Web Push خادمية.</p></div></div>
       </section>
       <section class="pwa-screen" id="pwaPrivacyScreen"><div class="pwa-title-row"><div><h2>سياسة الخصوصية</h2><p>سياسة دولاري للموقع وتطبيق Android ونسخة PWA</p></div><button type="button" class="pwa-back-btn" id="pwaPrivacyBack" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"></path></svg></button></div><div class="pwa-privacy-frame"><iframe src="./privacy_policy.html" title="سياسة الخصوصية – دولاري" loading="eager"></iframe></div></section>
@@ -108,6 +109,30 @@
   `;
 
   (document.body||document.documentElement).appendChild(app);
+
+  function mountPwaAd(containerId,slotId){
+    var container=document.getElementById(containerId);
+    if(!container||container.dataset.adMounted==='1')return;
+    var label=document.createElement('span');
+    label.className='pwa-ad-label';
+    label.textContent='إعلان';
+    var ins=document.createElement('ins');
+    ins.className='adsbygoogle';
+    ins.style.display='block';
+    ins.setAttribute('data-ad-client','ca-pub-9157735624204920');
+    ins.setAttribute('data-ad-slot',slotId);
+    ins.setAttribute('data-ad-format','auto');
+    ins.setAttribute('data-full-width-responsive','true');
+    container.appendChild(label);
+    container.appendChild(ins);
+    try{
+      window.adsbygoogle=window.adsbygoogle||[];
+      window.adsbygoogle.push({});
+      container.dataset.adMounted='1';
+    }catch(_){
+      container.replaceChildren();
+    }
+  }
 
   /* Android-app parity layer: visual/interaction shell only. Existing rate,
      notification, ads and sharing logic remain on their current paths. */
@@ -229,6 +254,7 @@
     app.querySelectorAll('[data-pwa-quick]').forEach(function(b){b.classList.add('calculator-quick');});
     var calc=q('#pwaCalculatorScreen');if(calc)calc.classList.add('calculator-screen-new');
     decoratePwaRows();applyPwaTheme();startPwaAutoUpdate();
+    window.setTimeout(function(){mountPwaAd('pwaAdHome','1698680658');},80);
     var observer=new MutationObserver(function(){decoratePwaRows();});
     var hr=q('#pwaHomeRates'),fr=q('#pwaFavoritesList');if(hr)observer.observe(hr,{childList:true,subtree:true});if(fr)observer.observe(fr,{childList:true,subtree:true});
   }
@@ -430,7 +456,9 @@
     window.scrollTo(0,0);
     if(id==='pwaPrivacyScreen'){var privacyBack=document.getElementById('pwaPrivacyBack');if(privacyBack)privacyBack.focus();}
     if(id==='pwaNotificationsScreen'){setUnread(0);var h=history(),top=sig(h[0]);if(top){lastHistorySig=top;try{localStorage.setItem(KNOWN_KEY,top);}catch(_){} }try{if(navigator.clearAppBadge)navigator.clearAppBadge();}catch(_){}try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({type:'DOLARY_MARK_ALL_READ'});}catch(_){}renderNotifications();}
-    if(id==='pwaSettingsScreen')renderAlertForm();
+    if(id==='pwaSettingsScreen'){renderAlertForm();mountPwaAd('pwaAdSettings','1698680658');}
+    if(id==='pwaFavoritesScreen')mountPwaAd('pwaAdFavorites','5250465748');
+    if(id==='pwaHomeScreen')mountPwaAd('pwaAdHome','1698680658');
     if(id==='pwaCalculatorScreen'){initPwaCalculator();renderPwaCalculator();try{window.dispatchEvent(new CustomEvent('dolary-calculator-opened'));}catch(_){} }
   }
   // Android system Back: navigate within the PWA first; return false to let Android exit the Activity.
