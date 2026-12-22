@@ -1894,10 +1894,10 @@ function renderNotifications() {
   if (headTitle) headTitle.textContent = `تنبيهات ${selectedLabel}`;
   if (headText) headText.textContent = isGeneralNotification(entries[0]?.item)
     ? `تظهر هنا تغيّرات أسعار ${selectedLabel} والتنبيهات العامة من دولاري.`
-    : `تظهر هنا فقط تنبيهات تغيّر سعر الدولار للمحافظة المحددة في بطاقة العرض.`;
+    : `هنا تظهر تنبيهات تغيّر سعر الدولار للمحافظة المحددة.`;
 
   if (!entries.length) {
-    feed.innerHTML = `<div class="empty-state notification-page-empty"><strong>ماكو تنبيهات لـ${escapeHtml(selectedLabel)} حالياً</strong><span>راح تظهر هنا تغيّرات سعر الدولار للمحافظة المختارة أول ما يسجل التطبيق تنبيهاً.</span></div>`;
+    feed.innerHTML = `<div class="empty-state notification-page-empty"><strong>ماكو تنبيهات لـ${escapeHtml(selectedLabel)} حالياً</strong><span>راح تظهر تغيّرات السعر للمحافظة المختارة عند تسجيل تنبيه.</span></div>`;
     updateNotificationBadge();
     return;
   }
