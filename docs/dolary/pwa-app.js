@@ -352,8 +352,7 @@
     var resultLabel=document.getElementById('pwaCalcResultLabel');
     var paper=document.getElementById('pwaPaperCount');
     var paperRemainder=document.getElementById('pwaPaperRemainder');
-    var remUsd=null;
-    var remIqd=null;
+    var remIqdValue=document.getElementById('pwaRemainderIqdValue');
     var rate=Number(appState.ratePer100);
     var amount=pwaCalcInputNumber();
 
