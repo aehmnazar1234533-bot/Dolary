@@ -127,12 +127,12 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
             }
             keypad.addView(
                 row,
-                LinearLayout.LayoutParams(-1, dp(54)).apply {
+                LinearLayout.LayoutParams(-1, dp(64)).apply {
                     if (rowIndex > 0) topMargin = dp(4)
                 }
             )
         }
-        root.addView(keypad, LinearLayout.LayoutParams(-1, dp(228)).apply { topMargin = dp(5) })
+        root.addView(keypad, LinearLayout.LayoutParams(-1, dp(268)).apply { topMargin = dp(5) })
     }
     private fun quickButton(value:String)=Button(context).apply {
         text=value
