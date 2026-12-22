@@ -10,6 +10,7 @@ import { renderDevLoginPage, renderDevPage } from "./dev-ui.js";
 const MARKET_RATES_URL = "https://pashadollar.com/en/dollar";
 const MARKET_SOURCE_URL = "https://pashadollar.com/en/dollar";
 const MARKET_CROSSCHECK_URL = "https://iraqsm.com/data/fx.json";
+const MARKET_RATES_CACHE_URL = "https://raw.githubusercontent.com/aehmnazar1234533-bot/Dolary/main/worker/rates-cache.json";
 const MAX_CROSSCHECK_DIFFERENCE_IQD_PER_100 = 1000;
 const MARKET_CITY_MAP = {
   Baghdad: { slug: "baghdad", name_ar: "بغداد" },
@@ -159,6 +160,40 @@ function parseMarketUpdatedAt(pageText) {
   const ageMs = now.getTime() - timestamp.getTime();
   if (ageMs < -60 * 60 * 1000 || ageMs > 48 * 60 * 60 * 1000) return null;
   return timestamp.toISOString();
+}
+
+
+async function fetchCachedMarketRates() {
+  const response = await fetchWithTimeout(MARKET_RATES_CACHE_URL, {
+    headers: {
+      "Accept": "application/json",
+      "Cache-Control": "no-cache"
+    },
+    cf: {
+      cacheEverything: true,
+      cacheTtl: 60
+    }
+  }, 10000);
+
+  if (!response.ok) throw new Error("GitHub rates cache returned " + response.status);
+
+  const payload = await response.json();
+  if (!payload || !Array.isArray(payload.cities) || payload.cities.length < 3) {
+    throw new Error("GitHub rates cache is invalid");
+  }
+
+  const updatedAt = Date.parse(String(payload.updated_at || ""));
+  if (!Number.isFinite(updatedAt) || (Date.now() - updatedAt) > 36 * 60 * 60 * 1000) {
+    throw new Error("GitHub rates cache is stale");
+  }
+
+  return {
+    ...payload,
+    ok: true,
+    source: "dolary-github-rates-cache",
+    source_url: MARKET_RATES_CACHE_URL,
+    fallback: true
+  };
 }
 
 async function fetchMarketRates({ crossCheck = false } = {}) {
@@ -563,7 +598,13 @@ async function api(request, env) {
 
   if (url.pathname === "/api/rates" && request.method === "GET") {
     try {
-      const data = await fetchMarketRates({ crossCheck: false });
+      let data;
+      try {
+        data = await fetchMarketRates({ crossCheck: false });
+      } catch (primaryError) {
+        console.warn("Primary market source unavailable; using GitHub rates cache:", primaryError?.message || primaryError);
+        data = await fetchCachedMarketRates();
+      }
       const response = json(data, 200, origin, env);
       response.headers.set("Cache-Control", "public, max-age=60, s-maxage=600");
       return response;
@@ -571,7 +612,7 @@ async function api(request, env) {
       return json({
         ok: false,
         error: "rates_unavailable",
-        source: "pashadollar-public"
+        source: "dolary-github-rates-cache"
       }, 502, origin, env);
     }
   }
@@ -1013,7 +1054,13 @@ async function checkRates(env) {
   const socialReady = socialPublishingEnabled(env);
   if (!pushReady && !socialReady) return;
 
-  const data = await fetchMarketRates();
+  let data;
+  try {
+    data = await fetchMarketRates();
+  } catch (primaryError) {
+    console.warn("Scheduled primary market source unavailable; using GitHub rates cache:", primaryError?.message || primaryError);
+    data = await fetchCachedMarketRates();
+  }
 
   if (socialReady) {
     const slug = env.SOCIAL_RATE_SLUG || "baghdad";
