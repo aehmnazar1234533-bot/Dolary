@@ -101,14 +101,53 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
         root.addView(inputCard, LinearLayout.LayoutParams(-1, dp(62)).apply { topMargin = dp(5) })
         val quick = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         listOf("100","50","10").forEachIndexed { i,v -> val b=quickButton(v); b.setOnClickListener { rawAmount=v; render(); animatePress(b) }; quick.addView(b, LinearLayout.LayoutParams(0,dp(30),1f).apply { if(i>0) marginStart=dp(5) }) }; root.addView(quick, LinearLayout.LayoutParams(-1,dp(30)).apply { topMargin=dp(4) })
-        val keypad = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
-        listOf(listOf("1","2","3","C"),listOf("4","5","6","⌫"),listOf("7","8","9","."),listOf("00","000","0","$ ⇄ د.ع")).forEach { values ->
-            val row=LinearLayout(context).apply { orientation=LinearLayout.HORIZONTAL; layoutDirection=View.LAYOUT_DIRECTION_LTR }
-            values.forEachIndexed { i,key -> val b=keyButton(key); b.setOnClickListener { handleKey(key); animatePress(b) }; row.addView(b,LinearLayout.LayoutParams(0,0,1f).apply { if(i>0) marginStart=dp(4) }) }
-            keypad.addView(row,LinearLayout.LayoutParams(-1,0,1f).apply { if(keypad.childCount>0) topMargin=dp(4) })
-        }; root.addView(keypad,LinearLayout.LayoutParams(-1,dp(236)).apply { topMargin=dp(5) })
+        val keypad = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+        }
+        listOf(
+            listOf("1","2","3","C"),
+            listOf("4","5","6","⌫"),
+            listOf("7","8","9","."),
+            listOf("00","000","0","$ ⇄ د.ع")
+        ).forEachIndexed { rowIndex, values ->
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutDirection = View.LAYOUT_DIRECTION_LTR
+            }
+            values.forEachIndexed { i, key ->
+                val b = keyButton(key)
+                b.setOnClickListener { handleKey(key); animatePress(b) }
+                row.addView(
+                    b,
+                    LinearLayout.LayoutParams(0, dp(54), 1f).apply {
+                        if (i > 0) marginStart = dp(4)
+                    }
+                )
+            }
+            keypad.addView(
+                row,
+                LinearLayout.LayoutParams(-1, dp(54)).apply {
+                    if (rowIndex > 0) topMargin = dp(4)
+                }
+            )
+        }
+        root.addView(keypad, LinearLayout.LayoutParams(-1, dp(228)).apply { topMargin = dp(5) })
     }
-    private fun quickButton(value:String)=Button(context).apply { text=value; textSize=11f; typeface=Typeface.DEFAULT_BOLD; gravity=Gravity.CENTER; minHeight=0; minWidth=0; includeFontPadding=false; setPadding(0,0,0,0); isAllCaps=false; background=ripple(surface2(),primary(),999); contentDescription="قيمة سريعة $value دولار" }
+    private fun quickButton(value:String)=Button(context).apply {
+        text=value
+        textSize=11f
+        typeface=Typeface.DEFAULT_BOLD
+        gravity=Gravity.CENTER
+        minHeight=0
+        minWidth=0
+        includeFontPadding=false
+        setPadding(0,0,0,0)
+        isAllCaps=false
+        setTextColor(textColor())
+        background=ripple(surface2(),primary(),999)
+        contentDescription="قيمة سريعة $value دولار"
+    }
     private fun keyButton(key:String)=Button(context).apply { text=key; textSize=if(key=="$ ⇄ د.ع") 9.5f else 17f; typeface=Typeface.DEFAULT_BOLD; gravity=Gravity.CENTER; minHeight=0; minWidth=0; includeFontPadding=false; setPadding(0,0,0,0); isAllCaps=false; setTextColor(when(key){"C"->danger();"⌫"->muted();"$ ⇄ د.ع"->primary();else->textColor()}); background=ripple(surface(),when(key){"C"->danger();"$ ⇄ د.ع"->primary();else->border()},17); contentDescription=when(key){"C"->"مسح المبلغ";"⌫"->"حذف آخر رقم";"."->"فاصلة عشرية";"$ ⇄ د.ع"->"تبديل العملة";else->"الرقم $key"} }
     private fun ripple(surface:Int,ripple:Int,radius:Int)=RippleDrawable(ColorStateList.valueOf(Color.argb(72,Color.red(ripple),Color.green(ripple),Color.blue(ripple))),rounded(surface,radius,border()),rounded(Color.WHITE,radius))
     private fun animatePress(v:View){ v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); v.animate().cancel(); v.animate().scaleX(.965f).scaleY(.965f).setDuration(45).withEndAction{v.animate().scaleX(1f).scaleY(1f).setDuration(85).start()}.start() }
