@@ -50,17 +50,17 @@ function cleanHtmlCell(html) {
       .replace(/&lrm;|&rlm;|&zwnj;|&zwj;/gi, " ")
       .replace(/&ndash;/gi, "-")
       .replace(/&mdash;/gi, "—")
-  ).replace(/[\\t\\r\\n]+/g, " ").replace(/\\s+/g, " ").trim();
+  ).replace(/[\t\r\n]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
 function parseMarketNumber(value) {
-  const normalized = normalizeArabicDigits(value).replace(/[,٬،\\s]/g, "");
+  const normalized = normalizeArabicDigits(value).replace(/[,٬،\s]/g, "");
   const number = Number(normalized);
   return Number.isFinite(number) && number > 0 ? Math.round(number) : null;
 }
 
 function parseMarketPer100(value) {
-  const number = Number(normalizeArabicDigits(value).replace(/[,٬،\\s]/g, ""));
+  const number = Number(normalizeArabicDigits(value).replace(/[,٬،\s]/g, ""));
   if (!Number.isFinite(number) || number <= 0) return null;
   return number < 20000 ? Math.round(number * 100) : Math.round(number);
 }
@@ -127,7 +127,7 @@ async function validateBaghdadCrosscheck(cities) {
 }
 
 function parseMarketUpdatedAt(pageText) {
-  const match = pageText.match(/Last updated\\s+(\\d{1,2})\\/(\\d{1,2})\\s+(\\d{1,2}):(\\d{2})\\s*[—-]\\s*Baghdad time/i);
+  const match = pageText.match(/Last updated\s+(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})\s*[—-]\s*Baghdad time/i);
   if (!match) return null;
 
   const now = new Date();
@@ -182,19 +182,19 @@ async function fetchMarketRates({ crossCheck = false } = {}) {
   if (!updatedAt) throw new Error("Market source timestamp missing or stale");
 
   const rows = [];
-  const rowRegex = /<tr\\b[^>]*>([\\s\\S]*?)<\\/tr>/gi;
+  const rowRegex = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
   let rowMatch;
 
   while ((rowMatch = rowRegex.exec(html))) {
     const cells = [];
-    const cellRegex = /<t[dh]\\b[^>]*>([\\s\\S]*?)<\\/t[dh]>/gi;
+    const cellRegex = /<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi;
     let cellMatch;
     while ((cellMatch = cellRegex.exec(rowMatch[1]))) {
       cells.push(cleanHtmlCell(cellMatch[1]));
     }
     if (cells.length < 3) continue;
 
-    const sourceCity = cells[0].replace(/[\\s]+/g, " ").trim();
+    const sourceCity = cells[0].replace(/\s+/g, " ").trim();
     const city = MARKET_CITY_MAP[sourceCity];
     if (!city) continue;
 
@@ -225,8 +225,8 @@ async function fetchMarketRates({ crossCheck = false } = {}) {
     const numericPattern = "([0-9٠-٩][0-9٠-٩,٬،]{2,12})";
     for (const [sourceCity, city] of Object.entries(MARKET_CITY_MAP)) {
       if (cities.some(item => item.slug === city.slug)) continue;
-      const cityPattern = sourceCity.replace(/\\s+/g, "\\\\s+");
-      const match = pageText.match(new RegExp("\\\\b" + cityPattern + "\\\\b\\\\s+" + numericPattern + "\\\\s+" + numericPattern, "i"));
+      const cityPattern = sourceCity.replace(/\s+/g, "\\s+");
+      const match = pageText.match(new RegExp("\\b" + cityPattern + "\\b\\s+" + numericPattern + "\\s+" + numericPattern, "i"));
       if (!match) continue;
       const sell = parseMarketNumber(match[1]);
       const buy = parseMarketNumber(match[2]);
