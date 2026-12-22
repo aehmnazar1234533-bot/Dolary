@@ -1,0 +1,142 @@
+name: Update Dolary rates cache
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-rates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch and parse Pasha Dollar
+        shell: python
+        run: |
+          import html as html_lib
+          import json
+          import re
+          from datetime import datetime, timezone
+
+          import requests
+
+          URL = "https://pashadollar.com/en/dollar"
+          OUT = "worker/rates-cache.json"
+
+          r = requests.get(
+              URL,
+              timeout=25,
+              headers={
+                  "User-Agent": "Mozilla/5.0 (compatible; DolaryRatesBot/1.0)",
+                  "Accept": "text/html,application/xhtml+xml",
+                  "Accept-Language": "en-US,en;q=0.9",
+              },
+          )
+          r.raise_for_status()
+          html = r.text
+
+          def text_of(value):
+              value = re.sub(r"<script[^>]*>.*?</script>", " ", value, flags=re.I|re.S)
+              value = re.sub(r"<style[^>]*>.*?</style>", " ", value, flags=re.I|re.S)
+              value = re.sub(r"<[^>]+>", " ", value)
+              value = html_lib.unescape(value)
+              return re.sub(r"\s+", " ", value).strip()
+
+          def number_of(value):
+              value = value.replace(",", "").replace("٬", "").replace("،", "").strip()
+              return int(float(value)) if re.fullmatch(r"\d+(?:\.\d+)?", value) else None
+
+          city_map = {
+              "Baghdad": ("baghdad", "بغداد"),
+              "Erbil": ("erbil", "أربيل"),
+              "Sulaymaniyah": ("slemani", "السليمانية"),
+              "Basra": ("basra", "البصرة"),
+              "Najaf": ("najaf", "النجف"),
+              "Karbala": ("karbala", "كربلاء"),
+              "Kirkuk": ("kirkuk", "كركوك"),
+              "Duhok": ("duhok", "دهوك"),
+              "Mosul": ("mosul", "الموصل"),
+              "Babylon": ("babylon", "بابل"),
+              "Diyala": ("diyala", "ديالى"),
+              "Anbar": ("anbar", "الأنبار"),
+              "Saladin": ("saladin", "صلاح الدين"),
+              "Wasit": ("wasit", "واسط"),
+              "Qadisiyah": ("qadisiyah", "القادسية"),
+              "Muthanna": ("muthanna", "المثنى"),
+              "Dhi Qar": ("dhi-qar", "ذي قار"),
+              "Maysan": ("maysan", "ميسان"),
+              "Halabja": ("halabja", "حلبجة"),
+          }
+
+          updated_match = re.search(
+              r"Last updated\s+(\d{1,2})/(\d{1,2})\s+(\d{1,2}):(\d{2})\s*[—-]\s*Baghdad time",
+              text_of(html),
+              flags=re.I,
+          )
+          if not updated_match:
+              raise SystemExit("Missing Pasha update timestamp")
+
+          now = datetime.now(timezone.utc)
+          year = now.year
+          day, month, hour, minute = map(int, updated_match.groups())
+          stamp = datetime(year, month, day, hour, minute, tzinfo=timezone.utc).replace(hour=hour-3)
+          # Pasha timestamp is Baghdad UTC+3; the subtraction above puts it in UTC.
+          if stamp > now:
+              stamp = stamp.replace(year=year-1)
+
+          rows = {}
+          for row in re.findall(r"<tr\b[^>]*>(.*?)</tr>", html, flags=re.I|re.S):
+              cells = [text_of(x) for x in re.findall(r"<t[dh]\b[^>]*>(.*?)</t[dh]>", row, flags=re.I|re.S)]
+              if len(cells) < 3:
+                  continue
+              city_name = cells[0].strip()
+              if city_name not in city_map:
+                  continue
+              sell = number_of(cells[1])
+              buy = number_of(cells[2])
+              if not sell or not buy:
+                  continue
+              slug, name_ar = city_map[city_name]
+              rows[slug] = {
+                  "slug": slug,
+                  "name_ar": name_ar,
+                  "name": {"ar": name_ar},
+                  "usd_iqd_per_100": sell,
+                  "buy_iqd_per_100": buy,
+                  "sell_iqd_per_100": sell,
+                  "updated_at": stamp.isoformat().replace("+00:00", "Z"),
+                  "source": "pashadollar-public",
+              }
+
+          if len(rows) < 3:
+              raise SystemExit(f"Only parsed {len(rows)} valid provinces")
+
+          payload = {
+              "ok": True,
+              "source": "pashadollar-public",
+              "source_url": URL,
+              "updated_at": stamp.isoformat().replace("+00:00", "Z"),
+              "cache_generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+              "cities": list(rows.values()),
+          }
+
+          with open(OUT, "w", encoding="utf-8") as f:
+              json.dump(payload, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+      - name: Commit changed rates
+        shell: bash
+        run: |
+          if git diff --quiet -- worker/rates-cache.json; then
+            echo "No rate changes."
+            exit 0
+          fi
+          git config user.name "Dolary Rates Bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add worker/rates-cache.json
+          git commit -m "data: update Dolary rates cache"
+          git push
