@@ -37,6 +37,7 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
     private lateinit var papersRemainder: TextView
     private lateinit var remainingValue: TextView
     private lateinit var remainingIqd: TextView
+    private var builtDark = isDark()
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun isDark() = prefs.getBoolean(MainActivity.KEY_DARK_MODE, (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES)
@@ -152,7 +153,20 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
     private fun ripple(surface:Int,ripple:Int,radius:Int)=RippleDrawable(ColorStateList.valueOf(Color.argb(72,Color.red(ripple),Color.green(ripple),Color.blue(ripple))),rounded(surface,radius,border()),rounded(Color.WHITE,radius))
     private fun animatePress(v:View){ v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); v.animate().cancel(); v.animate().scaleX(.965f).scaleY(.965f).setDuration(45).withEndAction{v.animate().scaleX(1f).scaleY(1f).setDuration(85).start()}.start() }
     private fun handleKey(key:String){ when(key){"C"->rawAmount="0";"⌫"->rawAmount=if(rawAmount.length<=1)"0" else rawAmount.dropLast(1);"."->if(!rawAmount.contains("."))rawAmount+=".";"00","000"->if(rawAmount!="0")rawAmount+=key;"$ ⇄ د.ع"->directionUsd=!directionUsd;else->rawAmount=if(rawAmount=="0")key else rawAmount+key}; render() }
-    fun refreshFromPrefs(){ selectedProvince=prefs.getString(MainActivity.KEY_SELECTED_PROVINCE,"بغداد")?.takeIf{it.isNotBlank()}?:"بغداد"; ratePer100=readSelectedRate(prefs.getString(MainActivity.KEY_LAST_JSON,null),selectedProvince); render() }
+    fun refreshFromPrefs(){
+        selectedProvince=prefs.getString(MainActivity.KEY_SELECTED_PROVINCE,"بغداد")?.takeIf{it.isNotBlank()}?:"بغداد"
+        ratePer100=readSelectedRate(prefs.getString(MainActivity.KEY_LAST_JSON,null),selectedProvince)
+
+        val currentDark=isDark()
+        if(currentDark!=builtDark){
+            builtDark=currentDark
+            removeAllViews()
+            build()
+        }
+
+        setBackgroundColor(bg())
+        render()
+    }
     private fun readSelectedRate(jsonText: String?, province: String): BigDecimal {
         if (jsonText.isNullOrBlank()) return BigDecimal.ZERO
         return try {
