@@ -217,7 +217,33 @@ async function fetchMarketRates({ crossCheck = false } = {}) {
   const unique = new Map();
   for (const row of rows) unique.set(row.slug, row);
 
-  const cities = Array.from(unique.values());
+  let cities = Array.from(unique.values());
+
+  // Pasha Dollar can change its table markup without changing the visible page.
+  // Keep the scraper resilient by parsing the cleaned page text as a fallback.
+  if (cities.length < 3) {
+    const numericPattern = "([0-9٠-٩][0-9٠-٩,٬،]{2,12})";
+    for (const [sourceCity, city] of Object.entries(MARKET_CITY_MAP)) {
+      if (cities.some(item => item.slug === city.slug)) continue;
+      const cityPattern = sourceCity.replace(/\\s+/g, "\\\\s+");
+      const match = pageText.match(new RegExp("\\\\b" + cityPattern + "\\\\b\\\\s+" + numericPattern + "\\\\s+" + numericPattern, "i"));
+      if (!match) continue;
+      const sell = parseMarketNumber(match[1]);
+      const buy = parseMarketNumber(match[2]);
+      if (!sell || !buy) continue;
+      cities.push({
+        slug: city.slug,
+        name_ar: city.name_ar,
+        name: { ar: city.name_ar },
+        usd_iqd_per_100: sell,
+        buy_iqd_per_100: buy,
+        sell_iqd_per_100: sell,
+        updated_at: updatedAt,
+        source: "pashadollar-public"
+      });
+    }
+  }
+
   if (cities.length < 3) throw new Error("Market source returned too few valid provinces");
 
   const validation = crossCheck ? await validateBaghdadCrosscheck(cities) : null;
