@@ -62,7 +62,7 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
         titleCol.addView(text("حاسبة الدولار", 20f, true), LinearLayout.LayoutParams(-1, dp(24)))
         titleCol.addView(text("احسب قيمة الدولار وأوراق الـ100", 9f).apply { setTextColor(muted()) }, LinearLayout.LayoutParams(-1, dp(17)))
         top.addView(titleCol, LinearLayout.LayoutParams(0, dp(42), 1f))
-        top.addView(text("Native", 8f, true).apply { gravity = Gravity.CENTER; setTextColor(primary()); background = rounded(if (isDark()) Color.parseColor("#14294A") else Color.parseColor("#E8F0FF"), 999); setPadding(dp(9),0,dp(9),0); contentDescription = "واجهة حاسبة أصلية" }, LinearLayout.LayoutParams(dp(56), dp(26)))
+
         root.addView(top, LinearLayout.LayoutParams(-1, dp(42)))
         val rateCard = card()
         val rh = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
@@ -100,7 +100,7 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
         inputValue = text("100", 28f, true).apply { textDirection = View.TEXT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL; contentDescription = "المبلغ المدخل" }; inputCard.addView(inputValue, LinearLayout.LayoutParams(-1, dp(36)))
         root.addView(inputCard, LinearLayout.LayoutParams(-1, dp(62)).apply { topMargin = dp(5) })
         val quick = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        listOf("100","50","10").forEachIndexed { i,v -> val b=quickButton(v); b.setOnClickListener { rawAmount=v; render(); animatePress(b) }; quick.addView(b, LinearLayout.LayoutParams(0,dp(30),1f).apply { if(i>0) marginStart=dp(5) }) }; root.addView(quick, LinearLayout.LayoutParams(-1,dp(30)).apply { topMargin=dp(4) })
+        listOf("10","50","100").forEachIndexed { i,v -> val b=quickButton(v); b.setOnClickListener { rawAmount=v; render(); animatePress(b) }; quick.addView(b, LinearLayout.LayoutParams(0,dp(30),1f).apply { if(i>0) marginStart=dp(5) }) }; root.addView(quick, LinearLayout.LayoutParams(-1,dp(30)).apply { topMargin=dp(4) })
         val keypad = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_LTR
