@@ -508,7 +508,7 @@ html.pwa-mode #convert{display:none!important}
 }
 html.pwa-mode body{background:var(--bg)!important;color:var(--text)!important}
 #pwaApp{background:var(--bg);color:var(--text);max-width:520px;min-height:100svh;font-family:system-ui,"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif}
-#pwaApp .pwa-main{padding:106px 16px 208px}
+#pwaApp .pwa-main{padding:calc(64px + env(safe-area-inset-top) + 12px) 16px calc(88px + env(safe-area-inset-bottom))}
 #pwaApp .pwa-screen,#pwaApp .screen{display:none}
 #pwaApp .pwa-screen.active,#pwaApp .screen.active{display:block}
 #pwaApp .pwa-screen.active .hero-card,
@@ -658,7 +658,7 @@ html.pwa-mode body{background:var(--bg)!important;color:var(--text)!important}
 #pwaApp .pwa-calc-key span{font-size:6.5px;color:var(--muted);line-height:1;font-weight:800}
 #pwaApp .pwa-calc-key:active,#pwaApp .pwa-calc-quick .calculator-quick:active{transform:scale(.955);background:var(--surface-2)}
 
-#pwaApp .bottom-nav{position:fixed;bottom:12px;left:12px;right:12px;width:auto;max-width:496px;margin-left:auto;margin-right:auto;height:64px;background:var(--nav-bg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:24px;box-shadow:0 12px 32px rgba(18,38,76,.16);display:grid;grid-template-columns:repeat(4,1fr);gap:4px;z-index:60;padding:6px}
+#pwaApp .bottom-nav{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:12px;right:12px;width:auto;max-width:496px;margin-left:auto;margin-right:auto;height:64px;background:var(--nav-bg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:24px;box-shadow:0 12px 32px rgba(18,38,76,.16);display:grid;grid-template-columns:repeat(4,1fr);gap:4px;z-index:60;padding:6px}
 #pwaApp .nav-item{position:relative;min-height:48px;border:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:800;cursor:pointer;border-radius:18px;transition:background .28s,color .28s,transform .18s,box-shadow .28s}
 #pwaApp .nav-item svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #pwaApp .nav-item.active{color:var(--primary);background:var(--primary-soft);box-shadow:0 5px 16px rgba(23,105,255,.08)}
