@@ -456,7 +456,7 @@
     window.scrollTo(0,0);
     if(id==='pwaPrivacyScreen'){var privacyBack=document.getElementById('pwaPrivacyBack');if(privacyBack)privacyBack.focus();}
     if(id==='pwaNotificationsScreen'){setUnread(0);var h=history(),top=sig(h[0]);if(top){lastHistorySig=top;try{localStorage.setItem(KNOWN_KEY,top);}catch(_){} }try{if(navigator.clearAppBadge)navigator.clearAppBadge();}catch(_){}try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({type:'DOLARY_MARK_ALL_READ'});}catch(_){}renderNotifications();}
-    if(id==='pwaSettingsScreen'){renderAlertForm();mountPwaAd('pwaAdSettings','1698680658');}
+    if(id==='pwaSettingsScreen'){renderAlertForm();}
     if(id==='pwaFavoritesScreen')mountPwaAd('pwaAdFavorites','5250465748');
     if(id==='pwaHomeScreen')mountPwaAd('pwaAdHome','1698680658');
     if(id==='pwaCalculatorScreen'){initPwaCalculator();renderPwaCalculator();try{window.dispatchEvent(new CustomEvent('dolary-calculator-opened'));}catch(_){} }
