@@ -119,7 +119,7 @@
     var ins=document.createElement('ins');
     ins.className='adsbygoogle';
     ins.style.display='block';
-    ins.setAttribute('data-ad-client','ca-pub-9157735624204920');
+    ins.setAttribute('data-ad-client','ca-pub-7070583770897754');
     ins.setAttribute('data-ad-slot',slotId);
     ins.setAttribute('data-ad-format','auto');
     ins.setAttribute('data-full-width-responsive','true');
