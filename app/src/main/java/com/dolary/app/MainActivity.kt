@@ -1159,7 +1159,18 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setDarkMode(dark: Boolean) {
             prefs.edit().putBoolean(KEY_DARK_MODE, dark).apply()
-            runOnUiThread { applySystemBars(dark) }
+            runOnUiThread {
+                applySystemBars(dark)
+                if (::nativeCalculator.isInitialized && nativeCalculatorVisible) {
+                    nativeCalculatorContainer.removeAllViews()
+                    nativeCalculator = NativeCalculatorView(this@MainActivity)
+                    nativeCalculatorContainer.addView(
+                        nativeCalculator,
+                        FrameLayout.LayoutParams(-1, -1)
+                    )
+                    nativeCalculator.refreshFromPrefs()
+                }
+            }
         }
 
 
