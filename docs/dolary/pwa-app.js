@@ -109,6 +109,119 @@
 
   (document.body||document.documentElement).appendChild(app);
 
+  /* Android-app parity layer: visual/interaction shell only. Existing rate,
+     notification, ads and sharing logic remain on their current paths. */
+  function pwaThemeMode(){try{return localStorage.getItem('dollaryThemeMode')||'system';}catch(_){return 'system';}}
+  function applyPwaTheme(){
+    var mode=pwaThemeMode();
+    var dark=mode==='dark'||(mode==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var root=document.documentElement, target=document.getElementById('pwaApp');
+    if(target)target.setAttribute('data-pwa-theme',dark?'dark':'light');
+    root.classList.toggle('theme-dark',dark);
+    document.querySelectorAll('[data-pwa-theme-mode]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-pwa-theme-mode')===mode);});
+    var hint=document.getElementById('pwaThemeHint');if(hint)hint.textContent=mode==='dark'?'الوضع الليلي مفعّل':mode==='light'?'الوضع الفاتح مفعّل':'يتبع إعدادات الجهاز تلقائياً';
+  }
+  function savePwaTheme(mode){try{localStorage.setItem('dollaryThemeMode',mode);}catch(_){}applyPwaTheme();}
+  var pwaRatesTimer=null;
+  function startPwaAutoUpdate(){
+    if(pwaRatesTimer)clearInterval(pwaRatesTimer);
+    var enabled=true;try{enabled=localStorage.getItem('dolary.pwaAutoUpdate')!=='0';}catch(_){}
+    var toggle=document.getElementById('pwaAutoUpdateToggle');if(toggle)toggle.checked=enabled;
+    if(enabled)pwaRatesTimer=setInterval(loadRates,2400000);
+  }
+  function syncPwaStats(){
+    var maxEl=document.getElementById('pwaStatMax'),avgEl=document.getElementById('pwaStatAvg'),minEl=document.getElementById('pwaStatMin');
+    if(!maxEl||!avgEl||!minEl||typeof appState==='undefined')return;
+    var rows=(appState.cities||[]).map(function(c){return {c:c,r:Number(rateFor(c))};}).filter(function(x){return Number.isFinite(x.r);});
+    if(!rows.length){maxEl.textContent=avgEl.textContent=minEl.textContent='—';return;}
+    var max=rows.slice().sort(function(a,b){return b.r-a.r;})[0],min=rows.slice().sort(function(a,b){return a.r-b.r;})[0];
+    var avg=rows.reduce(function(s,x){return s+x.r;},0)/rows.length;
+    maxEl.textContent=fmt(max.r);minEl.textContent=fmt(min.r);avgEl.textContent=fmt(Math.round(avg));
+    var maxN=document.getElementById('pwaStatMaxName'),minN=document.getElementById('pwaStatMinName'),avgN=document.getElementById('pwaStatAvgName');
+    if(maxN)maxN.textContent=cityName(max.c);if(minN)minN.textContent=cityName(min.c);
+    if(avgN){var near=rows.slice().sort(function(a,b){return Math.abs(a.r-avg)-Math.abs(b.r-avg);})[0];avgN.textContent=near?cityName(near.c):'';}
+  }
+  function sortPwaFavorites(mode){
+    var list=document.getElementById('pwaFavoritesList');if(!list)return;
+    var items=Array.from(list.children);
+    items.sort(function(a,b){
+      var av=Number((a.querySelector('.pwa-city-rate,.rate-value')||{}).textContent||'').replace?Number(((a.querySelector('.pwa-city-rate,.rate-value')||{}).textContent||'').replace(/[^0-9.]/g,'')):0;
+      var bv=Number(((b.querySelector('.pwa-city-rate,.rate-value')||{}).textContent||'').replace(/[^0-9.]/g,''))||0;
+      if(mode==='name')return String((a.querySelector('.pwa-city-copy strong,.city-name')||{}).textContent||'').localeCompare(String((b.querySelector('.pwa-city-copy strong,.city-name')||{}).textContent||''),'ar');
+      return mode==='low'?av-bv:bv-av;
+    });
+    items.forEach(function(el){list.appendChild(el);});
+  }
+  function decoratePwaRows(){
+    document.querySelectorAll('#pwaHomeRates .pwa-city-row,#pwaFavoritesList .pwa-city-row').forEach(function(row){
+      row.classList.add('rate-row');
+      if(!row.querySelector('.pwa-parity-city-icon')){
+        var copy=row.querySelector('.pwa-city-copy');var name=copy&&copy.querySelector('strong');
+        var icon=document.createElement('div');icon.className='pwa-parity-city-icon city-icon';icon.textContent=name?(Array.from(name.textContent||'د')[0]||'د'):'د';
+        row.insertBefore(icon,copy||row.firstChild);
+      }
+      var copy=row.querySelector('.pwa-city-copy');if(copy)copy.classList.add('city-main');
+      var value=row.querySelector('.pwa-city-rate');if(value)value.classList.add('city-rate');
+      var star=row.querySelector('.pwa-star');if(star)star.classList.add('star-btn');
+    });
+    syncPwaStats();
+  }
+  function upgradePwaUi(){
+    var app=document.getElementById('pwaApp');if(!app)return;
+    var q=function(s){return app.querySelector(s);};
+    var top=q('.pwa-topbar');if(top)top.classList.add('topbar');
+    var brand=q('.pwa-brand');if(brand)brand.classList.add('brand-head');
+    var logo=q('.pwa-brand img');if(logo)logo.classList.add('brand-logo');
+    app.querySelectorAll('.pwa-icon-btn').forEach(function(b){b.classList.add('icon-btn');});
+    var bell=q('#pwaNotificationBell');if(bell)bell.classList.add('notification-icon-btn');
+    var count=q('#pwaNotificationCount');if(count)count.classList.add('notification-count');
+    app.querySelectorAll('.pwa-screen').forEach(function(s){s.classList.add('screen');});
+    var home=q('#pwaHomeScreen'),hero=q('.pwa-hero');if(home&&hero){
+      hero.classList.add('hero-card');
+      ['.pwa-hero-glow','.pwa-hero-coin','.pwa-hero-top','.pwa-live','.pwa-hero-unit','.pwa-province-row','.pwa-province-label','.pwa-province-name','.pwa-rate-label','.pwa-rate-value','.pwa-rate-meta'].forEach(function(sel){
+        var el=q(sel);if(!el)return;
+        var map={'.pwa-hero-glow':'hero-glow','.pwa-hero-coin':'hero-coin','.pwa-hero-top':'hero-top','.pwa-live':'live-pill','.pwa-hero-unit':'hero-unit','.pwa-province-row':'province-banner','.pwa-province-label':'province-label','.pwa-province-name':'province-name','.pwa-rate-label':'hero-title','.pwa-rate-value':'hero-price','.pwa-rate-meta':'hero-meta'};
+        el.classList.add(map[sel]);
+      });
+      var picker=q('#pwaProvinceSelect');if(picker)picker.classList.add('province-select-btn');
+      if(!q('.pwa-app-parity-stats')){
+        var stats=document.createElement('div');stats.className='pwa-app-parity-stats stats-row';
+        stats.innerHTML='<div class="stat hi"><span>الأعلى</span><strong id="pwaStatMax">—</strong><em id="pwaStatMaxName">&nbsp;</em></div><div class="stat"><span>المتوسط</span><strong id="pwaStatAvg">—</strong><em id="pwaStatAvgName">&nbsp;</em></div><div class="stat lo"><span>الأقل</span><strong id="pwaStatMin">—</strong><em id="pwaStatMinName">&nbsp;</em></div>';
+        hero.parentNode.insertBefore(stats,hero.nextSibling);
+      }
+      var list=q('#pwaHomeRates');if(list)list.classList.add('rate-list');
+    }
+    var fav=q('#pwaFavoritesScreen');
+    if(fav&&!q('#pwaFavoritesSort')){
+      var sort=document.createElement('div');sort.id='pwaFavoritesSort';sort.className='seg pwa-favorites-sort';
+      sort.innerHTML='<button type="button" data-pwa-fav-sort="high" class="active">الأعلى سعراً</button><button type="button" data-pwa-fav-sort="low">الأقل سعراً</button><button type="button" data-pwa-fav-sort="name">حسب الاسم</button>';
+      var favList=q('#pwaFavoritesList');fav.insertBefore(sort,favList);
+      sort.querySelectorAll('[data-pwa-fav-sort]').forEach(function(b){b.addEventListener('click',function(){sort.querySelectorAll('button').forEach(function(x){x.classList.toggle('active',x===b);});sortPwaFavorites(b.getAttribute('data-pwa-fav-sort')||'high');});});
+    }
+    var settings=q('#pwaSettingsScreen'),settingsCard=q('#pwaSettingsScreen .pwa-settings-card');
+    if(settings&&settingsCard&&!q('#pwaThemeSeg')){
+      var parity=document.createElement('div');parity.className='setting-block pwa-parity-settings';
+      parity.innerHTML='<strong>مظهر التطبيق</strong><span id="pwaThemeHint">يتبع إعدادات الجهاز تلقائياً</span><div class="seg" id="pwaThemeSeg" role="radiogroup" aria-label="مظهر التطبيق"><button type="button" data-pwa-theme-mode="system">حسب الجهاز</button><button type="button" data-pwa-theme-mode="light">فاتح</button><button type="button" data-pwa-theme-mode="dark">ليلي</button></div>';
+      settingsCard.insertBefore(parity,settingsCard.firstChild);
+      var update=document.createElement('div');update.className='setting-row pwa-parity-update';
+      update.innerHTML='<div><strong>التحديث التلقائي</strong><span>جلب أحدث الأسعار بشكل دوري</span></div><label class="switch"><input type="checkbox" id="pwaAutoUpdateToggle" checked><span></span></label>';
+      settingsCard.insertBefore(update,parity.nextSibling);
+      var interval=document.createElement('div');interval.className='setting-block pwa-parity-interval';
+      interval.innerHTML='<strong>فترة التحديث</strong><span id="pwaIntervalValue">كل 40 دقيقة</span><span class="setting-status">تحديثات دولاري تعمل كل 40 دقيقة.</span>';
+      settingsCard.insertBefore(interval,update.nextSibling);
+      document.querySelectorAll('[data-pwa-theme-mode]').forEach(function(b){b.addEventListener('click',function(){savePwaTheme(b.getAttribute('data-pwa-theme-mode'));});});
+      var toggle=q('#pwaAutoUpdateToggle');if(toggle)toggle.addEventListener('change',function(){try{localStorage.setItem('dolary.pwaAutoUpdate',this.checked?'1':'0');}catch(_){}startPwaAutoUpdate();});
+    }
+    var nav=q('.pwa-bottom-nav');if(nav)nav.classList.add('bottom-nav');
+    app.querySelectorAll('.pwa-nav-item').forEach(function(b){b.classList.add('nav-item');});
+    app.querySelectorAll('.pwa-calc-card,.pwa-native-calc').forEach(function(x){x.classList.add('calculator-new');});
+    var calc=q('#pwaCalculatorScreen');if(calc)calc.classList.add('calculator-screen-new');
+    decoratePwaRows();applyPwaTheme();startPwaAutoUpdate();
+    var observer=new MutationObserver(function(){decoratePwaRows();});
+    var hr=q('#pwaHomeRates'),fr=q('#pwaFavoritesList');if(hr)observer.observe(hr,{childList:true,subtree:true});if(fr)observer.observe(fr,{childList:true,subtree:true});
+  }
+  upgradePwaUi();
+
   // Premium PWA launch screen: shown once per app document launch only.
   // Uses the existing Dolary mark without changing the logo asset.
   var launchSplash=document.createElement('div');
@@ -452,7 +565,8 @@
   window.addEventListener('dolary-push-history-updated',function(){renderNotifications();setBadge();});
   document.addEventListener('visibilitychange',function(){if(!document.hidden){detectNewNotifications();renderNotifications();loadRates();}});
   setInterval(detectNewNotifications,2500);
-  setInterval(loadRates,900000);
+  /* Rate refresh cadence matches the website/app: 40 minutes. */
+  startPwaAutoUpdate();
   permissionStatus();renderNotifications();setBadge();loadRates();
   }
   loadDevPreviewConfig().then(function(preview){if(preview){window.DOLARY_CONFIG=preview;bootWithConfig();return;}if(!window.DOLARY_CONFIG){var s=document.createElement('script');s.src='./dolary-config.js?v=1';s.onload=bootWithConfig;s.onerror=bootWithConfig;document.head.appendChild(s);}else bootWithConfig();});
