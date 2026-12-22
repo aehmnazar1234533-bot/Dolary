@@ -1782,6 +1782,7 @@ function openModal(){
   const m = document.getElementById("provinceModal");
   if (!m) return;
   clearTimeout(window.__modalTimer);
+  try { if (window.AndroidBridge && AndroidBridge.setAdModalOpen) AndroidBridge.setAdModalOpen(true); } catch(e) {}
   m.classList.remove("closing","hidden");
   m.style.pointerEvents="auto";
   const sheet = m.querySelector(".modal-sheet");
@@ -1798,10 +1799,12 @@ function closeModal(){
   m.classList.add("hidden");
   m.classList.remove("closing");
   m.style.pointerEvents="none";
+  try { if (window.AndroidBridge && AndroidBridge.setAdModalOpen) AndroidBridge.setAdModalOpen(false); } catch(e) {}
 }
 function reopenModal(){
   const m = document.getElementById("provinceModal");
   if (!m) return;
+  try { if (window.AndroidBridge && AndroidBridge.setAdModalOpen) AndroidBridge.setAdModalOpen(true); } catch(e) {}
   m.classList.remove("hidden","closing");
   m.style.pointerEvents="auto";
 }
