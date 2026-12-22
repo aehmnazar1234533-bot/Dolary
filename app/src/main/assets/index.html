@@ -1813,6 +1813,18 @@ function readNotificationHistory(){
 function notificationKey(item){
   return [item?.name||"", item?.rate||"", item?.change||"", item?.time||""].join("|");
 }
+function isGeneralNotification(item){
+  return !!(item && (item.type === "broadcast" || item.title || item.body));
+}
+function isNotificationForSelectedProvince(item){
+  if (isGeneralNotification(item)) return true;
+  return !!item && String(item.name || "") === String(selectedProvince || "");
+}
+function getVisibleNotificationEntries(){
+  return readNotificationHistory()
+    .map((item,index)=>({item,index}))
+    .filter(entry=>isNotificationForSelectedProvince(entry.item));
+}
 function notificationTimestamp(item){
   const value = Number(item?.timestamp);
   return Number.isFinite(value) && value > 0 ? value : 0;
@@ -1830,13 +1842,14 @@ function normalizeNotificationHistory(items){
     .slice(0,20);
 }
 function getNotificationUnreadCount(){
-  const history = readNotificationHistory();
+  const history = getVisibleNotificationEntries().map(entry=>entry.item);
   if (!history.length) return 0;
   const seenKey = localStorage.getItem("dolaryNotificationLastSeenKey") || "";
   if (!seenKey) return history.length;
   const index = history.findIndex(item => notificationKey(item) === seenKey);
   return index < 0 ? history.length : index;
 }
+
 function updateNotificationBadge(){
   const bell = document.getElementById("notificationBell");
   const badge = document.getElementById("notificationCount");
@@ -1848,12 +1861,13 @@ function updateNotificationBadge(){
   bell.setAttribute("aria-label", count > 0 ? `التنبيهات، ${count} جديدة` : "التنبيهات");
 }
 function markNotificationsAsRead(){
-  const history = readNotificationHistory();
+  const history = getVisibleNotificationEntries().map(entry=>entry.item);
   if (history.length) {
     localStorage.setItem("dolaryNotificationLastSeenKey", notificationKey(history[0]));
   }
   updateNotificationBadge();
 }
+
 function saveNotificationHistory(items){
   let old = readNotificationHistory();
   const incoming = Array.isArray(items) ? items.filter(x => x && typeof x === "object") : [];
@@ -1866,17 +1880,27 @@ function saveNotificationHistory(items){
 function renderNotifications() {
   const feed = document.getElementById("notificationFeed");
   if (!feed) return;
-  const history = readNotificationHistory();
-  if (!history.length) {
-    feed.innerHTML = `<div class="empty-state notification-page-empty"><strong>ماكو تنبيهات حالياً</strong><span>راح تظهر هنا تغيّرات الأسعار أول ما يسجل التطبيق تنبيهاً.</span></div>`;
+
+  const entries = getVisibleNotificationEntries();
+  const selectedLabel = selectedProvince || "المحافظة المختارة";
+  const headTitle = document.querySelector("#notificationsScreen .notification-page-head-card strong");
+  const headText = document.querySelector("#notificationsScreen .notification-page-head-card span");
+  if (headTitle) headTitle.textContent = `تنبيهات ${selectedLabel}`;
+  if (headText) headText.textContent = isGeneralNotification(entries[0]?.item)
+    ? `تظهر هنا تغيّرات أسعار ${selectedLabel} والتنبيهات العامة من دولاري.`
+    : `تظهر هنا فقط تنبيهات تغيّر سعر الدولار للمحافظة المحددة في بطاقة العرض.`;
+
+  if (!entries.length) {
+    feed.innerHTML = `<div class="empty-state notification-page-empty"><strong>ماكو تنبيهات لـ${escapeHtml(selectedLabel)} حالياً</strong><span>راح تظهر هنا تغيّرات سعر الدولار للمحافظة المختارة أول ما يسجل التطبيق تنبيهاً.</span></div>`;
     updateNotificationBadge();
     return;
   }
-  feed.innerHTML = history.map((x, index) => {
+
+  feed.innerHTML = entries.map(({item:x,index}) => {
     const safeTime = escapeHtml(x.time || "الآن");
     const safeIndex = String(index);
     let cardMarkup = "";
-    if (x.type === "broadcast" || x.title || x.body) {
+    if (isGeneralNotification(x)) {
       const safeTitle = escapeHtml(x.title || "إشعار من دولاري");
       const safeBody = escapeHtml(x.body || "");
       cardMarkup = `
@@ -1900,7 +1924,7 @@ function renderNotifications() {
       const isUp = validChange >= 0;
       const state = isUp ? "up" : "down";
       const stateLabel = isUp ? "ارتفاع" : "انخفاض";
-      const safeName = escapeHtml(x.name || "غير معروف");
+      const safeName = escapeHtml(x.name || selectedLabel);
       const safeRate = Number.isFinite(rate) ? money(rate) : "غير متوفر";
       const safeChange = `${isUp ? "+" : "-"}${money(Math.abs(validChange))} د.ع`;
       cardMarkup = `
@@ -1938,9 +1962,11 @@ function renderNotifications() {
         <div class="notification-swipe-card">${cardMarkup}</div>
       </div>`;
   }).join("");
+
   wireNotificationGestures();
   updateNotificationBadge();
 }
+
 function copyNotificationText(item){
   if (!item) return;
   let text = "";
@@ -2616,6 +2642,8 @@ function updateSelectedProvince(){
   setMainRate(p.rate);
   renderDailyCard(p);
   renderRateHistory();
+  renderNotifications();
+  updateNotificationBadge();
   if (typeof updateAdvancedConverter === "function") updateAdvancedConverter();
   const trend = document.getElementById("mainTrend");
   trend.className = "trend";
