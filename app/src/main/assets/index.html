@@ -1100,6 +1100,87 @@ button:disabled {
 #notificationsScreen .notification-broadcast-body{margin-top:7px;font-size:10.5px;color:var(--text);line-height:1.8}
 #notificationsScreen .notification-card.broadcast .notification-card-footer{justify-content:flex-start}
 #notificationsScreen .notification-page-empty{margin-top:4px;border-radius:20px;border-style:solid;background:var(--surface)}
+
+#notificationsScreen .notification-page-title-actions{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex:0 0 auto;
+}
+#notificationsScreen .notification-clear-btn{
+  min-height:38px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  padding:7px 10px;
+  border:1px solid color-mix(in srgb,var(--danger) 25%,var(--border));
+  border-radius:12px;
+  background:color-mix(in srgb,var(--danger) 7%,var(--surface));
+  color:var(--danger);
+  font:inherit;
+  font-size:9.5px;
+  font-weight:900;
+  cursor:pointer;
+  transition:transform .15s ease,background .2s ease,border-color .2s ease;
+}
+#notificationsScreen .notification-clear-btn svg{
+  width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round
+}
+#notificationsScreen .notification-clear-btn:active{transform:scale(.96)}
+#notificationsScreen .notification-swipe-wrap{
+  position:relative;
+  overflow:hidden;
+  border-radius:20px;
+  touch-action:pan-y;
+}
+#notificationsScreen .notification-swipe-actions{
+  position:absolute;
+  inset:0 0 0 auto;
+  width:112px;
+  display:flex;
+  align-items:stretch;
+  justify-content:flex-end;
+  gap:1px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:20px;
+  overflow:hidden;
+}
+#notificationsScreen .notification-swipe-action{
+  width:56px;
+  height:100%;
+  border:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  font:inherit;
+  font-size:9px;
+  font-weight:900;
+  cursor:pointer;
+}
+#notificationsScreen .notification-swipe-action svg{
+  width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round
+}
+#notificationsScreen .notification-swipe-action.copy{background:var(--primary-soft);color:var(--primary)}
+#notificationsScreen .notification-swipe-action.delete{background:color-mix(in srgb,var(--danger) 12%,var(--surface));color:var(--danger)}
+#notificationsScreen .notification-swipe-card{
+  position:relative;
+  z-index:1;
+  transform:translateX(0);
+  transition:transform .2s cubic-bezier(.22,.8,.2,1);
+  will-change:transform;
+}
+#notificationsScreen .notification-swipe-wrap.open .notification-swipe-card{transform:translateX(112px)}
+#notificationsScreen .notification-swipe-wrap.dragging .notification-swipe-card{transition:none}
+@media(max-width:380px){
+  #notificationsScreen .notification-page-title-actions{gap:6px}
+  #notificationsScreen .notification-clear-btn span{display:none}
+  #notificationsScreen .notification-clear-btn{width:38px;padding:7px}
+}
+
 @media(max-width:380px){#notificationsScreen .notification-card{padding:12px}#notificationsScreen .notification-card-head strong{font-size:12.5px}#notificationsScreen .notification-card-rate b{font-size:15px}#notificationsScreen .notification-type-pill{padding-inline:7px}}
 
 </style>
@@ -1465,8 +1546,14 @@ button:disabled {
             <h2>التنبيهات</h2>
             <p>آخر تغيّرات أسعار الدولار التي وصلتك</p>
           </div>
-          <div class="notification-page-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+          <div class="notification-page-title-actions">
+            <button type="button" id="clearNotificationsBtn" class="notification-clear-btn" aria-label="حذف كل الإشعارات" title="حذف كل الإشعارات">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m8 11 .5 7.5h7L16 11"/><path d="M10 11v5M14 11v5"/></svg>
+              <span>حذف الكل</span>
+            </button>
+            <div class="notification-page-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+            </div>
           </div>
         </div>
         <div class="notification-page-head-card">
@@ -1773,12 +1860,14 @@ function renderNotifications() {
     updateNotificationBadge();
     return;
   }
-  feed.innerHTML = history.map(x => {
+  feed.innerHTML = history.map((x, index) => {
     const safeTime = escapeHtml(x.time || "الآن");
+    const safeIndex = String(index);
+    let cardMarkup = "";
     if (x.type === "broadcast" || x.title || x.body) {
       const safeTitle = escapeHtml(x.title || "إشعار من دولاري");
       const safeBody = escapeHtml(x.body || "");
-      return `
+      cardMarkup = `
       <div class="notification-card broadcast">
         <span class="notification-badge broadcast" aria-hidden="true"></span>
         <div class="notification-card-main">
@@ -1792,37 +1881,166 @@ function renderNotifications() {
           </div>
         </div>
       </div>`;
+    } else {
+      const change = Number(x.change);
+      const rate = Number(x.rate);
+      const validChange = Number.isFinite(change) ? change : 0;
+      const isUp = validChange >= 0;
+      const state = isUp ? "up" : "down";
+      const stateLabel = isUp ? "ارتفاع" : "انخفاض";
+      const safeName = escapeHtml(x.name || "غير معروف");
+      const safeRate = Number.isFinite(rate) ? money(rate) : "غير متوفر";
+      const safeChange = `${isUp ? "+" : "-"}${money(Math.abs(validChange))} د.ع`;
+      cardMarkup = `
+      <div class="notification-card ${state}">
+        <span class="notification-badge ${state}" aria-hidden="true"></span>
+        <div class="notification-card-main">
+          <div class="notification-card-head">
+            <strong>${stateLabel} سعر الدولار — ${safeName}</strong>
+            <span class="notification-type-pill ${state}">${stateLabel}</span>
+          </div>
+          <div class="notification-card-rate">
+            <span>100 دولار</span>
+            <b>${safeRate}</b>
+            <small>د.ع</small>
+          </div>
+          <div class="notification-card-footer">
+            <span class="notification-card-change ${state}">${safeChange}</span>
+            <span class="notification-card-time">${safeTime}</span>
+          </div>
+        </div>
+      </div>`;
     }
-    const change = Number(x.change);
-    const rate = Number(x.rate);
-    const validChange = Number.isFinite(change) ? change : 0;
-    const isUp = validChange >= 0;
-    const state = isUp ? "up" : "down";
-    const stateLabel = isUp ? "ارتفاع" : "انخفاض";
-    const safeName = escapeHtml(x.name || "غير معروف");
-    const safeRate = Number.isFinite(rate) ? money(rate) : "غير متوفر";
-    const safeChange = `${isUp ? "+" : "-"}${money(Math.abs(validChange))} د.ع`;
     return `
-    <div class="notification-card ${state}">
-      <span class="notification-badge ${state}" aria-hidden="true"></span>
-      <div class="notification-card-main">
-        <div class="notification-card-head">
-          <strong>${stateLabel} سعر الدولار — ${safeName}</strong>
-          <span class="notification-type-pill ${state}">${stateLabel}</span>
+      <div class="notification-swipe-wrap" data-notification-index="${safeIndex}">
+        <div class="notification-swipe-actions">
+          <button type="button" class="notification-swipe-action copy" data-notification-action="copy" aria-label="نسخ التنبيه">
+            <svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+            <span>نسخ</span>
+          </button>
+          <button type="button" class="notification-swipe-action delete" data-notification-action="delete" aria-label="حذف التنبيه">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m8 11 .5 7.5h7L16 11"/><path d="M10 11v5M14 11v5"/></svg>
+            <span>حذف</span>
+          </button>
         </div>
-        <div class="notification-card-rate">
-          <span>100 دولار</span>
-          <b>${safeRate}</b>
-          <small>د.ع</small>
-        </div>
-        <div class="notification-card-footer">
-          <span class="notification-card-change ${state}">${safeChange}</span>
-          <span class="notification-card-time">${safeTime}</span>
-        </div>
-      </div>
-    </div>`;
+        <div class="notification-swipe-card">${cardMarkup}</div>
+      </div>`;
   }).join("");
+  wireNotificationGestures();
   updateNotificationBadge();
+}
+function copyNotificationText(item){
+  if (!item) return;
+  let text = "";
+  if (item.type === "broadcast" || item.title || item.body) {
+    text = [item.title || "إشعار من دولاري", item.body || "", item.time || "الآن"].filter(Boolean).join("\n");
+  } else {
+    const change = Number(item.change);
+    const rate = Number(item.rate);
+    const validChange = Number.isFinite(change) ? change : 0;
+    const rateText = Number.isFinite(rate) ? `${money(rate)} د.ع` : "غير متوفر";
+    text = [
+      `${validChange >= 0 ? "ارتفاع" : "انخفاض"} سعر الدولار — ${item.name || "غير معروف"}`,
+      `100 دولار = ${rateText}`,
+      `التغير ${validChange >= 0 ? "+" : "-"}${money(Math.abs(validChange))} د.ع`,
+      item.time || "الآن"
+    ].join("\n");
+  }
+  const done=()=>showToast("تم نسخ التنبيه");
+  try{
+    if(navigator.clipboard && typeof navigator.clipboard.writeText==="function"){
+      navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text,done));
+      return;
+    }
+  }catch(_){}
+  fallbackCopy(text,done);
+}
+function fallbackCopy(text,done){
+  try{
+    const area=document.createElement("textarea");
+    area.value=text;
+    area.setAttribute("readonly","");
+    area.style.position="fixed";
+    area.style.opacity="0";
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+    done();
+  }catch(_){
+    showToast("تعذر نسخ التنبيه");
+  }
+}
+function deleteNotificationAt(index){
+  const history=readNotificationHistory();
+  if(index<0 || index>=history.length) return;
+  history.splice(index,1);
+  localStorage.setItem("dolaryNotificationHistory",JSON.stringify(normalizeNotificationHistory(history)));
+  renderNotifications();
+  updateNotificationBadge();
+  showToast("تم حذف التنبيه");
+}
+function clearAllNotifications(){
+  const history=readNotificationHistory();
+  if(!history.length){showToast("ماكو تنبيهات للحذف");return;}
+  localStorage.setItem("dolaryNotificationHistory","[]");
+  localStorage.removeItem("dolaryNotificationLastSeenKey");
+  renderNotifications();
+  updateNotificationBadge();
+  showToast("تم حذف كل التنبيهات");
+}
+function wireNotificationGestures(){
+  const wraps=document.querySelectorAll("#notificationFeed .notification-swipe-wrap");
+  wraps.forEach(wrap=>{
+    if(wrap.dataset.wired==="1") return;
+    wrap.dataset.wired="1";
+    let startX=0,startY=0,lastX=0,dragging=false;
+    wrap.addEventListener("touchstart",(e)=>{
+      if(!e.touches.length)return;
+      const t=e.touches[0];
+      startX=lastX=t.clientX; startY=t.clientY; dragging=false;
+      wrap.classList.remove("open");
+    },{passive:true});
+    wrap.addEventListener("touchmove",(e)=>{
+      if(!e.touches.length)return;
+      const t=e.touches[0];
+      const dx=t.clientX-startX, dy=t.clientY-startY;
+      if(Math.abs(dy)>Math.abs(dx) && Math.abs(dy)>8)return;
+      if(dx<=0)return;
+      if(Math.abs(dx)>8) dragging=true;
+      lastX=t.clientX;
+      const distance=Math.min(112,dx);
+      const card=wrap.querySelector(".notification-swipe-card");
+      if(card){
+        wrap.classList.add("dragging");
+        card.style.transform=`translateX(${distance}px)`;
+      }
+    },{passive:true});
+    wrap.addEventListener("touchend",()=>{
+      const dx=lastX-startX;
+      const card=wrap.querySelector(".notification-swipe-card");
+      wrap.classList.remove("dragging");
+      if(card) card.style.transform="";
+      if(dx>52 && dragging){
+        wrap.classList.add("open");
+      } else if(dx<=20){
+        wrap.classList.remove("open");
+      }
+    });
+  });
+  document.querySelectorAll("#notificationFeed [data-notification-action]").forEach(button=>{
+    button.addEventListener("click",(e)=>{
+      e.stopPropagation();
+      const wrap=button.closest(".notification-swipe-wrap");
+      const index=Number(wrap?.dataset.notificationIndex);
+      const action=button.dataset.notificationAction;
+      const history=readNotificationHistory();
+      const item=history[index];
+      if(action==="copy") copyNotificationText(item);
+      if(action==="delete") deleteNotificationAt(index);
+      if(action==="copy") wrap?.classList.remove("open");
+    });
+  });
 }
 function openProvince(name) {
   const p = provinces.find(x => x.name === name);
@@ -2155,6 +2373,10 @@ function refreshNotificationPermissionStatus(){
   }
 }
 window.refreshNotificationPermissionStatus = refreshNotificationPermissionStatus;
+const clearNotificationsBtn = document.getElementById("clearNotificationsBtn");
+if (clearNotificationsBtn) {
+  clearNotificationsBtn.addEventListener("click", clearAllNotifications);
+}
 document.getElementById("notificationSettingsBtn").addEventListener("click", () => {
   if (window.AndroidBridge && AndroidBridge.openNotificationSettings) AndroidBridge.openNotificationSettings();
 });
