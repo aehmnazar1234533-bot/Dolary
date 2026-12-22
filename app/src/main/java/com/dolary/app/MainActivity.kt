@@ -17,6 +17,7 @@ import android.net.NetworkCapabilities
 import android.provider.Settings
 import android.graphics.Color
 import android.graphics.BitmapFactory
+import android.graphics.drawable.GradientDrawable
 import android.util.Base64
 import android.util.Log
 import androidx.core.content.FileProvider
@@ -28,7 +29,9 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
+import android.widget.TextView
 import android.widget.Toast
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -76,6 +79,7 @@ class MainActivity : AppCompatActivity() {
     private var splashFinishScheduled = false
     @Volatile private var liveRatesReady = false
     private var adView: AdView? = null
+    private var adFrameLabel: TextView? = null
     private var calculatorAdView: AdView? = null
     private var calculatorAdRequested = false
     private var calculatorAdLoaded = false
@@ -544,6 +548,102 @@ class MainActivity : AppCompatActivity() {
             .start()
     }
 
+    private fun styleNormalAdContainer() {
+        val density = resources.displayMetrics.density
+        val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val surface = if (dark) Color.parseColor("#101A29") else Color.WHITE
+        val border = if (dark) Color.parseColor("#1F3047") else Color.parseColor("#E6ECF4")
+        val muted = if (dark) Color.parseColor("#9AA9BD") else Color.parseColor("#6A7789")
+
+        adContainer.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 18f * density
+            setColor(surface)
+            setStroke((density).toInt().coerceAtLeast(1), border)
+        }
+        adContainer.clipToOutline = true
+        adContainer.outlineProvider = ViewOutlineProvider.BACKGROUND
+        adContainer.clipChildren = true
+        adContainer.clipToPadding = true
+
+        val label = adFrameLabel ?: TextView(this).also { tv ->
+            tv.text = "إعلان"
+            tv.textSize = 8f
+            tv.setTextColor(muted)
+            tv.setTypeface(tv.typeface, android.graphics.Typeface.BOLD)
+            tv.gravity = Gravity.CENTER
+            tv.setPadding(
+                (7f * density).toInt(),
+                0,
+                (7f * density).toInt(),
+                0
+            )
+            tv.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 999f
+                setColor(surface)
+                setStroke((density).toInt().coerceAtLeast(1), border)
+            }
+            tv.elevation = 2f * density
+            adFrameLabel = tv
+            adContainer.addView(
+                tv,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    (18f * density).toInt(),
+                    Gravity.TOP or Gravity.END
+                ).apply {
+                    topMargin = (7f * density).toInt()
+                    rightMargin = (9f * density).toInt()
+                }
+            )
+            tv
+        }
+
+        label.visibility = View.VISIBLE
+        label.bringToFront()
+    }
+
+    private fun layoutNormalBanner(
+        banner: AdView,
+        slotWidthPx: Int,
+        slotHeightPx: Int,
+        adHeightPx: Int
+    ) {
+        val density = resources.displayMetrics.density
+        val bannerWidthPx = (banner.adSize?.getWidthInPixels(this) ?: slotWidthPx)
+            .coerceAtMost(slotWidthPx)
+        val usableHeight = slotHeightPx.coerceAtLeast(1)
+        val targetHeight = adHeightPx.coerceAtMost(usableHeight)
+        val topReservePx = (22f * density).toInt()
+        val centeredFallbackTop = ((usableHeight - targetHeight) / 2).coerceAtLeast(0)
+        val topMargin = if (usableHeight >= targetHeight + topReservePx + (4f * density).toInt()) {
+            topReservePx
+        } else {
+            centeredFallbackTop
+        }
+
+        val bannerLp = banner.layoutParams as? FrameLayout.LayoutParams
+            ?: FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        bannerLp.width = bannerWidthPx
+        bannerLp.height = targetHeight
+        bannerLp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        bannerLp.leftMargin = 0
+        bannerLp.topMargin = topMargin
+        bannerLp.rightMargin = 0
+        bannerLp.bottomMargin = 0
+        banner.layoutParams = bannerLp
+
+        banner.clearAnimation()
+        banner.translationX = 0f
+        banner.translationY = 0f
+        banner.scaleX = 1f
+        banner.scaleY = 1f
+    }
+
     private fun setupAds() {
         // The banner is created in code: AdView allows its unit ID and size to be set only once,
         // so we never set them in the XML as well.
@@ -551,12 +651,13 @@ class MainActivity : AppCompatActivity() {
             val banner = AdView(this)
             banner.adUnitId = "ca-app-pub-9157735624204920/8725638919"
             banner.setAdSize(getAdaptiveBannerSize())
+            styleNormalAdContainer()
             adContainer.addView(
                 banner,
                 FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
-                    android.view.Gravity.CENTER
+                    android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
                 )
             )
             banner.adListener = object : AdListener() {
@@ -571,6 +672,7 @@ class MainActivity : AppCompatActivity() {
                         normalAdLoaded = true
                         val adHeightDp = (normalAdHeightPx / resources.displayMetrics.density).coerceAtLeast(40f)
                         if (!calculatorAdActive) {
+                            styleNormalAdContainer()
                             banner.visibility = View.VISIBLE
                             adContainer.visibility = View.INVISIBLE
                         }
@@ -997,6 +1099,7 @@ class MainActivity : AppCompatActivity() {
 
                 val clipTopPx = (clipTop * density).toInt().coerceIn(0, slotHeightPx)
                 val clipBottomPx = (clipBottom * density).toInt().coerceIn(clipTopPx, slotHeightPx)
+                styleNormalAdContainer()
                 adContainer.clipChildren = true
                 adContainer.clipToPadding = true
                 adContainer.clipBounds = android.graphics.Rect(
@@ -1006,24 +1109,14 @@ class MainActivity : AppCompatActivity() {
                     clipBottomPx
                 )
                 adContainer.setPadding(0, 0, 0, 0)
-                adContainer.background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
 
                 adView?.let { banner ->
-                    val bannerLp = banner.layoutParams as? FrameLayout.LayoutParams
-                        ?: FrameLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                        )
-                    val bannerWidthPx = (banner.adSize?.getWidthInPixels(this@MainActivity)
-                        ?: slotWidthPx).coerceAtMost(slotWidthPx)
-                    bannerLp.width = bannerWidthPx
-                    bannerLp.height = actualAdHeightPx.coerceAtMost(slotHeightPx)
-                    bannerLp.gravity = Gravity.CENTER
-                    bannerLp.leftMargin = 0
-                    bannerLp.topMargin = 0
-                    bannerLp.rightMargin = 0
-                    bannerLp.bottomMargin = 0
-                    banner.layoutParams = bannerLp
+                    layoutNormalBanner(
+                        banner,
+                        slotWidthPx,
+                        slotHeightPx,
+                        actualAdHeightPx
+                    )
                     banner.visibility = View.VISIBLE
                 }
 
@@ -1036,6 +1129,8 @@ class MainActivity : AppCompatActivity() {
                 adContainer.scaleX = 1f
                 adContainer.scaleY = 1f
                 adContainer.visibility = View.VISIBLE
+
+                adFrameLabel?.bringToFront()
 
                 // Avoid forcing a new layout on every scroll frame.
                 // Only apply the position when it actually changed.
