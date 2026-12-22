@@ -113,9 +113,13 @@
   function mountPwaAd(containerId,slotId){
     var container=document.getElementById(containerId);
     if(!container||container.dataset.adMounted==='1')return;
+
+    // Keep the ad slot visually collapsed until AdSense actually renders content.
+    container.classList.remove('is-loaded');
     var label=document.createElement('span');
     label.className='pwa-ad-label';
     label.textContent='إعلان';
+
     var ins=document.createElement('ins');
     ins.className='adsbygoogle';
     ins.style.display='block';
@@ -123,14 +127,30 @@
     ins.setAttribute('data-ad-slot',slotId);
     ins.setAttribute('data-ad-format','auto');
     ins.setAttribute('data-full-width-responsive','true');
-    container.appendChild(label);
-    container.appendChild(ins);
+
+    container.replaceChildren(label,ins);
+
+    var reveal=function(){
+      var rendered=!!ins.querySelector('iframe') ||
+        ins.getAttribute('data-adsbygoogle-status')==='done' ||
+        ins.getAttribute('data-ad-status')==='filled';
+      if(rendered){
+        container.classList.add('is-loaded');
+        if(observer)observer.disconnect();
+      }
+    };
+    var observer=new MutationObserver(reveal);
+    observer.observe(ins,{childList:true,subtree:true,attributes:true,attributeFilter:['data-adsbygoogle-status','data-ad-status','style']});
+
     try{
       window.adsbygoogle=window.adsbygoogle||[];
       window.adsbygoogle.push({});
       container.dataset.adMounted='1';
+      reveal();
     }catch(_){
+      if(observer)observer.disconnect();
       container.replaceChildren();
+      container.classList.remove('is-loaded');
     }
   }
 
