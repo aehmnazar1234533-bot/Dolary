@@ -21,7 +21,7 @@ jobs:
           import html as html_lib
           import json
           import re
-          from datetime import datetime, timezone
+          from datetime import datetime, timedelta, timezone
 
           import requests
 
@@ -84,8 +84,8 @@ jobs:
           now = datetime.now(timezone.utc)
           year = now.year
           day, month, hour, minute = map(int, updated_match.groups())
-          stamp = datetime(year, month, day, hour, minute, tzinfo=timezone.utc).replace(hour=hour-3)
-          # Pasha timestamp is Baghdad UTC+3; the subtraction above puts it in UTC.
+          stamp = datetime(year, month, day, hour, minute, tzinfo=timezone.utc) - timedelta(hours=3)
+          # Pasha timestamp is Baghdad UTC+3; convert it to UTC.
           if stamp > now:
               stamp = stamp.replace(year=year-1)
 
