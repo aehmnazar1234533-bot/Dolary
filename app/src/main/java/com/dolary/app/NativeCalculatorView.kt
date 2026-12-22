@@ -120,7 +120,37 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
             val cities = JSONObject(jsonText).optJSONArray("cities") ?: return BigDecimal.ZERO
             for (i in 0 until cities.length()) {
                 val city = cities.optJSONObject(i) ?: continue
-                if (city.optString("name") != province) continue
+                val cityName = city.optString("name").trim()
+                val cityProvince = city.optString("province").trim()
+                val cityTitle = city.optString("title").trim()
+                val citySlug = city.optString("slug").trim()
+                val provinceSlug = when (province) {
+                    "بغداد" -> "baghdad"
+                    "البصرة" -> "basra"
+                    "نينوى" -> "mosul"
+                    "الأنبار" -> "anbar"
+                    "كركوك" -> "kirkuk"
+                    "صلاح الدين" -> "salahaddin"
+                    "ديالى" -> "diyala"
+                    "بابل" -> "babylon"
+                    "كربلاء" -> "karbala"
+                    "واسط" -> "wasit"
+                    "النجف" -> "najaf"
+                    "القادسية" -> "qadisiyah"
+                    "المثنى" -> "muthanna"
+                    "ذي قار" -> "dhiqar"
+                    "ميسان" -> "maysan"
+                    "أربيل" -> "erbil"
+                    "دهوك" -> "dohuk"
+                    "السليمانية" -> "slemani"
+                    else -> ""
+                }
+                val matchesProvince =
+                    cityName == province ||
+                    cityProvince == province ||
+                    cityTitle == province ||
+                    (provinceSlug.isNotEmpty() && citySlug == provinceSlug)
+                if (!matchesProvince) continue
 
                 var best = city.optString("usd_iqd_per_100")
                     .toBigDecimalOrNull()
