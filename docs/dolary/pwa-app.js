@@ -238,8 +238,10 @@
       document.querySelectorAll('[data-pwa-theme-mode]').forEach(function(b){b.addEventListener('click',function(){savePwaTheme(b.getAttribute('data-pwa-theme-mode'));});});
       var toggle=q('#pwaAutoUpdateToggle');if(toggle)toggle.addEventListener('change',function(){try{localStorage.setItem('dolary.pwaAutoUpdate',this.checked?'1':'0');}catch(_){}startPwaAutoUpdate();});
     }
-    var nav=q('.pwa-bottom-nav');if(nav)nav.classList.add('bottom-nav');
-    app.querySelectorAll('.pwa-nav-item').forEach(function(b){b.classList.add('nav-item');});
+    // Keep PWA navigation isolated from the website's legacy nav CSS.
+    // The PWA buttons are styled by .pwa-bottom-nav/.pwa-nav-item only.
+    var nav=q('.pwa-bottom-nav');if(nav)nav.classList.remove('bottom-nav');
+    app.querySelectorAll('.pwa-nav-item').forEach(function(b){b.classList.remove('nav-item');});
     app.querySelectorAll('.pwa-calc-card,.pwa-native-calc').forEach(function(x){x.classList.add('calculator-new');});
     app.querySelectorAll('[data-pwa-key]').forEach(function(b){
       b.classList.add('pwa-calc-key');
