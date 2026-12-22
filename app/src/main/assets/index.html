@@ -1057,6 +1057,51 @@ button:disabled {
   .star-btn { width: 42px; height: 42px; }
 }
 
+
+/* ===== Notification visual polish — UI only ===== */
+#notificationsScreen{padding-top:2px}
+#notificationsScreen .notification-page-title{margin:2px 2px 16px;align-items:center}
+#notificationsScreen .notification-page-title-copy{min-width:0}
+#notificationsScreen .notification-page-title-copy h2{font-size:26px;line-height:1.15;letter-spacing:-.45px}
+#notificationsScreen .notification-page-title-copy p{max-width:270px;font-size:11.5px;line-height:1.8;margin-top:6px}
+#notificationsScreen .notification-page-icon{width:54px;height:54px;border-radius:18px;background:linear-gradient(145deg,var(--primary-soft),var(--surface-2));box-shadow:0 8px 20px rgba(23,105,255,.12)}
+#notificationsScreen .notification-page-head-card{margin-bottom:15px;padding:12px 13px;border-radius:18px;background:linear-gradient(180deg,var(--surface),color-mix(in srgb,var(--surface) 86%,var(--surface-2)));box-shadow:var(--shadow-sm)}
+#notificationsScreen .notification-page-head-card-dot{width:8px;height:8px;margin-inline:2px 1px}
+#notificationsScreen .notification-page-head-card strong{font-size:11.8px}
+#notificationsScreen .notification-page-head-card span{font-size:9.8px;line-height:1.75}
+#notificationsScreen .notification-feed{gap:10px}
+#notificationsScreen .notification-card{position:relative;overflow:hidden;min-height:94px;padding:13px 13px 12px;border-radius:20px;gap:11px;background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 97%,var(--surface-2)),var(--surface));box-shadow:0 7px 20px rgba(0,0,0,.08);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.theme-dark #notificationsScreen .notification-card{box-shadow:0 9px 22px rgba(0,0,0,.20)}
+#notificationsScreen .notification-card::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--border)}
+#notificationsScreen .notification-card.up::before{background:var(--danger)}
+#notificationsScreen .notification-card.down::before{background:var(--success)}
+#notificationsScreen .notification-card.broadcast::before{background:var(--primary)}
+#notificationsScreen .notification-card:active{transform:scale(.992)}
+#notificationsScreen .notification-badge{width:12px;height:12px;margin-top:5px;border-radius:50%;position:relative;flex:0 0 auto;box-shadow:0 0 0 5px color-mix(in srgb,var(--muted) 10%,transparent)}
+#notificationsScreen .notification-badge.up{background:var(--danger);box-shadow:0 0 0 5px color-mix(in srgb,var(--danger) 12%,transparent)}
+#notificationsScreen .notification-badge.down{background:var(--success);box-shadow:0 0 0 5px color-mix(in srgb,var(--success) 12%,transparent)}
+#notificationsScreen .notification-badge.broadcast{background:var(--primary);box-shadow:0 0 0 5px color-mix(in srgb,var(--primary) 12%,transparent)}
+#notificationsScreen .notification-card-main{min-width:0;flex:1}
+#notificationsScreen .notification-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+#notificationsScreen .notification-card-head strong{min-width:0;flex:1;font-size:13.5px;line-height:1.45;font-weight:900;letter-spacing:-.1px}
+#notificationsScreen .notification-type-pill{flex:0 0 auto;padding:4px 8px;border-radius:999px;font-size:8.5px;font-weight:900;line-height:1;background:var(--surface-2);color:var(--muted);border:1px solid var(--border)}
+#notificationsScreen .notification-type-pill.up{background:color-mix(in srgb,var(--danger) 10%,var(--surface));color:var(--danger);border-color:color-mix(in srgb,var(--danger) 22%,var(--border))}
+#notificationsScreen .notification-type-pill.down{background:color-mix(in srgb,var(--success) 10%,var(--surface));color:var(--success);border-color:color-mix(in srgb,var(--success) 22%,var(--border))}
+#notificationsScreen .notification-type-pill.broadcast{background:var(--primary-soft);color:var(--primary);border-color:var(--border)}
+#notificationsScreen .notification-card-rate{display:flex;align-items:baseline;gap:5px;margin-top:7px;color:var(--muted);line-height:1.2}
+#notificationsScreen .notification-card-rate span{font-size:9.5px;font-weight:700}
+#notificationsScreen .notification-card-rate b{font-size:16px;font-weight:950;color:var(--text);letter-spacing:.15px}
+#notificationsScreen .notification-card-rate small{font-size:9px;font-weight:800;color:var(--muted)}
+#notificationsScreen .notification-card-footer{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:8px}
+#notificationsScreen .notification-card-change{display:inline-flex;align-items:center;min-height:22px;padding:3px 8px;border-radius:8px;font-size:9.5px;font-weight:900;background:var(--surface-2);color:var(--muted)}
+#notificationsScreen .notification-card-change.up{color:var(--danger);background:color-mix(in srgb,var(--danger) 9%,var(--surface))}
+#notificationsScreen .notification-card-change.down{color:var(--success);background:color-mix(in srgb,var(--success) 9%,var(--surface))}
+#notificationsScreen .notification-card-time{margin-inline-start:auto;font-size:9px;color:var(--muted);white-space:nowrap}
+#notificationsScreen .notification-broadcast-body{margin-top:7px;font-size:10.5px;color:var(--text);line-height:1.8}
+#notificationsScreen .notification-card.broadcast .notification-card-footer{justify-content:flex-start}
+#notificationsScreen .notification-page-empty{margin-top:4px;border-radius:20px;border-style:solid;background:var(--surface)}
+@media(max-width:380px){#notificationsScreen .notification-card{padding:12px}#notificationsScreen .notification-card-head strong{font-size:12.5px}#notificationsScreen .notification-card-rate b{font-size:15px}#notificationsScreen .notification-type-pill{padding-inline:7px}}
+
 </style>
 </head>
 <body>
@@ -1734,30 +1779,51 @@ function renderNotifications() {
       const safeTitle = escapeHtml(x.title || "إشعار من دولاري");
       const safeBody = escapeHtml(x.body || "");
       return `
-      <div class="notification-card">
-        <span class="notification-badge up"></span>
-        <div>
-          <strong>${safeTitle}</strong>
-          <p>${safeBody} · ${safeTime}</p>
+      <div class="notification-card broadcast">
+        <span class="notification-badge broadcast" aria-hidden="true"></span>
+        <div class="notification-card-main">
+          <div class="notification-card-head">
+            <strong>${safeTitle}</strong>
+            <span class="notification-type-pill broadcast">عام</span>
+          </div>
+          <div class="notification-broadcast-body">${safeBody}</div>
+          <div class="notification-card-footer">
+            <span class="notification-card-time">${safeTime}</span>
+          </div>
         </div>
       </div>`;
     }
     const change = Number(x.change);
     const rate = Number(x.rate);
     const validChange = Number.isFinite(change) ? change : 0;
+    const isUp = validChange >= 0;
+    const state = isUp ? "up" : "down";
+    const stateLabel = isUp ? "ارتفاع" : "انخفاض";
     const safeName = escapeHtml(x.name || "غير معروف");
+    const safeRate = Number.isFinite(rate) ? money(rate) : "غير متوفر";
+    const safeChange = `${isUp ? "+" : "-"}${money(Math.abs(validChange))} د.ع`;
     return `
-    <div class="notification-card">
-      <span class="notification-badge ${validChange >= 0 ? "up":"down"}"></span>
-      <div>
-        <strong>${validChange >= 0 ? "ارتفاع سعر الدولار" : "انخفاض سعر الدولار"} — ${safeName}</strong>
-        <p>100 دولار = ${Number.isFinite(rate) ? money(rate) : "غير متوفر"} د.ع · التغير ${validChange >= 0 ? "+" : "-"}${money(Math.abs(validChange))} د.ع · ${safeTime}</p>
+    <div class="notification-card ${state}">
+      <span class="notification-badge ${state}" aria-hidden="true"></span>
+      <div class="notification-card-main">
+        <div class="notification-card-head">
+          <strong>${stateLabel} سعر الدولار — ${safeName}</strong>
+          <span class="notification-type-pill ${state}">${stateLabel}</span>
+        </div>
+        <div class="notification-card-rate">
+          <span>100 دولار</span>
+          <b>${safeRate}</b>
+          <small>د.ع</small>
+        </div>
+        <div class="notification-card-footer">
+          <span class="notification-card-change ${state}">${safeChange}</span>
+          <span class="notification-card-time">${safeTime}</span>
+        </div>
       </div>
     </div>`;
   }).join("");
   updateNotificationBadge();
 }
-
 function openProvince(name) {
   const p = provinces.find(x => x.name === name);
   if (!p) return;
