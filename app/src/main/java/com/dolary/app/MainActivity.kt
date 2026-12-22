@@ -80,6 +80,7 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var liveRatesReady = false
     private var adView: AdView? = null
     private var adFrameLabel: TextView? = null
+    private var normalAdFrameDark: Boolean? = null
     private var calculatorAdView: AdView? = null
     private var calculatorAdRequested = false
     private var calculatorAdLoaded = false
@@ -551,6 +552,16 @@ class MainActivity : AppCompatActivity() {
     private fun styleNormalAdContainer() {
         val density = resources.displayMetrics.density
         val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val needsStyle = adFrameLabel == null ||
+            normalAdFrameDark != dark ||
+            adContainer.background !is GradientDrawable
+        if (!needsStyle) {
+            adFrameLabel?.visibility = View.VISIBLE
+            adFrameLabel?.bringToFront()
+            return
+        }
+
+        normalAdFrameDark = dark
         val surface = if (dark) Color.parseColor("#101A29") else Color.WHITE
         val border = if (dark) Color.parseColor("#1F3047") else Color.parseColor("#E6ECF4")
         val muted = if (dark) Color.parseColor("#9AA9BD") else Color.parseColor("#6A7789")
