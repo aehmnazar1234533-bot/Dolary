@@ -63,45 +63,80 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
         top.addView(titleCol, LinearLayout.LayoutParams(0, dp(42), 1f))
 
         root.addView(top, LinearLayout.LayoutParams(-1, dp(42)))
-        val remCard = card().apply { setPadding(dp(14),dp(6),dp(14),dp(6)) }
-        val remHead = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        remHead.addView(text("المتبقي من الدولار", 8.5f, true), LinearLayout.LayoutParams(0, dp(18), 1f))
-        remainingIqd = text("—", 8f).apply { setTextColor(muted()); textDirection = View.TEXT_DIRECTION_LTR }
-        remHead.addView(remainingIqd, LinearLayout.LayoutParams(dp(105), dp(18)))
+        val conversionCard = card().apply { setPadding(dp(15),dp(9),dp(15),dp(9)) }
+        resultLabel = text("التحويل إلى دينار", 10f).apply { setTextColor(muted()) }
+        conversionCard.addView(resultLabel, LinearLayout.LayoutParams(-1, dp(20)))
+
+        val resultRow = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+        }
+        resultValue = text("—", 29f, true).apply {
+            textDirection = View.TEXT_DIRECTION_LTR
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        }
+        resultUnit = text("د.ع", 10f, true).apply {
+            setTextColor(primary())
+            textDirection = View.TEXT_DIRECTION_LTR
+        }
+        resultRow.addView(resultValue, LinearLayout.LayoutParams(0, dp(40), 1f))
+        resultRow.addView(resultUnit, LinearLayout.LayoutParams(dp(40), dp(32)))
+        conversionCard.addView(resultRow, LinearLayout.LayoutParams(-1, dp(40)))
+        root.addView(conversionCard, LinearLayout.LayoutParams(-1, dp(82)).apply { topMargin = dp(5) })
+
+        val secondary = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+
+        val remCard = card().apply { setPadding(dp(13),dp(6),dp(13),dp(6)) }
+        val remHead = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        remHead.addView(
+            text("المتبقي من الدولار", 8.2f, true),
+            LinearLayout.LayoutParams(0, dp(17), 1f)
+        )
+        remainingIqd = text("—", 7.8f).apply {
+            setTextColor(muted())
+            textDirection = View.TEXT_DIRECTION_LTR
+        }
+        remHead.addView(remainingIqd, LinearLayout.LayoutParams(dp(78), dp(17)))
         remCard.addView(remHead)
-        remainingValue = text("0 USD", 14f, true).apply { textDirection = View.TEXT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL }
+        remainingValue = text("0 USD", 14f, true).apply {
+            textDirection = View.TEXT_DIRECTION_LTR
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        }
         remCard.addView(remainingValue, LinearLayout.LayoutParams(-1, dp(23)))
-        root.addView(remCard, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(5) })
+        secondary.addView(remCard, LinearLayout.LayoutParams(0, dp(57), 1f).apply { marginStart = dp(4) })
 
-        val summary = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        val resultCard = card().apply { setPadding(dp(13),dp(7),dp(13),dp(7)) }
-        resultLabel = text("التحويل إلى دينار", 8.5f).apply { setTextColor(muted()) }
-        resultCard.addView(resultLabel, LinearLayout.LayoutParams(-1, dp(17)))
-        val resultRow = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
-        resultValue = text("—", 22f, true).apply { textDirection = View.TEXT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL }
-        resultUnit = text("د.ع", 9f, true).apply { setTextColor(primary()); textDirection = View.TEXT_DIRECTION_LTR }
-        resultRow.addView(resultValue, LinearLayout.LayoutParams(0, dp(32), 1f))
-        resultRow.addView(resultUnit, LinearLayout.LayoutParams(dp(34), dp(28)))
-        resultCard.addView(resultRow, LinearLayout.LayoutParams(-1, dp(32)))
-        summary.addView(resultCard, LinearLayout.LayoutParams(0, dp(67), 1f).apply { marginStart = dp(4) })
-
-        val papersCard = card().apply { setPadding(dp(12),dp(7),dp(12),dp(7)) }
-        papersCard.addView(text("أوراق \$100", 8.5f).apply { setTextColor(muted()) }, LinearLayout.LayoutParams(-1, dp(17)))
-        papersValue = text("0 ورقة", 15f, true).apply { textDirection = View.TEXT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL }
-        papersCard.addView(papersValue, LinearLayout.LayoutParams(-1, dp(24)))
-        papersRemainder = text("المتبقي 0 USD", 8f).apply { setTextColor(muted()); textDirection = View.TEXT_DIRECTION_LTR }
-        papersCard.addView(papersRemainder, LinearLayout.LayoutParams(-1, dp(15)))
-        summary.addView(papersCard, LinearLayout.LayoutParams(0, dp(67), 1f))
-        root.addView(summary, LinearLayout.LayoutParams(-1, dp(67)).apply { topMargin = dp(5) })
+        val papersCard = card().apply { setPadding(dp(12),dp(6),dp(12),dp(6)) }
+        papersCard.addView(
+            text("أوراق $100", 8.2f).apply { setTextColor(muted()) },
+            LinearLayout.LayoutParams(-1, dp(17))
+        )
+        papersValue = text("0 ورقة", 14.5f, true).apply {
+            textDirection = View.TEXT_DIRECTION_LTR
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        }
+        papersCard.addView(papersValue, LinearLayout.LayoutParams(-1, dp(22)))
+        papersRemainder = text("المتبقي 0 USD", 7.8f).apply {
+            setTextColor(muted())
+            textDirection = View.TEXT_DIRECTION_LTR
+        }
+        papersCard.addView(papersRemainder, LinearLayout.LayoutParams(-1, dp(14)))
+        secondary.addView(papersCard, LinearLayout.LayoutParams(0, dp(57), 1f))
+        root.addView(secondary, LinearLayout.LayoutParams(-1, dp(57)).apply { topMargin = dp(5) })
 
         val inputCard = card().apply { setPadding(dp(14),dp(6),dp(14),dp(6)) }
         val ih = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         ih.addView(text("المبلغ", 9.5f, true), LinearLayout.LayoutParams(0, dp(18), 1f))
         inputUnit = text("USD", 9f, true).apply { setTextColor(primary()); gravity = Gravity.CENTER; background = rounded(if (isDark()) Color.parseColor("#14294A") else Color.parseColor("#E8F0FF"), 999); setPadding(dp(9),0,dp(9),0); textDirection = View.TEXT_DIRECTION_LTR }; ih.addView(inputUnit, LinearLayout.LayoutParams(dp(52), dp(23))); inputCard.addView(ih)
         inputValue = text("100", 28f, true).apply { textDirection = View.TEXT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL; contentDescription = "المبلغ المدخل" }; inputCard.addView(inputValue, LinearLayout.LayoutParams(-1, dp(36)))
-        root.addView(inputCard, LinearLayout.LayoutParams(-1, dp(62)).apply { topMargin = dp(5) })
+        root.addView(inputCard, LinearLayout.LayoutParams(-1, dp(70)).apply { topMargin = dp(5) })
         val quick = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        listOf("10","50","100").forEachIndexed { i,v -> val b=quickButton(v); b.setOnClickListener { rawAmount=v; render() }; quick.addView(b, LinearLayout.LayoutParams(0,dp(30),1f).apply { if(i>0) marginStart=dp(5) }) }; root.addView(quick, LinearLayout.LayoutParams(-1,dp(30)).apply { topMargin=dp(4) })
+        listOf("10","50","100").forEachIndexed { i,v -> val b=quickButton(v); b.setOnClickListener { rawAmount=v; render() }; quick.addView(b, LinearLayout.LayoutParams(0,dp(38),1f).apply { if(i>0) marginStart=dp(6) }) }; root.addView(quick, LinearLayout.LayoutParams(-1,dp(38)).apply { topMargin=dp(5) })
         val keypad = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_LTR
@@ -122,19 +157,19 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
                 b.setOnClickListener { handleKey(key) }
                 row.addView(
                     b,
-                    LinearLayout.LayoutParams(dp(62), dp(62)).apply {
-                        if (i > 0) marginStart = dp(6)
+                    LinearLayout.LayoutParams(dp(72), dp(72)).apply {
+                        if (i > 0) marginStart = dp(8)
                     }
                 )
             }
             keypad.addView(
                 row,
-                LinearLayout.LayoutParams(-1, dp(62)).apply {
-                    if (rowIndex > 0) topMargin = dp(6)
+                LinearLayout.LayoutParams(-1, dp(72)).apply {
+                    if (rowIndex > 0) topMargin = dp(8)
                 }
             )
         }
-        root.addView(keypad, LinearLayout.LayoutParams(-1, dp(266)).apply { topMargin = dp(5) })
+        root.addView(keypad, LinearLayout.LayoutParams(-1, dp(312)).apply { topMargin = dp(7) })
     }
     private fun quickButton(value:String)=Button(context).apply {
         text=value
@@ -161,7 +196,7 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
     }
     private fun keyButton(key:String)=Button(context).apply {
         text=key
-        textSize=if(key=="$ ⇄ د.ع") 9.5f else 17f
+        textSize=if(key=="$ ⇄ د.ع") 10f else 19f
         typeface=Typeface.DEFAULT_BOLD
         gravity=Gravity.CENTER
         minHeight=0
