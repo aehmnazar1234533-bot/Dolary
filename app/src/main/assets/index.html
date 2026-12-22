@@ -509,7 +509,7 @@ html[dir=ltr]{--dx:1}
   gap:8px;
   box-sizing:border-box;
 }
-#calculatorScreen .calculator-ad-slot{
+#calculatorScreen .calculator-ad-slot{display:none!important;
   position:fixed;
   top:92px;
   left:12px;
@@ -1995,7 +1995,8 @@ function activateScreen(nextId, options = {}){
 
   nextEl.classList.add("active", dir);
   if (window.AndroidBridge && AndroidBridge.setCalculatorAdMode) {
-    AndroidBridge.setCalculatorAdMode(nextId === "calculatorScreen");
+    // Calculator ads are disabled; keep the native calculator free of ad space.
+    AndroidBridge.setCalculatorAdMode(false);
   }
   if (window.AndroidBridge && AndroidBridge.setNativeCalculatorVisible) {
     AndroidBridge.setNativeCalculatorVisible(nextId === "calculatorScreen");
