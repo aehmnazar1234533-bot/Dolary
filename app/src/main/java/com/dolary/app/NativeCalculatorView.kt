@@ -306,7 +306,6 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
     }
 
     private fun render(){
-        rateProvince.text=selectedProvince
         if(ratePer100<=BigDecimal.ZERO){ resultLabel.text=if(directionUsd)"التحويل إلى دينار" else "التحويل إلى دولار"; resultValue.text="—"; resultUnit.text=if(directionUsd)"د.ع" else "USD"; remainingValue.text="—"; remainingIqd.text="السعر غير متاح حالياً"; papersValue.text="—"; papersRemainder.text="المتبقي —"; inputValue.text=formatInput(rawAmount); inputUnit.text=if(directionUsd)"USD" else "د.ع"; return }
         val perDollar=ratePer100.divide(BigDecimal(100),8,RoundingMode.HALF_UP); val input=rawAmount.toBigDecimalOrNull()?.max(BigDecimal.ZERO)?:BigDecimal.ZERO; val usdAmount=if(directionUsd)input else input.divide(perDollar,8,RoundingMode.HALF_UP); val converted=if(directionUsd)input.multiply(perDollar) else usdAmount
         val papers=usdAmount.divide(BigDecimal(100),0,RoundingMode.FLOOR).toInt(); val paperUsd=BigDecimal(papers).multiply(BigDecimal(100)); val remainderUsd=(usdAmount-paperUsd).max(BigDecimal.ZERO); val remainderIqd=remainderUsd.multiply(perDollar)
