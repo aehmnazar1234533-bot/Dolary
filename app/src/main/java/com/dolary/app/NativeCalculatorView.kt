@@ -106,7 +106,7 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
             val row=LinearLayout(context).apply { orientation=LinearLayout.HORIZONTAL; layoutDirection=View.LAYOUT_DIRECTION_LTR }
             values.forEachIndexed { i,key -> val b=keyButton(key); b.setOnClickListener { handleKey(key); animatePress(b) }; row.addView(b,LinearLayout.LayoutParams(0,0,1f).apply { if(i>0) marginStart=dp(4) }) }
             keypad.addView(row,LinearLayout.LayoutParams(-1,0,1f).apply { if(keypad.childCount>0) topMargin=dp(4) })
-        }; root.addView(keypad,LinearLayout.LayoutParams(-1,0,1f).apply { topMargin=dp(4) })
+        }; root.addView(keypad,LinearLayout.LayoutParams(-1,dp(236)).apply { topMargin=dp(5) })
     }
     private fun quickButton(value:String)=Button(context).apply { text=value; textSize=11f; typeface=Typeface.DEFAULT_BOLD; gravity=Gravity.CENTER; minHeight=0; minWidth=0; includeFontPadding=false; setPadding(0,0,0,0); isAllCaps=false; background=ripple(surface2(),primary(),999); contentDescription="قيمة سريعة $value دولار" }
     private fun keyButton(key:String)=Button(context).apply { text=key; textSize=if(key=="$ ⇄ د.ع") 9.5f else 17f; typeface=Typeface.DEFAULT_BOLD; gravity=Gravity.CENTER; minHeight=0; minWidth=0; includeFontPadding=false; setPadding(0,0,0,0); isAllCaps=false; setTextColor(when(key){"C"->danger();"⌫"->muted();"$ ⇄ د.ع"->primary();else->textColor()}); background=ripple(surface(),when(key){"C"->danger();"$ ⇄ د.ع"->primary();else->border()},17); contentDescription=when(key){"C"->"مسح المبلغ";"⌫"->"حذف آخر رقم";"."->"فاصلة عشرية";"$ ⇄ د.ع"->"تبديل العملة";else->"الرقم $key"} }
