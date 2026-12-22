@@ -101,7 +101,7 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
         inputValue = text("100", 28f, true).apply { textDirection = View.TEXT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL; contentDescription = "المبلغ المدخل" }; inputCard.addView(inputValue, LinearLayout.LayoutParams(-1, dp(36)))
         root.addView(inputCard, LinearLayout.LayoutParams(-1, dp(62)).apply { topMargin = dp(5) })
         val quick = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        listOf("10","50","100").forEachIndexed { i,v -> val b=quickButton(v); b.setOnClickListener { rawAmount=v; render(); animatePress(b) }; quick.addView(b, LinearLayout.LayoutParams(0,dp(30),1f).apply { if(i>0) marginStart=dp(5) }) }; root.addView(quick, LinearLayout.LayoutParams(-1,dp(30)).apply { topMargin=dp(4) })
+        listOf("10","50","100").forEachIndexed { i,v -> val b=quickButton(v); b.setOnClickListener { rawAmount=v; render() }; quick.addView(b, LinearLayout.LayoutParams(0,dp(30),1f).apply { if(i>0) marginStart=dp(5) }) }; root.addView(quick, LinearLayout.LayoutParams(-1,dp(30)).apply { topMargin=dp(4) })
         val keypad = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_LTR
@@ -118,22 +118,22 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
             }
             values.forEachIndexed { i, key ->
                 val b = keyButton(key)
-                b.setOnClickListener { handleKey(key); animatePress(b) }
+                b.setOnClickListener { handleKey(key) }
                 row.addView(
                     b,
-                    LinearLayout.LayoutParams(0, dp(64), 1f).apply {
-                        if (i > 0) marginStart = dp(4)
+                    LinearLayout.LayoutParams(0, dp(62), 1f).apply {
+                        if (i > 0) marginStart = dp(6)
                     }
                 )
             }
             keypad.addView(
                 row,
-                LinearLayout.LayoutParams(-1, dp(64)).apply {
-                    if (rowIndex > 0) topMargin = dp(4)
+                LinearLayout.LayoutParams(-1, dp(62)).apply {
+                    if (rowIndex > 0) topMargin = dp(6)
                 }
             )
         }
-        root.addView(keypad, LinearLayout.LayoutParams(-1, dp(268)).apply { topMargin = dp(5) })
+        root.addView(keypad, LinearLayout.LayoutParams(-1, dp(266)).apply { topMargin = dp(5) })
     }
     private fun quickButton(value:String)=Button(context).apply {
         text=value
@@ -146,12 +146,69 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
         setPadding(0,0,0,0)
         isAllCaps=false
         setTextColor(textColor())
-        background=ripple(surface2(),primary(),999)
+        background=statefulBackground(surface2(),primary(),999)
+        setOnTouchListener { v,event ->
+            when(event.actionMasked){
+                android.view.MotionEvent.ACTION_DOWN -> animatePressDown(v)
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> animatePressUp(v)
+            }
+            false
+        }
         contentDescription="قيمة سريعة $value دولار"
     }
-    private fun keyButton(key:String)=Button(context).apply { text=key; textSize=if(key=="$ ⇄ د.ع") 9.5f else 17f; typeface=Typeface.DEFAULT_BOLD; gravity=Gravity.CENTER; minHeight=0; minWidth=0; includeFontPadding=false; setPadding(0,0,0,0); isAllCaps=false; setTextColor(when(key){"C"->danger();"⌫"->muted();"$ ⇄ د.ع"->primary();else->textColor()}); background=ripple(surface(),when(key){"C"->danger();"$ ⇄ د.ع"->primary();else->border()},17); contentDescription=when(key){"C"->"مسح المبلغ";"⌫"->"حذف آخر رقم";"."->"فاصلة عشرية";"$ ⇄ د.ع"->"تبديل العملة";else->"الرقم $key"} }
-    private fun ripple(surface:Int,ripple:Int,radius:Int)=RippleDrawable(ColorStateList.valueOf(Color.argb(72,Color.red(ripple),Color.green(ripple),Color.blue(ripple))),rounded(surface,radius,border()),rounded(Color.WHITE,radius))
-    private fun animatePress(v:View){ v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); v.animate().cancel(); v.animate().scaleX(.965f).scaleY(.965f).setDuration(45).withEndAction{v.animate().scaleX(1f).scaleY(1f).setDuration(85).start()}.start() }
+    private fun keyButton(key:String)=Button(context).apply {
+        text=key
+        textSize=if(key=="$ ⇄ د.ع") 9.5f else 17f
+        typeface=Typeface.DEFAULT_BOLD
+        gravity=Gravity.CENTER
+        minHeight=0
+        minWidth=0
+        includeFontPadding=false
+        setPadding(0,0,0,0)
+        isAllCaps=false
+        setTextColor(when(key){"C"->danger();"⌫"->muted();"$ ⇄ د.ع"->primary();else->textColor()})
+        background=statefulBackground(surface(),when(key){"C"->danger();"$ ⇄ د.ع"->primary();else->border()},17)
+        setOnTouchListener { v,event ->
+            when(event.actionMasked){
+                android.view.MotionEvent.ACTION_DOWN -> animatePressDown(v)
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> animatePressUp(v)
+            }
+            false
+        }
+        contentDescription=when(key){"C"->"مسح المبلغ";"⌫"->"حذف آخر رقم";"."->"فاصلة عشرية";"$ ⇄ د.ع"->"تبديل العملة";else->"الرقم $key"}
+    }
+    private fun pressedSurface(surface:Int): Int {
+        val r=Color.red(surface)
+        val g=Color.green(surface)
+        val b=Color.blue(surface)
+        return Color.rgb(
+            (r*0.82f).toInt().coerceIn(0,255),
+            (g*0.82f).toInt().coerceIn(0,255),
+            (b*0.82f).toInt().coerceIn(0,255)
+        )
+    }
+    private fun statefulBackground(surface:Int,rippleColor:Int,radius:Int): RippleDrawable {
+        val normal=rounded(surface,radius,border())
+        val pressed=rounded(pressedSurface(surface),radius,border())
+        val states=android.graphics.drawable.StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed),pressed)
+            addState(intArrayOf(),normal)
+        }
+        return RippleDrawable(
+            ColorStateList.valueOf(Color.argb(56,Color.red(rippleColor),Color.green(rippleColor),Color.blue(rippleColor))),
+            states,
+            null
+        )
+    }
+    private fun animatePressDown(v:View){
+        v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        v.animate().cancel()
+        v.animate().scaleX(.955f).scaleY(.955f).setDuration(55).start()
+    }
+    private fun animatePressUp(v:View){
+        v.animate().cancel()
+        v.animate().scaleX(1f).scaleY(1f).setDuration(90).start()
+    }
     private fun handleKey(key:String){ when(key){"C"->rawAmount="0";"⌫"->rawAmount=if(rawAmount.length<=1)"0" else rawAmount.dropLast(1);"."->if(!rawAmount.contains("."))rawAmount+=".";"00","000"->if(rawAmount!="0")rawAmount+=key;"$ ⇄ د.ع"->directionUsd=!directionUsd;else->rawAmount=if(rawAmount=="0")key else rawAmount+key}; render() }
     fun refreshFromPrefs(){
         selectedProvince=prefs.getString(MainActivity.KEY_SELECTED_PROVINCE,"بغداد")?.takeIf{it.isNotBlank()}?:"بغداد"
