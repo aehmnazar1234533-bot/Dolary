@@ -66,7 +66,7 @@
           </section>
           <div class="pwa-calc-secondary">
             <section class="pwa-calc-mini pwa-calc-remainder">
-              <div class="pwa-calc-mini-head"><strong>المتبقي</strong><span id="pwaRemainderIqd">— د.ع</span></div>
+              <div class="pwa-calc-mini-head"><strong>المتبقي</strong><span>د.ع</span></div>
               <strong id="pwaRemainderIqdValue">0 د.ع</strong>
             </section>
             <section class="pwa-calc-mini pwa-calc-papers">
@@ -353,7 +353,7 @@
     var paper=document.getElementById('pwaPaperCount');
     var paperRemainder=document.getElementById('pwaPaperRemainder');
     var remUsd=null;
-    var remIqd=document.getElementById('pwaRemainderIqd');
+    var remIqd=null;
     var rate=Number(appState.ratePer100);
     var amount=pwaCalcInputNumber();
 
@@ -366,7 +366,8 @@
       if(paper)paper.textContent='—';
       if(paperRemainder)paperRemainder.textContent='المتبقي —';
       if(remIqdValue)remIqdValue.textContent='— د.ع';
-      if(remIqd)remIqd.textContent='— د.ع';
+      var remIqdValue=document.getElementById('pwaRemainderIqdValue');
+       if(remIqdValue)remIqdValue.textContent='— د.ع';
       return;
     }
 
@@ -384,7 +385,8 @@
     if(paperRemainder)paperRemainder.textContent='المتبقي '+pwaCalcFormatUsd(remainderUsd)+' USD';
     var remIqdValue=document.getElementById('pwaRemainderIqdValue');
      if(remIqdValue)remIqdValue.textContent=fmtCalc(Math.round(remainderUsd*perDollar),0)+' د.ع';
-    if(remIqd)remIqd.textContent=fmtCalc(Math.round(remainderUsd*perDollar),0)+' د.ع';
+    var remIqdValue=document.getElementById('pwaRemainderIqdValue');
+     if(remIqdValue)remIqdValue.textContent=fmtCalc(Math.round(remainderUsd*perDollar),0)+' د.ع';
   }
 
   function initPwaCalculator(){
