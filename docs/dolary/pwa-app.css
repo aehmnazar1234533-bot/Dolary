@@ -673,3 +673,48 @@ html.pwa-mode body{background:var(--bg)!important;color:var(--text)!important}
 @media(prefers-reduced-motion:reduce){
   #pwaApp .pwa-screen.active .hero-card,#pwaApp .pwa-screen.active .stats-row,#pwaApp .pwa-screen.active .section-head,#pwaApp .pwa-screen.active .rate-list,#pwaApp .pwa-screen.active .page-title,#pwaApp .pwa-screen.active .settings-card,#pwaApp .pwa-screen.active .daily-share-section{animation:none!important}
 }
+
+
+/* PWA AdSense slots — manual, responsive, non-overlay */
+#pwaApp .pwa-ad-slot{
+  width:100%;
+  min-height:92px;
+  margin:12px 0 16px;
+  padding:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  overflow:hidden;
+  border:1px solid var(--border);
+  border-radius:18px;
+  background:var(--surface);
+  box-shadow:var(--shadow-sm);
+}
+#pwaApp .pwa-ad-slot .pwa-ad-label{
+  display:block;
+  width:100%;
+  text-align:center;
+  color:var(--muted);
+  font-size:9px;
+  font-weight:800;
+  line-height:1;
+  padding-top:8px;
+}
+#pwaApp .pwa-ad-slot ins.adsbygoogle{
+  display:block !important;
+  width:100%;
+  min-height:55px;
+}
+#pwaApp .pwa-settings-card .pwa-ad-slot{
+  margin:0;
+  border:0;
+  border-top:1px solid var(--border);
+  border-radius:0;
+  box-shadow:none;
+  background:transparent;
+}
+#pwaApp .pwa-settings-card .pwa-ad-slot .pwa-ad-label{
+  padding-top:10px;
+}
