@@ -240,8 +240,10 @@ button:focus-visible,.nav-item:focus-visible{outline:3px solid rgba(23,105,255,.
   isolation:isolate;
   transition:none;
 }
-.screen-ad-slot.ad-ready{display:block}
+.screen-ad-slot.ad-ready{display:block;background:transparent;border-color:transparent;box-shadow:none}
 .screen-ad-slot.ad-ready .screen-ad-placeholder{display:none}
+.screen-ad-slot.ad-ready .screen-ad-label{visibility:hidden}
+.screen-ad-slot.ad-ready::before{display:none}
 .screen-ad-slot::before{
   content:"";
   position:absolute;
