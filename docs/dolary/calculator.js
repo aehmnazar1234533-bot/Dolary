@@ -373,6 +373,10 @@
     if (mounted) return;
     var screen = document.getElementById(SCREEN_ID);
     if (!screen) return;
+    if (screen.getAttribute('data-pwa-native-calculator') === '1') {
+      mounted = true;
+      return;
+    }
     mounted = true;
     mount();
   }
