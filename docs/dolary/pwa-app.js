@@ -58,18 +58,18 @@
       </section>
       <section class="pwa-screen" id="pwaFavoritesScreen"><div class="pwa-title-row"><div><h2>المفضلة</h2><p>المحافظات التي تتابع أسعارها بسرعة</p></div><div class="pwa-title-icon"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9 4.5 4.4-1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z"></path></svg></div></div><div class="pwa-ad-slot" id="pwaAdFavorites" aria-label="إعلان"></div><div class="pwa-list" id="pwaFavoritesList"></div></section>
       <section class="pwa-screen" id="pwaCalculatorScreen" data-pwa-native-calculator="1">
-        <div class="pwa-title-row"><div><h2>حاسبة الدولار</h2><p>احسب قيمة الدولار وأوراق الـ100</p></div><div class="pwa-title-icon" aria-hidden="true"></div></div>
+        <div class="pwa-title-row"><div><h2>حاسبة الدولار</h2><p>احسب قيمة الدولار وأوراق الـ100</p></div><div class="pwa-title-icon pwa-calculator-title-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="2.8" width="14" height="18.4" rx="2.8"></rect><path d="M8 6.5h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18.2h.01M12 18.2h.01M15.5 18.2h.01"></path></svg></div></div>
         <div class="pwa-native-calc">
           <section class="pwa-calc-primary">
             <div class="pwa-calc-primary-head"><strong>التحويل</strong><span id="pwaCalcResultLabel">إلى دينار</span></div>
             <div class="pwa-calc-primary-value"><strong id="pwaCalcResult">—</strong><span id="pwaCalcResultUnit">د.ع</span></div>
           </section>
           <div class="pwa-calc-secondary">
-            <section class="pwa-calc-mini">
+            <section class="pwa-calc-mini pwa-calc-remainder">
               <div class="pwa-calc-mini-head"><strong>المتبقي</strong><span id="pwaRemainderIqd">— د.ع</span></div>
-              <strong id="pwaRemainderUsd">0 USD</strong>
+              <strong id="pwaRemainderIqdValue">0 د.ع</strong>
             </section>
-            <section class="pwa-calc-mini">
+            <section class="pwa-calc-mini pwa-calc-papers">
               <div class="pwa-calc-mini-head"><strong>الأوراق</strong><span>100$</span></div>
               <strong id="pwaPaperCount">0 ورقة</strong>
               <small id="pwaPaperRemainder">المتبقي 0 USD</small>
@@ -352,7 +352,7 @@
     var resultLabel=document.getElementById('pwaCalcResultLabel');
     var paper=document.getElementById('pwaPaperCount');
     var paperRemainder=document.getElementById('pwaPaperRemainder');
-    var remUsd=document.getElementById('pwaRemainderUsd');
+    var remUsd=null;
     var remIqd=document.getElementById('pwaRemainderIqd');
     var rate=Number(appState.ratePer100);
     var amount=pwaCalcInputNumber();
@@ -365,7 +365,7 @@
       if(resultUnit)resultUnit.textContent=pwaCalcState.directionUsd?'د.ع':'USD';
       if(paper)paper.textContent='—';
       if(paperRemainder)paperRemainder.textContent='المتبقي —';
-      if(remUsd)remUsd.textContent='— USD';
+      if(remIqdValue)remIqdValue.textContent='— د.ع';
       if(remIqd)remIqd.textContent='— د.ع';
       return;
     }
@@ -382,7 +382,8 @@
 
     if(paper)paper.textContent=(papers===1?'1':fmtCalc(papers,0))+' ورقة';
     if(paperRemainder)paperRemainder.textContent='المتبقي '+pwaCalcFormatUsd(remainderUsd)+' USD';
-    if(remUsd)remUsd.textContent=pwaCalcFormatUsd(remainderUsd)+' USD';
+    var remIqdValue=document.getElementById('pwaRemainderIqdValue');
+     if(remIqdValue)remIqdValue.textContent=fmtCalc(Math.round(remainderUsd*perDollar),0)+' د.ع';
     if(remIqd)remIqd.textContent=fmtCalc(Math.round(remainderUsd*perDollar),0)+' د.ع';
   }
 
