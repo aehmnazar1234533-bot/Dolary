@@ -56,9 +56,40 @@
         <div class="pwa-section-title"><div><h2>آخر الأسعار</h2><p>المحافظات المتاحة من المصدر</p></div></div><div class="pwa-list" id="pwaHomeRates"></div>
       </section>
       <section class="pwa-screen" id="pwaFavoritesScreen"><div class="pwa-title-row"><div><h2>المفضلة</h2><p>المحافظات التي تتابع أسعارها بسرعة</p></div><div class="pwa-title-icon"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9 4.5 4.4-1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z"></path></svg></div></div><div class="pwa-list" id="pwaFavoritesList"></div></section>
-      <section class="pwa-screen" id="pwaCalculatorScreen"><div class="pwa-title-row"><div><h2>الحاسبة</h2><p>تحويل واضح وسريع للدولار والدينار</p></div><div class="pwa-title-icon"><svg viewBox="0 0 24 24"><rect x="5" y="2.8" width="14" height="18.4" rx="2.8"></rect><path d="M8 6.5h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18.2h.01M12 18.2h.01M15.5 18.2h.01"></path></svg></div></div>
-        <div class="pwa-calc-card"><div class="pwa-seg" id="pwaCalcDirection"><button type="button" data-dir="usd" class="active">دولار ← دينار</button><button type="button" data-dir="iqd">دينار ← دولار</button></div><label class="pwa-field-label" for="pwaCalcAmount">المبلغ</label><div class="pwa-input-wrap"><input id="pwaCalcAmount" type="text" inputmode="decimal" autocomplete="off" value="100" enterkeyhint="done" aria-label="مبلغ التحويل"><span id="pwaCalcUnit">USD</span></div><div class="pwa-result"><span id="pwaCalcResultLabel">القيمة التقريبية بالدينار العراقي</span><strong id="pwaCalcResult">—</strong><small id="pwaCalcBreakdown">أدخل المبلغ حتى تظهر العملية بشكل واضح.</small></div>
-          <div class="pwa-paper"><div class="pwa-paper-head"><div><strong>حاسبة الورق</strong><small>كل 100 دولار = ورقة</small></div><span>▣</span></div><div class="pwa-paper-count"><strong id="pwaPaperCount">—</strong><span>ورقة</span></div><div class="pwa-remainder-grid"><div><small>المتبقي بالدولار</small><strong id="pwaRemainderUsd">— USD</strong></div><div><small>قيمة المتبقي بالدينار العراقي</small><strong id="pwaRemainderIqd">— د.ع</strong></div></div></div><p class="pwa-note">السعر استرشادي من مصدر دولاري، وليس سعراً مضموناً للبيع أو الشراء.</p></div>
+      <section class="pwa-screen" id="pwaCalculatorScreen">
+        <div class="pwa-title-row"><div><h2>الحاسبة</h2><p>احسب قيمة الدولار وأوراق الـ100</p></div><div class="pwa-title-icon"><svg viewBox="0 0 24 24"><rect x="5" y="2.8" width="14" height="18.4" rx="2.8"></rect><path d="M8 6.5h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18.2h.01M12 18.2h.01M15.5 18.2h.01"></path></svg></div></div>
+        <div class="pwa-native-calc">
+          <section class="pwa-calc-primary">
+            <div class="pwa-calc-primary-head"><strong>التحويل</strong><span id="pwaCalcResultLabel">إلى دينار</span></div>
+            <div class="pwa-calc-primary-value"><strong id="pwaCalcResult">—</strong><span id="pwaCalcResultUnit">د.ع</span></div>
+          </section>
+          <div class="pwa-calc-secondary">
+            <section class="pwa-calc-mini">
+              <div class="pwa-calc-mini-head"><strong>المتبقي</strong><span id="pwaRemainderIqd">— د.ع</span></div>
+              <strong id="pwaRemainderUsd">0 USD</strong>
+            </section>
+            <section class="pwa-calc-mini">
+              <div class="pwa-calc-mini-head"><strong>الأوراق</strong><span>100$</span></div>
+              <strong id="pwaPaperCount">0 ورقة</strong>
+              <small id="pwaPaperRemainder">المتبقي 0 USD</small>
+            </section>
+          </div>
+          <section class="pwa-calc-input-card">
+            <div class="pwa-calc-input-head"><strong>المبلغ</strong><span id="pwaCalcUnit">USD</span></div>
+            <input id="pwaCalcAmount" type="text" inputmode="none" readonly value="100" aria-label="المبلغ المدخل">
+          </section>
+          <div class="pwa-calc-quick">
+            <button type="button" data-pwa-quick="10">10</button>
+            <button type="button" data-pwa-quick="50">50</button>
+            <button type="button" data-pwa-quick="100">100</button>
+          </div>
+          <div class="pwa-calc-keypad" aria-label="لوحة الحاسبة">
+            <div class="pwa-calc-keyrow"><button type="button" data-pwa-key="1">1</button><button type="button" data-pwa-key="2">2</button><button type="button" data-pwa-key="3">3</button><button type="button" data-pwa-key="C" class="danger">C</button></div>
+            <div class="pwa-calc-keyrow"><button type="button" data-pwa-key="4">4</button><button type="button" data-pwa-key="5">5</button><button type="button" data-pwa-key="6">6</button><button type="button" data-pwa-key="backspace" class="muted">⌫</button></div>
+            <div class="pwa-calc-keyrow"><button type="button" data-pwa-key="7">7</button><button type="button" data-pwa-key="8">8</button><button type="button" data-pwa-key="9">9</button><button type="button" data-pwa-key=".">.</button></div>
+            <div class="pwa-calc-keyrow"><button type="button" data-pwa-key="00">00</button><button type="button" data-pwa-key="000">000</button><button type="button" data-pwa-key="0">0</button><button type="button" data-pwa-key="toggle" class="primary">$ ⇄ د.ع</button></div>
+          </div>
+        </div>
       </section>
       <section class="pwa-screen" id="pwaSettingsScreen"><div class="pwa-title-row"><div><h2>الإعدادات</h2><p>إشعارات وتنبيهات دولاري على الآيفون</p></div><div class="pwa-title-icon"><svg viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"></path><path d="m19.4 15 .1.1 1.1 1.8-1.7 1.7-1.8-1.1-.1.1c-.5.3-1-.5-1.5-.6l-.5 2.1h-2.4l-.5-2.1c-.5-.1-1-.3-1.5-.6l-.1-.1-1.8 1.1-1.7-1.7 1.1-1.8.1-.1c-.3-.5-.5-1-.6-1.5L4 13v-2l2.1-.5c.1-.5.3-1 .6-1.5L6.6 8.9 5.5 7.1 7.2 5.4 9 6.5l.1.1c.5-.3 1-.5 1.5-.6l.5-2.1h2.4l.5 2.1c.5.1 1 .3 1.5.6l.1-.1 1.8-1.1 1.7 1.7-1.1 1.8.1.1c-.3-.5-.5-1-.6-1.5L20 11v2l-2.1.5c-.1.5-.3 1-.6 1.5Z"></path></svg></div></div>
         <div class="pwa-privacy-card"><button type="button" class="pwa-privacy-link" id="pwaPrivacyBtn" aria-label="فتح سياسة الخصوصية"><span class="pwa-privacy-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 2.8 8.1 7 10 4.2-1.9 7-5.5 7-10V6l-7-3Z"></path><path d="m9 12 2 2 4-4"></path></svg></span><span><strong>سياسة الخصوصية</strong><small>اضغط هنا لفتح سياسة الخصوصية داخل دولاري</small></span><svg class="pwa-privacy-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button></div>
@@ -115,6 +146,111 @@
   window.__dolaryAppState=appState;
   function notifyCalculatorState(){
     try{window.dispatchEvent(new CustomEvent('dolary-calculator-state'));}catch(_){}
+    try{if(typeof renderPwaCalculator==='function')renderPwaCalculator();}catch(_){}
+  }
+
+  var pwaCalcState={rawAmount:'100',directionUsd:true};
+
+  function pwaCalcFormatUsd(value){
+    return new Intl.NumberFormat('en-US',{minimumFractionDigits:0,maximumFractionDigits:2}).format(value);
+  }
+
+  function pwaCalcInputNumber(){
+    var n=Number(String(pwaCalcState.rawAmount||'0'));
+    return Number.isFinite(n)&&n>=0?n:0;
+  }
+
+  function pwaCalcHaptic(){
+    try{if(navigator.vibrate)navigator.vibrate(8);}catch(_){}
+  }
+
+  function pwaCalcPress(button){
+    button.classList.remove('is-pressing');
+    void button.offsetWidth;
+    button.classList.add('is-pressing');
+    window.setTimeout(function(){button.classList.remove('is-pressing');},140);
+    pwaCalcHaptic();
+  }
+
+  function pwaCalcApplyKey(key){
+    if(key==='C'){
+      pwaCalcState.rawAmount='0';
+    }else if(key==='backspace'){
+      var current=pwaCalcState.rawAmount||'0';
+      pwaCalcState.rawAmount=current.length<=1?'0':current.slice(0,-1);
+    }else if(key==='.'){
+      if(!(pwaCalcState.rawAmount||'').includes('.'))pwaCalcState.rawAmount=(pwaCalcState.rawAmount||'0')+'.';
+    }else if(key==='00'||key==='000'){
+      if((pwaCalcState.rawAmount||'0')!=='0')pwaCalcState.rawAmount+=key;
+    }else if(key==='toggle'){
+      pwaCalcState.directionUsd=!pwaCalcState.directionUsd;
+    }else{
+      pwaCalcState.rawAmount=(pwaCalcState.rawAmount||'0')==='0'?key:(pwaCalcState.rawAmount||'0')+key;
+    }
+    renderPwaCalculator();
+  }
+
+  function renderPwaCalculator(){
+    var input=document.getElementById('pwaCalcAmount');
+    var result=document.getElementById('pwaCalcResult');
+    if(!input||!result)return;
+    var unit=document.getElementById('pwaCalcUnit');
+    var resultUnit=document.getElementById('pwaCalcResultUnit');
+    var resultLabel=document.getElementById('pwaCalcResultLabel');
+    var paper=document.getElementById('pwaPaperCount');
+    var paperRemainder=document.getElementById('pwaPaperRemainder');
+    var remUsd=document.getElementById('pwaRemainderUsd');
+    var remIqd=document.getElementById('pwaRemainderIqd');
+    var rate=Number(appState.ratePer100);
+    var amount=pwaCalcInputNumber();
+
+    input.value=String(pwaCalcState.rawAmount||'0');
+    if(unit)unit.textContent=pwaCalcState.directionUsd?'USD':'د.ع';
+    if(resultLabel)resultLabel.textContent=pwaCalcState.directionUsd?'إلى دينار':'إلى دولار';
+    if(!Number.isFinite(rate)||rate<=0){
+      result.textContent='—';
+      if(resultUnit)resultUnit.textContent=pwaCalcState.directionUsd?'د.ع':'USD';
+      if(paper)paper.textContent='—';
+      if(paperRemainder)paperRemainder.textContent='المتبقي —';
+      if(remUsd)remUsd.textContent='— USD';
+      if(remIqd)remIqd.textContent='— د.ع';
+      return;
+    }
+
+    var perDollar=rate/100;
+    var usdAmount=pwaCalcState.directionUsd?amount:amount/perDollar;
+    var converted=pwaCalcState.directionUsd?amount*perDollar:usdAmount;
+    result.textContent=pwaCalcState.directionUsd?fmtCalc(Math.round(converted),0):fmtCalc(converted,2);
+    if(resultUnit)resultUnit.textContent=pwaCalcState.directionUsd?'د.ع':'USD';
+
+    var papers=Math.floor((usdAmount+1e-9)/100);
+    var remainderUsd=Math.max(0,usdAmount-papers*100);
+    if(remainderUsd<1e-9)remainderUsd=0;
+
+    if(paper)paper.textContent=(papers===1?'1':fmtCalc(papers,0))+' ورقة';
+    if(paperRemainder)paperRemainder.textContent='المتبقي '+pwaCalcFormatUsd(remainderUsd)+' USD';
+    if(remUsd)remUsd.textContent=pwaCalcFormatUsd(remainderUsd)+' USD';
+    if(remIqd)remIqd.textContent=fmtCalc(Math.round(remainderUsd*perDollar),0)+' د.ع';
+  }
+
+  function initPwaCalculator(){
+    var screen=document.getElementById('pwaCalculatorScreen');
+    if(!screen||screen.dataset.calculatorReady==='1')return;
+    screen.dataset.calculatorReady='1';
+    screen.querySelectorAll('[data-pwa-key]').forEach(function(button){
+      button.addEventListener('click',function(){
+        pwaCalcPress(button);
+        pwaCalcApplyKey(button.getAttribute('data-pwa-key'));
+      });
+    });
+    screen.querySelectorAll('[data-pwa-quick]').forEach(function(button){
+      button.addEventListener('click',function(){
+        pwaCalcState.rawAmount=button.getAttribute('data-pwa-quick')||'0';
+        pwaCalcPress(button);
+        renderPwaCalculator();
+      });
+    });
+    renderPwaCalculator();
   }
   var FAV_KEY='dolary.pwaFavorites.v1',UNREAD_KEY='dolary.pwaUnread.v1',HISTORY_KEY='dolary.priceAlertHistory.v1',ALERT_KEY='dolary.priceAlert.v1',KNOWN_KEY='dolary.pwaKnownNotification.v1',RATES_CACHE_KEY='dolary.pwaRatesCache.v1';
   var firstHistoryCheck=true,lastHistorySig='';
@@ -170,7 +306,7 @@
     if(id==='pwaPrivacyScreen'){var privacyBack=document.getElementById('pwaPrivacyBack');if(privacyBack)privacyBack.focus();}
     if(id==='pwaNotificationsScreen'){setUnread(0);var h=history(),top=sig(h[0]);if(top){lastHistorySig=top;try{localStorage.setItem(KNOWN_KEY,top);}catch(_){} }try{if(navigator.clearAppBadge)navigator.clearAppBadge();}catch(_){}try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({type:'DOLARY_MARK_ALL_READ'});}catch(_){}renderNotifications();}
     if(id==='pwaSettingsScreen')renderAlertForm();
-    if(id==='pwaCalculatorScreen'){try{window.dispatchEvent(new CustomEvent('dolary-calculator-opened'));}catch(_){} }
+    if(id==='pwaCalculatorScreen'){initPwaCalculator();renderPwaCalculator();try{window.dispatchEvent(new CustomEvent('dolary-calculator-opened'));}catch(_){} }
   }
   // Android system Back: navigate within the PWA first; return false to let Android exit the Activity.
   window.handleBack=function(){
@@ -261,6 +397,7 @@
 
   async function loadRates(){try{var shared=window.__dolaryRatesData;if(shared&&Array.isArray(shared.cities)){applyRatesData(shared,false);try{localStorage.setItem(RATES_CACHE_KEY,JSON.stringify({data:shared,savedAt:new Date().toISOString()}));}catch(_){}return;}}catch(_){}try{var r=await fetch('https://dolary.aehmnazar-1234533.workers.dev/api/rates',{cache:'no-store',headers:{Accept:'application/json'}});if(!r.ok)throw new Error('rates');var data=await r.json();applyRatesData(data,false);try{localStorage.setItem(RATES_CACHE_KEY,JSON.stringify({data:data,savedAt:new Date().toISOString()}));}catch(_){}return;}catch(_){ }var cached=readJson(RATES_CACHE_KEY,null);if(cached&&cached.data){try{applyRatesData(cached.data,true);return;}catch(__){}}appState.rateError=true;appState.updatedAt=null;renderHome();renderFavorites();renderAlertForm();notifyCalculatorState();}
   document.querySelectorAll('.pwa-nav-item').forEach(function(b){b.addEventListener('click',function(){var screen=b.getAttribute('data-pwa-screen');showScreen(screen);});});
+  initPwaCalculator();
   document.querySelectorAll('[data-pwa-go]').forEach(function(b){b.addEventListener('click',function(){showScreen(b.getAttribute('data-pwa-go'));});});
   document.getElementById('pwaNotificationBell').addEventListener('click',function(){showScreen('pwaNotificationsScreen');});
   document.getElementById('pwaNotificationsBack').addEventListener('click',function(){showScreen('pwaHomeScreen');});
