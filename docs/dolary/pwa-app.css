@@ -658,11 +658,66 @@ html.pwa-mode body{background:var(--bg)!important;color:var(--text)!important}
 #pwaApp .pwa-calc-key span{font-size:6.5px;color:var(--muted);line-height:1;font-weight:800}
 #pwaApp .pwa-calc-key:active,#pwaApp .pwa-calc-quick .calculator-quick:active{transform:scale(.955);background:var(--surface-2)}
 
-#pwaApp .bottom-nav{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:12px;right:12px;width:auto;max-width:496px;margin-left:auto;margin-right:auto;height:64px;background:var(--nav-bg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:24px;box-shadow:0 12px 32px rgba(18,38,76,.16);display:grid;grid-template-columns:repeat(4,1fr);gap:4px;z-index:60;padding:6px}
-#pwaApp .nav-item{position:relative;min-height:48px;border:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:800;cursor:pointer;border-radius:18px;transition:background .28s,color .28s,transform .18s,box-shadow .28s}
-#pwaApp .nav-item svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#pwaApp .nav-item.active{color:var(--primary);background:var(--primary-soft);box-shadow:0 5px 16px rgba(23,105,255,.08)}
-#pwaApp .nav-item.active svg{transform:translateY(-1px) scale(1.08);stroke-width:2}
+#pwaApp > .pwa-bottom-nav{
+  position:fixed;
+  left:50%;
+  right:auto;
+  bottom:calc(12px + env(safe-area-inset-bottom));
+  width:min(496px,calc(100% - 24px));
+  height:64px;
+  margin:0;
+  padding:6px;
+  box-sizing:border-box;
+  transform:translateX(-50%);
+  background:var(--nav-bg);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--border);
+  border-radius:24px;
+  box-shadow:0 12px 32px rgba(18,38,76,.16);
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:4px;
+  z-index:60;
+}
+#pwaApp > .pwa-bottom-nav .pwa-nav-item{
+  position:relative;
+  min-width:0;
+  min-height:48px;
+  height:100%;
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  font:800 10px/1.15 inherit;
+  cursor:pointer;
+  border-radius:18px;
+  transition:background .28s,color .28s,transform .18s,box-shadow .28s;
+  box-sizing:border-box;
+}
+#pwaApp > .pwa-bottom-nav .pwa-nav-item svg{
+  width:22px;
+  height:22px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex:0 0 auto;
+}
+#pwaApp > .pwa-bottom-nav .pwa-nav-item.active{
+  color:var(--primary);
+  background:var(--primary-soft);
+  box-shadow:0 5px 16px rgba(23,105,255,.08);
+}
+#pwaApp > .pwa-bottom-nav .pwa-nav-item.active svg{
+  transform:translateY(-1px) scale(1.08);
+  stroke-width:2;
+}
 
 @media(max-width:380px){
   #pwaApp .pwa-main{padding-inline:12px}
@@ -705,49 +760,8 @@ html.pwa-mode body{background:var(--bg)!important;color:var(--text)!important}
   animation:pwaScreenEnter .36s cubic-bezier(.22,.8,.24,1) both;
 }
 
-/* Real nav element used by pwa-app.js */
-#pwaApp .pwa-bottom-nav.bottom-nav{
-  position:fixed;
-  left:50%;
-  right:auto;
-  bottom:calc(12px + env(safe-area-inset-bottom));
-  width:calc(100% - 24px);
-  max-width:496px;
-  height:64px;
-  margin:0;
-  padding:6px;
-  transform:translateX(-50%);
-  border:1px solid var(--border);
-  border-radius:24px;
-  background:var(--nav-bg);
-  backdrop-filter:blur(14px);
-  -webkit-backdrop-filter:blur(14px);
-  box-shadow:0 12px 32px rgba(18,38,76,.16);
-  z-index:60;
-  box-sizing:border-box;
-}
-
-#pwaApp .pwa-bottom-nav.bottom-nav .pwa-nav-item{
-  position:relative;
-  min-height:48px;
-  height:100%;
-  border:0;
-  border-radius:18px;
-  background:transparent;
-  color:var(--muted);
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  gap:3px;
-  font:800 10px/1.15 inherit;
-  cursor:pointer;
-  transition:background .28s,color .28s,transform .18s,box-shadow .28s;
-}
-
-#pwaApp .pwa-bottom-nav.bottom-nav .pwa-nav-item svg{
-  width:22px;
-  height:22px;
+/* Final PWA navigation guard: keep layout independent from the website nav. */
+#pwaApp > .pwa-bottom-nav .pwa-nav-item{min-width:0;}
   fill:none;
   stroke:currentColor;
   stroke-width:1.8;
