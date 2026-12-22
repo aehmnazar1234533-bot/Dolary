@@ -26,8 +26,6 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
     private var selectedProvince = "بغداد"
     private val latinNumber = NumberFormat.getNumberInstance(Locale.US).apply { isGroupingUsed = true; maximumFractionDigits = 0 }
     private val latinDecimal = NumberFormat.getNumberInstance(Locale.US).apply { isGroupingUsed = true; minimumFractionDigits = 0; maximumFractionDigits = 2 }
-    private lateinit var rateValue: TextView
-    private lateinit var rateProvince: TextView
     private lateinit var inputValue: TextView
     private lateinit var inputUnit: TextView
     private lateinit var resultLabel: TextView
@@ -65,35 +63,37 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
         top.addView(titleCol, LinearLayout.LayoutParams(0, dp(42), 1f))
 
         root.addView(top, LinearLayout.LayoutParams(-1, dp(42)))
-        val rateCard = card()
-        val rh = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        rh.addView(text("سعر الدولار", 10f, true), LinearLayout.LayoutParams(0, dp(20), 1f))
-        rateProvince = text(selectedProvince, 9f, true).apply { setTextColor(primary()); gravity = Gravity.CENTER; background = rounded(surface2(), 999); setPadding(dp(9),0,dp(9),0) }
-        rh.addView(rateProvince, LinearLayout.LayoutParams(dp(78), dp(23))); rateCard.addView(rh)
-        val rr = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
-        rateValue = text("—", 21f, true).apply { textDirection = View.TEXT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL }
-        rr.addView(rateValue, LinearLayout.LayoutParams(0, dp(29), 1f))
-        rr.addView(text("د.ع لكل 100 دولار", 8.5f).apply { setTextColor(muted()); gravity = Gravity.CENTER_VERTICAL }, LinearLayout.LayoutParams(dp(105), dp(26)))
-        rateCard.addView(rr); root.addView(rateCard, LinearLayout.LayoutParams(-1, dp(59)).apply { topMargin = dp(4) })
-        val summary = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        val resultCard = card().apply { setPadding(dp(13),dp(7),dp(13),dp(7)) }
-        resultLabel = text("التحويل إلى دينار", 8.5f).apply { setTextColor(muted()) }; resultCard.addView(resultLabel, LinearLayout.LayoutParams(-1, dp(17)))
-        val resultRow = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
-        resultValue = text("—", 22f, true).apply { textDirection = View.TEXT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL }
-        resultUnit = text("د.ع", 9f, true).apply { setTextColor(primary()); textDirection = View.TEXT_DIRECTION_LTR }
-        resultRow.addView(resultValue, LinearLayout.LayoutParams(0, dp(32), 1f)); resultRow.addView(resultUnit, LinearLayout.LayoutParams(dp(34), dp(28)))
-        resultCard.addView(resultRow, LinearLayout.LayoutParams(-1, dp(32))); summary.addView(resultCard, LinearLayout.LayoutParams(0, dp(67), 1f).apply { marginStart = dp(4) })
-        val papersCard = card().apply { setPadding(dp(12),dp(7),dp(12),dp(7)) }
-        papersCard.addView(text("أوراق \$100", 8.5f).apply { setTextColor(muted()) }, LinearLayout.LayoutParams(-1, dp(17)))
-        papersValue = text("0 ورقة", 15f, true).apply { textDirection = View.TEXT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL }; papersCard.addView(papersValue, LinearLayout.LayoutParams(-1, dp(24)))
-        papersRemainder = text("المتبقي 0 USD", 8f).apply { setTextColor(muted()); textDirection = View.TEXT_DIRECTION_LTR }; papersCard.addView(papersRemainder, LinearLayout.LayoutParams(-1, dp(15)))
-        summary.addView(papersCard, LinearLayout.LayoutParams(0, dp(67), 1f)); root.addView(summary, LinearLayout.LayoutParams(-1, dp(67)).apply { topMargin = dp(5) })
         val remCard = card().apply { setPadding(dp(14),dp(6),dp(14),dp(6)) }
         val remHead = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         remHead.addView(text("المتبقي من الدولار", 8.5f, true), LinearLayout.LayoutParams(0, dp(18), 1f))
-        remainingIqd = text("—", 8f).apply { setTextColor(muted()); textDirection = View.TEXT_DIRECTION_LTR }; remHead.addView(remainingIqd, LinearLayout.LayoutParams(dp(105), dp(18))); remCard.addView(remHead)
-        remainingValue = text("0 USD", 14f, true).apply { textDirection = View.TEXT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL }; remCard.addView(remainingValue, LinearLayout.LayoutParams(-1, dp(23)))
+        remainingIqd = text("—", 8f).apply { setTextColor(muted()); textDirection = View.TEXT_DIRECTION_LTR }
+        remHead.addView(remainingIqd, LinearLayout.LayoutParams(dp(105), dp(18)))
+        remCard.addView(remHead)
+        remainingValue = text("0 USD", 14f, true).apply { textDirection = View.TEXT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL }
+        remCard.addView(remainingValue, LinearLayout.LayoutParams(-1, dp(23)))
         root.addView(remCard, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(5) })
+
+        val summary = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val resultCard = card().apply { setPadding(dp(13),dp(7),dp(13),dp(7)) }
+        resultLabel = text("التحويل إلى دينار", 8.5f).apply { setTextColor(muted()) }
+        resultCard.addView(resultLabel, LinearLayout.LayoutParams(-1, dp(17)))
+        val resultRow = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
+        resultValue = text("—", 22f, true).apply { textDirection = View.TEXT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL }
+        resultUnit = text("د.ع", 9f, true).apply { setTextColor(primary()); textDirection = View.TEXT_DIRECTION_LTR }
+        resultRow.addView(resultValue, LinearLayout.LayoutParams(0, dp(32), 1f))
+        resultRow.addView(resultUnit, LinearLayout.LayoutParams(dp(34), dp(28)))
+        resultCard.addView(resultRow, LinearLayout.LayoutParams(-1, dp(32)))
+        summary.addView(resultCard, LinearLayout.LayoutParams(0, dp(67), 1f).apply { marginStart = dp(4) })
+
+        val papersCard = card().apply { setPadding(dp(12),dp(7),dp(12),dp(7)) }
+        papersCard.addView(text("أوراق \$100", 8.5f).apply { setTextColor(muted()) }, LinearLayout.LayoutParams(-1, dp(17)))
+        papersValue = text("0 ورقة", 15f, true).apply { textDirection = View.TEXT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL }
+        papersCard.addView(papersValue, LinearLayout.LayoutParams(-1, dp(24)))
+        papersRemainder = text("المتبقي 0 USD", 8f).apply { setTextColor(muted()); textDirection = View.TEXT_DIRECTION_LTR }
+        papersCard.addView(papersRemainder, LinearLayout.LayoutParams(-1, dp(15)))
+        summary.addView(papersCard, LinearLayout.LayoutParams(0, dp(67), 1f))
+        root.addView(summary, LinearLayout.LayoutParams(-1, dp(67)).apply { topMargin = dp(5) })
+
         val inputCard = card().apply { setPadding(dp(14),dp(6),dp(14),dp(6)) }
         val ih = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         ih.addView(text("المبلغ", 9.5f, true), LinearLayout.LayoutParams(0, dp(18), 1f))
@@ -115,13 +115,14 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 layoutDirection = View.LAYOUT_DIRECTION_LTR
+                gravity = Gravity.CENTER
             }
             values.forEachIndexed { i, key ->
                 val b = keyButton(key)
                 b.setOnClickListener { handleKey(key) }
                 row.addView(
                     b,
-                    LinearLayout.LayoutParams(0, dp(62), 1f).apply {
+                    LinearLayout.LayoutParams(dp(62), dp(62)).apply {
                         if (i > 0) marginStart = dp(6)
                     }
                 )
@@ -146,6 +147,8 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
         setPadding(0,0,0,0)
         isAllCaps=false
         setTextColor(textColor())
+        elevation=0f
+        stateListAnimator=null
         background=statefulBackground(surface2(),primary(),999)
         setOnTouchListener { v,event ->
             when(event.actionMasked){
@@ -167,7 +170,9 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
         setPadding(0,0,0,0)
         isAllCaps=false
         setTextColor(when(key){"C"->danger();"⌫"->muted();"$ ⇄ د.ع"->primary();else->textColor()})
-        background=statefulBackground(surface(),when(key){"C"->danger();"$ ⇄ د.ع"->primary();else->border()},17)
+        elevation=0f
+        stateListAnimator=null
+        background=statefulBackground(surface(),when(key){"C"->danger();"$ ⇄ د.ع"->primary();else->border()},999)
         setOnTouchListener { v,event ->
             when(event.actionMasked){
                 android.view.MotionEvent.ACTION_DOWN -> animatePressDown(v)
@@ -302,10 +307,10 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
 
     private fun render(){
         rateProvince.text=selectedProvince
-        if(ratePer100<=BigDecimal.ZERO){ rateValue.text="السعر غير متاح"; resultLabel.text=if(directionUsd)"التحويل إلى دينار" else "التحويل إلى دولار"; resultValue.text="—"; resultUnit.text=if(directionUsd)"د.ع" else "USD"; remainingValue.text="—"; remainingIqd.text="السعر غير متاح حالياً"; papersValue.text="—"; papersRemainder.text="المتبقي —"; inputValue.text=formatInput(rawAmount); inputUnit.text=if(directionUsd)"USD" else "د.ع"; return }
+        if(ratePer100<=BigDecimal.ZERO){ resultLabel.text=if(directionUsd)"التحويل إلى دينار" else "التحويل إلى دولار"; resultValue.text="—"; resultUnit.text=if(directionUsd)"د.ع" else "USD"; remainingValue.text="—"; remainingIqd.text="السعر غير متاح حالياً"; papersValue.text="—"; papersRemainder.text="المتبقي —"; inputValue.text=formatInput(rawAmount); inputUnit.text=if(directionUsd)"USD" else "د.ع"; return }
         val perDollar=ratePer100.divide(BigDecimal(100),8,RoundingMode.HALF_UP); val input=rawAmount.toBigDecimalOrNull()?.max(BigDecimal.ZERO)?:BigDecimal.ZERO; val usdAmount=if(directionUsd)input else input.divide(perDollar,8,RoundingMode.HALF_UP); val converted=if(directionUsd)input.multiply(perDollar) else usdAmount
         val papers=usdAmount.divide(BigDecimal(100),0,RoundingMode.FLOOR).toInt(); val paperUsd=BigDecimal(papers).multiply(BigDecimal(100)); val remainderUsd=(usdAmount-paperUsd).max(BigDecimal.ZERO); val remainderIqd=remainderUsd.multiply(perDollar)
-        rateValue.text=latinNumber.format(ratePer100.toDouble()); inputValue.text=formatInput(rawAmount); inputUnit.text=if(directionUsd)"USD" else "د.ع"; resultLabel.text=if(directionUsd)"التحويل إلى دينار" else "التحويل إلى دولار"; resultValue.text=if(directionUsd)latinNumber.format(converted.setScale(0,RoundingMode.HALF_UP).toDouble()) else latinDecimal.format(converted.toDouble()); resultUnit.text=if(directionUsd)"د.ع" else "USD"
+        inputValue.text=formatInput(rawAmount); inputUnit.text=if(directionUsd)"USD" else "د.ع"; resultLabel.text=if(directionUsd)"التحويل إلى دينار" else "التحويل إلى دولار"; resultValue.text=if(directionUsd)latinNumber.format(converted.setScale(0,RoundingMode.HALF_UP).toDouble()) else latinDecimal.format(converted.toDouble()); resultUnit.text=if(directionUsd)"د.ع" else "USD"
         papersValue.text=(if(papers==1)"1" else latinNumber.format(papers.toLong()))+" ورقة"; papersRemainder.text="المتبقي "+formatUsd(remainderUsd); remainingValue.text=formatUsd(remainderUsd); remainingIqd.text=latinNumber.format(remainderIqd.setScale(0,RoundingMode.HALF_UP).toDouble())+" د.ع"
     }
     private fun formatUsd(value:BigDecimal)=latinDecimal.format(value.setScale(2,RoundingMode.HALF_UP).toDouble())+" USD"
