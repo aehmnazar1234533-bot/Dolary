@@ -81,6 +81,7 @@ class MainActivity : AppCompatActivity() {
     private var calculatorAdLoaded = false
     private var calculatorAdActive = false
     private var nativeCalculatorVisible = false
+    private var adSuppressedByModal = false
     private var normalAdLoaded = false
     private var normalAdHeightPx = 0
     private var mainPageLoaded = false
@@ -962,6 +963,11 @@ class MainActivity : AppCompatActivity() {
         ) {
             runOnUiThread {
                 if (calculatorAdActive) return@runOnUiThread
+                if (adSuppressedByModal) {
+                    adView?.visibility = View.INVISIBLE
+                    adContainer.visibility = View.INVISIBLE
+                    return@runOnUiThread
+                }
                 if (!visible || width <= 0f || height <= 0f || !normalAdLoaded) {
                     adContainer.visibility = View.INVISIBLE
                     return@runOnUiThread
@@ -1044,6 +1050,24 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+        @JavascriptInterface
+        fun setAdModalOpen(open: Boolean) {
+            runOnUiThread {
+                if (calculatorAdActive) return@runOnUiThread
+                adSuppressedByModal = open
+                if (open) {
+                    adView?.visibility = View.INVISIBLE
+                    adContainer.visibility = View.INVISIBLE
+                } else {
+                    // The WebView will immediately report the current HTML ad slot bounds again.
+                    webView.evaluateJavascript(
+                        "window.requestNativeAdSlotSync && window.requestNativeAdSlotSync();",
+                        null
+                    )
+                }
+            }
+        }
+
         @JavascriptInterface
         fun setCalculatorBannerVisible(visible: Boolean) {
             runOnUiThread {
