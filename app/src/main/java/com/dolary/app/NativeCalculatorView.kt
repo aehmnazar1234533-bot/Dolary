@@ -120,7 +120,7 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
                 b.setOnClickListener { handleKey(key); animatePress(b) }
                 row.addView(
                     b,
-                    LinearLayout.LayoutParams(0, dp(54), 1f).apply {
+                    LinearLayout.LayoutParams(0, dp(64), 1f).apply {
                         if (i > 0) marginStart = dp(4)
                     }
                 )
