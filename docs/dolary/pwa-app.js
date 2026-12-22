@@ -309,7 +309,7 @@
   }
 
   function pwaCalcInputNumber(){
-    var n=Number(String(pwaCalcState.rawAmount||'0'));
+    var n=Number(String(pwaCalcState.rawAmount||'0').replace(/,/g,''));
     return Number.isFinite(n)&&n>=0?n:0;
   }
 
@@ -357,7 +357,10 @@
     var rate=Number(appState.ratePer100);
     var amount=pwaCalcInputNumber();
 
-    input.value=String(pwaCalcState.rawAmount||'0');
+    var rawDisplay=String(pwaCalcState.rawAmount||'0');
+    var displayParts=rawDisplay.split('.');
+    var displayWhole=(displayParts[0]||'0').replace(/\B(?=(\d{3})+(?!\d))/g,',');
+    input.value=displayParts.length>1?displayWhole+'.'+displayParts.slice(1).join(''):displayWhole;
     if(unit)unit.textContent=pwaCalcState.directionUsd?'USD':'د.ع';
     if(resultLabel)resultLabel.textContent=pwaCalcState.directionUsd?'إلى دينار':'إلى دولار';
     if(!Number.isFinite(rate)||rate<=0){
@@ -384,9 +387,7 @@
     if(paper)paper.textContent=(papers===1?'1':fmtCalc(papers,0))+' ورقة';
     if(paperRemainder)paperRemainder.textContent='المتبقي '+pwaCalcFormatUsd(remainderUsd)+' USD';
     var remIqdValue=document.getElementById('pwaRemainderIqdValue');
-     if(remIqdValue)remIqdValue.textContent=fmtCalc(Math.round(remainderUsd*perDollar),0)+' د.ع';
-    var remIqdValue=document.getElementById('pwaRemainderIqdValue');
-     if(remIqdValue)remIqdValue.textContent=fmtCalc(Math.round(remainderUsd*perDollar),0)+' د.ع';
+    if(remIqdValue)remIqdValue.textContent=fmtCalc(Math.round(remainderUsd*perDollar),0)+' د.ع';
   }
 
   function initPwaCalculator(){
