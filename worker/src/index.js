@@ -563,7 +563,7 @@ async function api(request, env) {
 
   if (url.pathname === "/api/rates" && request.method === "GET") {
     try {
-      const data = await fetchMarketRates({ crossCheck: true });
+      const data = await fetchMarketRates({ crossCheck: false });
       const response = json(data, 200, origin, env);
       response.headers.set("Cache-Control", "public, max-age=60, s-maxage=600");
       return response;
