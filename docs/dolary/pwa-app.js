@@ -118,6 +118,7 @@
     var root=document.documentElement, target=document.getElementById('pwaApp');
     if(target)target.setAttribute('data-pwa-theme',dark?'dark':'light');
     root.classList.toggle('theme-dark',dark);
+    if(document.body){document.body.style.background=dark?'#09111e':'#f3f6fb';document.body.style.color=dark?'#f1f5fb':'#0f1a2b';}
     document.querySelectorAll('[data-pwa-theme-mode]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-pwa-theme-mode')===mode);});
     var hint=document.getElementById('pwaThemeHint');if(hint)hint.textContent=mode==='dark'?'الوضع الليلي مفعّل':mode==='light'?'الوضع الفاتح مفعّل':'يتبع إعدادات الجهاز تلقائياً';
   }
@@ -145,7 +146,7 @@
     var list=document.getElementById('pwaFavoritesList');if(!list)return;
     var items=Array.from(list.children);
     items.sort(function(a,b){
-      var av=Number((a.querySelector('.pwa-city-rate,.rate-value')||{}).textContent||'').replace?Number(((a.querySelector('.pwa-city-rate,.rate-value')||{}).textContent||'').replace(/[^0-9.]/g,'')):0;
+      var av=Number(((a.querySelector('.pwa-city-rate,.rate-value')||{}).textContent||'').replace(/[^0-9.]/g,''))||0;
       var bv=Number(((b.querySelector('.pwa-city-rate,.rate-value')||{}).textContent||'').replace(/[^0-9.]/g,''))||0;
       if(mode==='name')return String((a.querySelector('.pwa-city-copy strong,.city-name')||{}).textContent||'').localeCompare(String((b.querySelector('.pwa-city-copy strong,.city-name')||{}).textContent||''),'ar');
       return mode==='low'?av-bv:bv-av;
