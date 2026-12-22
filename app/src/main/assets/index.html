@@ -1133,10 +1133,12 @@ button:disabled {
   overflow:hidden;
   border-radius:20px;
   touch-action:pan-y;
+  isolation:isolate;
 }
 #notificationsScreen .notification-swipe-actions{
   position:absolute;
-  inset:0 0 0 auto;
+  inset-inline-end:0;
+  inset-block:0;
   width:112px;
   display:flex;
   align-items:stretch;
@@ -1146,10 +1148,12 @@ button:disabled {
   border:1px solid var(--border);
   border-radius:20px;
   overflow:hidden;
+  z-index:0;
 }
 #notificationsScreen .notification-swipe-action{
   width:56px;
   height:100%;
+  min-height:82px;
   border:0;
   display:flex;
   flex-direction:column;
@@ -1160,6 +1164,7 @@ button:disabled {
   font-size:9px;
   font-weight:900;
   cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
 }
 #notificationsScreen .notification-swipe-action svg{
   width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round
@@ -1169,12 +1174,19 @@ button:disabled {
 #notificationsScreen .notification-swipe-card{
   position:relative;
   z-index:1;
-  transform:translateX(0);
-  transition:transform .2s cubic-bezier(.22,.8,.2,1);
+  transform:translate3d(0,0,0);
+  transition:transform .24s cubic-bezier(.22,.8,.2,1);
   will-change:transform;
 }
-#notificationsScreen .notification-swipe-wrap.open .notification-swipe-card{transform:translateX(112px)}
-#notificationsScreen .notification-swipe-wrap.dragging .notification-swipe-card{transition:none}
+#notificationsScreen .notification-swipe-wrap.open .notification-swipe-card{
+  transform:translate3d(112px,0,0);
+}
+#notificationsScreen .notification-swipe-wrap.dragging .notification-swipe-card{
+  transition:none;
+}
+#notificationsScreen .notification-swipe-wrap.open{
+  box-shadow:0 8px 22px rgba(0,0,0,.10);
+}
 @media(max-width:380px){
   #notificationsScreen .notification-page-title-actions{gap:6px}
   #notificationsScreen .notification-clear-btn span{display:none}
@@ -2012,47 +2024,128 @@ function clearAllNotifications(){
   updateNotificationBadge();
   showToast("تم حذف كل التنبيهات");
 }
+function closeAllNotificationSwipes(except=null){
+  document.querySelectorAll("#notificationFeed .notification-swipe-wrap.open").forEach(wrap=>{
+    if(wrap!==except) wrap.classList.remove("open");
+  });
+}
 function wireNotificationGestures(){
   const wraps=document.querySelectorAll("#notificationFeed .notification-swipe-wrap");
   wraps.forEach(wrap=>{
     if(wrap.dataset.wired==="1") return;
     wrap.dataset.wired="1";
-    let startX=0,startY=0,lastX=0,dragging=false;
-    wrap.addEventListener("touchstart",(e)=>{
-      if(!e.touches.length)return;
-      const t=e.touches[0];
-      startX=lastX=t.clientX; startY=t.clientY; dragging=false;
-      wrap.classList.remove("open");
-    },{passive:true});
-    wrap.addEventListener("touchmove",(e)=>{
-      if(!e.touches.length)return;
-      const t=e.touches[0];
-      const dx=t.clientX-startX, dy=t.clientY-startY;
-      if(Math.abs(dy)>Math.abs(dx) && Math.abs(dy)>8)return;
-      if(dx<=0)return;
-      if(Math.abs(dx)>8) dragging=true;
-      lastX=t.clientX;
-      const distance=Math.min(112,dx);
-      const card=wrap.querySelector(".notification-swipe-card");
-      if(card){
-        wrap.classList.add("dragging");
-        card.style.transform=`translateX(${distance}px)`;
-      }
-    },{passive:true});
-    wrap.addEventListener("touchend",()=>{
-      const dx=lastX-startX;
-      const card=wrap.querySelector(".notification-swipe-card");
+
+    let startX=0;
+    let startY=0;
+    let currentX=0;
+    let directionLocked=false;
+    let horizontalGesture=false;
+    let verticalGesture=false;
+    let moved=false;
+
+    const card=wrap.querySelector(".notification-swipe-card");
+    if(!card) return;
+
+    const setProgress=(x)=>{
+      const dx=Math.max(0,Math.min(112,x-startX));
+      card.style.setProperty("--swipe-x",`${dx}px`);
+      card.style.transform=`translate3d(${dx}px,0,0)`;
+      return dx;
+    };
+
+    const finishGesture=()=>{
+      const dx=Math.max(0,currentX-startX);
+      card.style.removeProperty("--swipe-x");
+      card.style.transform="";
       wrap.classList.remove("dragging");
-      if(card) card.style.transform="";
-      if(dx>52 && dragging){
-        wrap.classList.add("open");
-      } else if(dx<=20){
+
+      if(verticalGesture) {
+        wrap.classList.remove("open");
+        return;
+      }
+
+      if(horizontalGesture){
+        if(dx>=56){
+          closeAllNotificationSwipes(wrap);
+          wrap.classList.add("open");
+        } else {
+          wrap.classList.remove("open");
+        }
+      }
+    };
+
+    wrap.addEventListener("pointerdown",(e)=>{
+      if(e.pointerType==="mouse" && e.button!==0) return;
+      if(e.target.closest("[data-notification-action]")) return;
+      closeAllNotificationSwipes(wrap);
+      startX=currentX=e.clientX;
+      startY=e.clientY;
+      directionLocked=false;
+      horizontalGesture=false;
+      verticalGesture=false;
+      moved=false;
+      try{ wrap.setPointerCapture(e.pointerId); }catch(_){}
+    });
+
+    wrap.addEventListener("pointermove",(e)=>{
+      if(startX===0 && startY===0) return;
+      const dx=e.clientX-startX;
+      const dy=e.clientY-startY;
+      if(!directionLocked){
+        if(Math.abs(dx)<8 && Math.abs(dy)<8) return;
+        directionLocked=true;
+        if(Math.abs(dx)>Math.abs(dy) && dx>0){
+          horizontalGesture=true;
+          verticalGesture=false;
+          wrap.classList.add("dragging");
+        }else{
+          verticalGesture=true;
+          horizontalGesture=false;
+          wrap.classList.remove("dragging","open");
+        }
+      }
+      if(verticalGesture) return;
+      if(!horizontalGesture) return;
+      moved=true;
+      currentX=e.clientX;
+      setProgress(currentX);
+      if(e.cancelable) e.preventDefault();
+    });
+
+    const end=(e)=>{
+      if(horizontalGesture && typeof e.clientX==="number") currentX=e.clientX;
+      finishGesture();
+      startX=0;
+      startY=0;
+      currentX=0;
+      directionLocked=false;
+      horizontalGesture=false;
+      verticalGesture=false;
+      moved=false;
+      try{ wrap.releasePointerCapture(e.pointerId); }catch(_){}
+    };
+
+    wrap.addEventListener("pointerup",end);
+    wrap.addEventListener("pointercancel",()=>{
+      wrap.classList.remove("dragging","open");
+      card.style.removeProperty("--swipe-x");
+      card.style.transform="";
+      startX=0;startY=0;currentX=0;
+      directionLocked=false;horizontalGesture=false;verticalGesture=false;moved=false;
+    });
+
+    wrap.addEventListener("click",(e)=>{
+      if(e.target.closest("[data-notification-action]")) return;
+      if(wrap.classList.contains("open")){
+        e.preventDefault();
         wrap.classList.remove("open");
       }
     });
   });
+
   document.querySelectorAll("#notificationFeed [data-notification-action]").forEach(button=>{
     button.addEventListener("click",(e)=>{
+      e.preventDefault();
       e.stopPropagation();
       const wrap=button.closest(".notification-swipe-wrap");
       const index=Number(wrap?.dataset.notificationIndex);
@@ -2065,6 +2158,18 @@ function wireNotificationGestures(){
     });
   });
 }
+
+if(!window.__notificationSwipeGlobalWired){
+  window.__notificationSwipeGlobalWired=true;
+  document.addEventListener("pointerdown",(e)=>{
+    const inside=e.target.closest("#notificationFeed .notification-swipe-wrap");
+    if(!inside) closeAllNotificationSwipes();
+  });
+  window.addEventListener("scroll",()=>{
+    closeAllNotificationSwipes();
+  },{passive:true});
+}
+
 function openProvince(name) {
   const p = provinces.find(x => x.name === name);
   if (!p) return;
