@@ -1971,11 +1971,31 @@ function fallbackCopy(text,done){
     showToast("تعذر نسخ التنبيه");
   }
 }
+function readHiddenNotificationKeys(){
+  try{
+    const value=JSON.parse(localStorage.getItem("dolaryHiddenNotificationKeys")||"[]");
+    return Array.isArray(value)?[...new Set(value.filter(x=>typeof x==="string"))]:[];
+  }catch(_){return [];}
+}
+function saveHiddenNotificationKeys(keys){
+  const unique=[...new Set(keys.filter(Boolean))].slice(-200);
+  localStorage.setItem("dolaryHiddenNotificationKeys",JSON.stringify(unique));
+}
 function deleteNotificationAt(index){
   const history=readNotificationHistory();
   if(index<0 || index>=history.length) return;
+  const item=history[index];
+  const key=notificationKey(item);
+  const hidden=readHiddenNotificationKeys();
+  if(key && !hidden.includes(key)) hidden.push(key);
+  saveHiddenNotificationKeys(hidden);
   history.splice(index,1);
   localStorage.setItem("dolaryNotificationHistory",JSON.stringify(normalizeNotificationHistory(history)));
+  const seenKey=localStorage.getItem("dolaryNotificationLastSeenKey")||"";
+  if(seenKey===key){
+    if(history.length) localStorage.setItem("dolaryNotificationLastSeenKey",notificationKey(history[0]));
+    else localStorage.removeItem("dolaryNotificationLastSeenKey");
+  }
   renderNotifications();
   updateNotificationBadge();
   showToast("تم حذف التنبيه");
@@ -1983,6 +2003,9 @@ function deleteNotificationAt(index){
 function clearAllNotifications(){
   const history=readNotificationHistory();
   if(!history.length){showToast("ماكو تنبيهات للحذف");return;}
+  const hidden=readHiddenNotificationKeys();
+  history.forEach(item=>hidden.push(notificationKey(item)));
+  saveHiddenNotificationKeys(hidden);
   localStorage.setItem("dolaryNotificationHistory","[]");
   localStorage.removeItem("dolaryNotificationLastSeenKey");
   renderNotifications();
@@ -2788,12 +2811,14 @@ window.setNativeNotificationHistory = function(jsonText){
   try {
     const nativeHistory = typeof jsonText === "string" ? JSON.parse(jsonText) : jsonText;
     if (!Array.isArray(nativeHistory)) return;
+    const hidden = new Set(readHiddenNotificationKeys());
+    const filteredNative = nativeHistory.filter(item => !hidden.has(notificationKey(item)));
     const local = JSON.parse(localStorage.getItem("dolaryNotificationHistory") || "[]");
-    const merged = [...nativeHistory, ...local];
+    const merged = [...filteredNative, ...local];
     const seen = new Set();
     const unique = [];
     for (const item of merged) {
-      const key = `${item.name}|${item.rate}|${item.change}|${item.time}`;
+      const key = notificationKey(item);
       if (!seen.has(key)) { seen.add(key); unique.push(item); }
     }
     localStorage.setItem("dolaryNotificationHistory", JSON.stringify(normalizeNotificationHistory(unique)));
