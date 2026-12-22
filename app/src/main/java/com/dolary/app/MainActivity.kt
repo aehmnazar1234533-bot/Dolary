@@ -716,13 +716,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadCalculatorAdWhenReady() {
-        if (!mainPageLoaded || !adConsentReady || calculatorAdRequested || calculatorAdLoaded || isFinishing || isDestroyed) return
-        val calculatorBanner = calculatorAdView ?: return
-        calculatorAdRequested = true
-        calculatorBanner.visibility = View.GONE
-        adView?.visibility = View.GONE
-        adContainer.visibility = View.INVISIBLE
-        calculatorBanner.loadAd(AdRequest.Builder().build())
+        // Calculator ads are intentionally disabled. The Native Calculator owns
+        // the full calculator area and does not reserve or request an ad slot.
+        calculatorAdRequested = false
+        calculatorAdLoaded = false
+        calculatorAdView?.visibility = View.GONE
+        if (calculatorAdActive) adContainer.visibility = View.INVISIBLE
     }
 
     private fun getCalculatorAdaptiveBannerSize(): AdSize {
@@ -811,6 +810,7 @@ class MainActivity : AppCompatActivity() {
         fun setCalculatorAdMode(calculatorActive: Boolean) {
             runOnUiThread {
                 this@MainActivity.calculatorAdActive = calculatorActive
+                // No calculator ad: always keep the shared ad container hidden on this screen.
                 val lp = adContainer.layoutParams as FrameLayout.LayoutParams
 
                 if (calculatorActive) {
