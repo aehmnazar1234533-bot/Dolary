@@ -675,6 +675,110 @@ html.pwa-mode body{background:var(--bg)!important;color:var(--text)!important}
 }
 
 
+/*
+  FINAL PWA UI FIXES
+  - Keep the floating bottom navigation centered; remove the legacy translate conflict.
+  - Preserve screen enter/leave transitions after the parity layer hides .screen by default.
+  - Reserve scroll space for the fixed top/bottom bars and safe-area insets.
+*/
+#pwaApp .pwa-main{
+  scroll-padding-top:calc(76px + env(safe-area-inset-top));
+  scroll-padding-bottom:calc(92px + env(safe-area-inset-bottom));
+}
+
+#pwaApp .pwa-screen{
+  scroll-margin-top:calc(76px + env(safe-area-inset-top));
+}
+
+#pwaApp .pwa-screen.is-leaving{
+  display:block!important;
+  position:absolute;
+  inset:0;
+  width:100%;
+  z-index:2;
+  pointer-events:none;
+  animation:pwaScreenLeave .30s cubic-bezier(.4,0,.7,1) both;
+}
+
+#pwaApp .pwa-screen.active.is-entering{
+  display:block!important;
+  animation:pwaScreenEnter .36s cubic-bezier(.22,.8,.24,1) both;
+}
+
+/* Real nav element used by pwa-app.js */
+#pwaApp .pwa-bottom-nav.bottom-nav{
+  position:fixed;
+  left:50%;
+  right:auto;
+  bottom:calc(12px + env(safe-area-inset-bottom));
+  width:calc(100% - 24px);
+  max-width:496px;
+  height:64px;
+  margin:0;
+  padding:6px;
+  transform:translateX(-50%);
+  border:1px solid var(--border);
+  border-radius:24px;
+  background:var(--nav-bg);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  box-shadow:0 12px 32px rgba(18,38,76,.16);
+  z-index:60;
+  box-sizing:border-box;
+}
+
+#pwaApp .pwa-bottom-nav.bottom-nav .pwa-nav-item{
+  position:relative;
+  min-height:48px;
+  height:100%;
+  border:0;
+  border-radius:18px;
+  background:transparent;
+  color:var(--muted);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  font:800 10px/1.15 inherit;
+  cursor:pointer;
+  transition:background .28s,color .28s,transform .18s,box-shadow .28s;
+}
+
+#pwaApp .pwa-bottom-nav.bottom-nav .pwa-nav-item svg{
+  width:22px;
+  height:22px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+#pwaApp .pwa-bottom-nav.bottom-nav .pwa-nav-item.active{
+  color:var(--primary);
+  background:var(--primary-soft);
+  box-shadow:0 5px 16px rgba(23,105,255,.08);
+}
+
+#pwaApp .pwa-bottom-nav.bottom-nav .pwa-nav-item.active svg{
+  transform:translateY(-1px) scale(1.08);
+  stroke-width:2;
+}
+
+#pwaApp .pwa-daily-card-section{
+  scroll-margin-top:calc(84px + env(safe-area-inset-top));
+}
+
+@media(max-width:380px){
+  #pwaApp .pwa-bottom-nav.bottom-nav{
+    width:calc(100% - 18px);
+    bottom:calc(8px + env(safe-area-inset-bottom));
+    height:62px;
+    border-radius:22px;
+  }
+}
+
 /* PWA AdSense slots — manual, responsive, non-overlay */
 #pwaApp .pwa-ad-slot{
   width:100%;
