@@ -2,7 +2,9 @@ name: Update Dolary rates cache
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    # GitHub cron cannot represent a true 40-minute cadence directly.
+    # Trigger every 20 minutes and let the cadence gate below enforce >=40 minutes between updates.
+    - cron: "*/20 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -15,7 +17,35 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Enforce 40-minute update cadence
+        id: cadence
+        shell: python
+        run: |
+          import json
+          import os
+          from datetime import datetime, timezone, timedelta
+
+          out = "worker/rates-cache.json"
+          should_update = True
+
+          if os.path.exists(out):
+              try:
+                  with open(out, "r", encoding="utf-8") as f:
+                      data = json.load(f)
+                  stamp = data.get("cache_generated_at")
+                  if stamp:
+                      last = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+                      age = datetime.now(timezone.utc) - last
+                      should_update = age >= timedelta(minutes=40)
+              except Exception:
+                  should_update = True
+
+          print(f"run_update={str(should_update).lower()}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"run_update={str(should_update).lower()}\n")
+
       - name: Fetch and parse Pasha Dollar
+        if: steps.cadence.outputs.run_update == 'true'
         shell: python
         run: |
           import html as html_lib
@@ -129,6 +159,7 @@ jobs:
               json.dump(payload, f, ensure_ascii=False, indent=2)
               f.write("\n")
       - name: Commit changed rates
+        if: steps.cadence.outputs.run_update == 'true'
         shell: bash
         run: |
           if git diff --quiet -- worker/rates-cache.json; then
