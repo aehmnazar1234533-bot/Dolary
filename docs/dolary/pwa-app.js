@@ -216,6 +216,17 @@
     var nav=q('.pwa-bottom-nav');if(nav)nav.classList.add('bottom-nav');
     app.querySelectorAll('.pwa-nav-item').forEach(function(b){b.classList.add('nav-item');});
     app.querySelectorAll('.pwa-calc-card,.pwa-native-calc').forEach(function(x){x.classList.add('calculator-new');});
+    app.querySelectorAll('[data-pwa-key]').forEach(function(b){
+      b.classList.add('pwa-calc-key');
+      var key=b.getAttribute('data-pwa-key');
+      if(key==='C')b.classList.add('key-clear','danger');
+      else if(key==='backspace')b.classList.add('key-delete','muted');
+      else if(key==='toggle'){
+        b.classList.add('key-swap','primary');
+        if(!b.querySelector('.calculator-currency-pair'))b.innerHTML='<span class="calculator-currency-pair"><b>$</b><i>⇄</i><b>د.ع</b></span>';
+      }
+    });
+    app.querySelectorAll('[data-pwa-quick]').forEach(function(b){b.classList.add('calculator-quick');});
     var calc=q('#pwaCalculatorScreen');if(calc)calc.classList.add('calculator-screen-new');
     decoratePwaRows();applyPwaTheme();startPwaAutoUpdate();
     var observer=new MutationObserver(function(){decoratePwaRows();});
