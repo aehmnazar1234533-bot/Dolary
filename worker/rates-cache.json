@@ -1,0 +1,237 @@
+{
+  "ok": true,
+  "source": "pashadollar-public",
+  "source_url": "https://pashadollar.com/en/dollar",
+  "updated_at": "2026-12-22T07:17:00.000Z",
+  "cache_generated_at": "2026-12-22T19:26:35.691Z",
+  "cities": [
+    {
+      "slug": "baghdad",
+      "name_ar": "بغداد",
+      "name": {
+        "ar": "بغداد"
+      },
+      "usd_iqd_per_100": 168500,
+      "buy_iqd_per_100": 168450,
+      "sell_iqd_per_100": 168500,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    },
+    {
+      "slug": "erbil",
+      "name_ar": "أربيل",
+      "name": {
+        "ar": "أربيل"
+      },
+      "usd_iqd_per_100": 168400,
+      "buy_iqd_per_100": 168350,
+      "sell_iqd_per_100": 168400,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    },
+    {
+      "slug": "slemani",
+      "name_ar": "السليمانية",
+      "name": {
+        "ar": "السليمانية"
+      },
+      "usd_iqd_per_100": 168450,
+      "buy_iqd_per_100": 168400,
+      "sell_iqd_per_100": 168450,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    },
+    {
+      "slug": "basra",
+      "name_ar": "البصرة",
+      "name": {
+        "ar": "البصرة"
+      },
+      "usd_iqd_per_100": 168550,
+      "buy_iqd_per_100": 168450,
+      "sell_iqd_per_100": 168550,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    },
+    {
+      "slug": "najaf",
+      "name_ar": "النجف",
+      "name": {
+        "ar": "النجف"
+      },
+      "usd_iqd_per_100": 168550,
+      "buy_iqd_per_100": 168450,
+      "sell_iqd_per_100": 168550,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    },
+    {
+      "slug": "karbala",
+      "name_ar": "كربلاء",
+      "name": {
+        "ar": "كربلاء"
+      },
+      "usd_iqd_per_100": 168550,
+      "buy_iqd_per_100": 168450,
+      "sell_iqd_per_100": 168550,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    },
+    {
+      "slug": "kirkuk",
+      "name_ar": "كركوك",
+      "name": {
+        "ar": "كركوك"
+      },
+      "usd_iqd_per_100": 168525,
+      "buy_iqd_per_100": 168325,
+      "sell_iqd_per_100": 168525,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    },
+    {
+      "slug": "duhok",
+      "name_ar": "دهوك",
+      "name": {
+        "ar": "دهوك"
+      },
+      "usd_iqd_per_100": 168500,
+      "buy_iqd_per_100": 168450,
+      "sell_iqd_per_100": 168500,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    },
+    {
+      "slug": "mosul",
+      "name_ar": "الموصل",
+      "name": {
+        "ar": "الموصل"
+      },
+      "usd_iqd_per_100": 168500,
+      "buy_iqd_per_100": 168300,
+      "sell_iqd_per_100": 168500,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    },
+    {
+      "slug": "babylon",
+      "name_ar": "بابل",
+      "name": {
+        "ar": "بابل"
+      },
+      "usd_iqd_per_100": 168625,
+      "buy_iqd_per_100": 168375,
+      "sell_iqd_per_100": 168625,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    },
+    {
+      "slug": "diyala",
+      "name_ar": "ديالى",
+      "name": {
+        "ar": "ديالى"
+      },
+      "usd_iqd_per_100": 168650,
+      "buy_iqd_per_100": 168350,
+      "sell_iqd_per_100": 168650,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    },
+    {
+      "slug": "anbar",
+      "name_ar": "الأنبار",
+      "name": {
+        "ar": "الأنبار"
+      },
+      "usd_iqd_per_100": 168700,
+      "buy_iqd_per_100": 168300,
+      "sell_iqd_per_100": 168700,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    },
+    {
+      "slug": "saladin",
+      "name_ar": "صلاح الدين",
+      "name": {
+        "ar": "صلاح الدين"
+      },
+      "usd_iqd_per_100": 168600,
+      "buy_iqd_per_100": 168400,
+      "sell_iqd_per_100": 168600,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    },
+    {
+      "slug": "wasit",
+      "name_ar": "واسط",
+      "name": {
+        "ar": "واسط"
+      },
+      "usd_iqd_per_100": 168725,
+      "buy_iqd_per_100": 168275,
+      "sell_iqd_per_100": 168725,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    },
+    {
+      "slug": "qadisiyah",
+      "name_ar": "القادسية",
+      "name": {
+        "ar": "القادسية"
+      },
+      "usd_iqd_per_100": 168600,
+      "buy_iqd_per_100": 168400,
+      "sell_iqd_per_100": 168600,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    },
+    {
+      "slug": "muthanna",
+      "name_ar": "المثنى",
+      "name": {
+        "ar": "المثنى"
+      },
+      "usd_iqd_per_100": 168625,
+      "buy_iqd_per_100": 168375,
+      "sell_iqd_per_100": 168625,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    },
+    {
+      "slug": "dhi-qar",
+      "name_ar": "ذي قار",
+      "name": {
+        "ar": "ذي قار"
+      },
+      "usd_iqd_per_100": 168625,
+      "buy_iqd_per_100": 168375,
+      "sell_iqd_per_100": 168625,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    },
+    {
+      "slug": "maysan",
+      "name_ar": "ميسان",
+      "name": {
+        "ar": "ميسان"
+      },
+      "usd_iqd_per_100": 168625,
+      "buy_iqd_per_100": 168375,
+      "sell_iqd_per_100": 168625,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    },
+    {
+      "slug": "halabja",
+      "name_ar": "حلبجة",
+      "name": {
+        "ar": "حلبجة"
+      },
+      "usd_iqd_per_100": 168600,
+      "buy_iqd_per_100": 168300,
+      "sell_iqd_per_100": 168600,
+      "updated_at": "2026-12-22T07:17:00.000Z",
+      "source": "pashadollar-public"
+    }
+  ]
+}
