@@ -93,3 +93,142 @@ html.pwa-mode #pwaApp{display:block!important}
 @keyframes pwaAutoPushIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
 /* iPhone PWA: hide the legacy website calculator. The PWA uses #pwaCalculatorScreen only. */
 html.pwa-mode #convert{display:none!important}
+
+/* ===== PWA calculator — native-app parity ===== */
+#pwaCalculatorScreen .pwa-native-calc{display:grid;gap:8px}
+#pwaCalculatorScreen .pwa-calc-primary{
+  padding:10px 15px;
+  border:1px solid var(--line);
+  border-radius:20px;
+  background:var(--surface,#101a29);
+  box-shadow:none;
+}
+#pwaCalculatorScreen .pwa-calc-primary-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  min-height:20px;
+}
+#pwaCalculatorScreen .pwa-calc-primary-head strong{font-size:11px;font-weight:900}
+#pwaCalculatorScreen .pwa-calc-primary-head span{font-size:9px;color:var(--muted)}
+#pwaCalculatorScreen .pwa-calc-primary-value{
+  display:flex;
+  align-items:center;
+  direction:ltr;
+  min-height:44px;
+}
+#pwaCalculatorScreen .pwa-calc-primary-value strong{
+  flex:1;
+  min-width:0;
+  font-size:31px;
+  line-height:1.1;
+  font-weight:900;
+  color:var(--text);
+  text-align:left;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+#pwaCalculatorScreen .pwa-calc-primary-value span{
+  flex:0 0 auto;
+  width:42px;
+  color:#2f7de8;
+  font-size:10px;
+  font-weight:900;
+  text-align:right;
+}
+#pwaCalculatorScreen .pwa-calc-secondary{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#pwaCalculatorScreen .pwa-calc-mini{
+  min-width:0;
+  min-height:62px;
+  padding:7px 11px;
+  border:1px solid var(--line);
+  border-radius:18px;
+  background:var(--surface,#101a29);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+#pwaCalculatorScreen .pwa-calc-mini-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#pwaCalculatorScreen .pwa-calc-mini-head strong{font-size:9.5px;font-weight:900}
+#pwaCalculatorScreen .pwa-calc-mini-head span{font-size:8px;color:var(--muted);white-space:nowrap}
+#pwaCalculatorScreen .pwa-calc-mini>strong{margin-top:3px;font-size:14px;font-weight:900;direction:ltr;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pwaCalculatorScreen .pwa-calc-mini small{display:block;margin-top:2px;color:var(--muted);font-size:7.8px;direction:ltr;white-space:nowrap}
+#pwaCalculatorScreen .pwa-calc-input-card{
+  border:1px solid var(--line);
+  border-radius:19px;
+  background:var(--surface,#101a29);
+  padding:8px 13px 9px;
+}
+#pwaCalculatorScreen .pwa-calc-input-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px}
+#pwaCalculatorScreen .pwa-calc-input-head strong{font-size:10px;font-weight:900}
+#pwaCalculatorScreen .pwa-calc-input-head span{font-size:9px;font-weight:900;color:#2f7de8;background:rgba(47,125,232,.12);border-radius:999px;padding:5px 9px}
+#pwaCalculatorScreen #pwaCalcAmount{
+  display:block;
+  width:100%;
+  min-height:40px;
+  margin-top:1px;
+  padding:0;
+  border:0;
+  outline:0;
+  background:transparent;
+  color:var(--text);
+  font:900 30px/1.1 Tahoma,Arial,sans-serif;
+  direction:ltr;
+  text-align:left;
+  font-variant-numeric:tabular-nums;
+  -webkit-user-select:none;
+  user-select:none;
+}
+#pwaCalculatorScreen .pwa-calc-quick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#pwaCalculatorScreen .pwa-calc-quick button{
+  min-height:36px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:rgba(255,255,255,.035);
+  color:var(--text);
+  font:900 11px/1 "IBM Plex Sans Arabic",Tahoma,sans-serif;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+  transition:transform .09s ease,background .12s ease;
+}
+#pwaCalculatorScreen .pwa-calc-quick button:active,
+#pwaCalculatorScreen .pwa-calc-quick button.is-pressing{background:rgba(255,255,255,.11);transform:scale(.955)}
+#pwaCalculatorScreen .pwa-calc-keypad{display:grid;gap:7px;justify-items:center}
+#pwaCalculatorScreen .pwa-calc-keyrow{display:grid;grid-template-columns:repeat(4,68px);justify-content:center;gap:8px}
+#pwaCalculatorScreen .pwa-calc-keyrow button{
+  width:68px;
+  height:68px;
+  min-width:68px;
+  min-height:68px;
+  padding:0;
+  border:1px solid var(--line);
+  border-radius:50%;
+  background:var(--surface,#101a29);
+  color:var(--text);
+  box-shadow:none;
+  font:900 19px/1 Tahoma,Arial,sans-serif;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+  transition:background .08s ease,transform .09s ease,border-color .08s ease;
+}
+#pwaCalculatorScreen .pwa-calc-keyrow button:active,
+#pwaCalculatorScreen .pwa-calc-keyrow button.is-pressing{
+  background:color-mix(in srgb,var(--surface,#101a29) 78%,#000);
+  transform:scale(.95);
+}
+#pwaCalculatorScreen .pwa-calc-keyrow button.danger{color:#e0475a}
+#pwaCalculatorScreen .pwa-calc-keyrow button.muted{color:#7c8998}
+#pwaCalculatorScreen .pwa-calc-keyrow button.primary{color:#2f7de8;font-size:10px}
+@media(max-width:370px){
+  #pwaCalculatorScreen .pwa-calc-keyrow{grid-template-columns:repeat(4,64px);gap:7px}
+  #pwaCalculatorScreen .pwa-calc-keyrow button{width:64px;height:64px;min-width:64px;min-height:64px}
+}
+@media(prefers-reduced-motion:reduce){
+  #pwaCalculatorScreen .pwa-calc-quick button,
+  #pwaCalculatorScreen .pwa-calc-keyrow button{transition:none!important}
+}
