@@ -42,8 +42,8 @@ class RateWorker(context: Context, params: WorkerParameters) : Worker(context, p
 
         fun schedule(context: Context, intervalMinutes: Int) {
             val minutes = when (intervalMinutes) {
-                15, 30, 60 -> intervalMinutes
-                else -> 15
+                40 -> 40
+                else -> 40
             }.toLong()
             val request = PeriodicWorkRequestBuilder<RateWorker>(minutes, TimeUnit.MINUTES)
                 .setConstraints(
