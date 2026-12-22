@@ -1212,8 +1212,8 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setUpdateIntervalMinutes(minutes: Int) {
             val safe = when (minutes) {
-                15, 30, 60 -> minutes
-                else -> 15
+                40 -> 40
+                else -> 40
             }
             prefs.edit().putInt(KEY_INTERVAL_MIN, safe).apply()
             if (prefs.getBoolean(KEY_AUTO_UPDATE, true)) {
@@ -1692,7 +1692,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun scheduleBackgroundUpdates() {
         if (!prefs.getBoolean(KEY_AUTO_UPDATE, true)) return
-        RateWorker.schedule(applicationContext, prefs.getInt(KEY_INTERVAL_MIN, 15))
+        // Dolary background rate updates are fixed at 40 minutes.
+        // Migrate older saved intervals so existing installs also move to the new cadence.
+        prefs.edit().putInt(KEY_INTERVAL_MIN, 40).apply()
+        RateWorker.schedule(applicationContext, 40)
     }
 
     private fun cancelBackgroundUpdates() {
