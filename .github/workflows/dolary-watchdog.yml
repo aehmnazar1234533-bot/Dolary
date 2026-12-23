@@ -109,8 +109,8 @@ jobs:
         run: |
           status=$(cat watchdog-status 2>/dev/null || echo 1)
           if [ "$status" -ne 0 ]; then
-            if ! gh issue list --state open --search "Dolary Watchdog incident in:title" --limit 1 --json number | grep -q '"number"'; then
-              gh issue create                 --title "🚨 Dolary Watchdog incident"                 --body-file watchdog-report.md
+            if ! gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "Dolary Watchdog incident in:title" --limit 1 --json number | grep -q '"number"'; then
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "🚨 Dolary Watchdog incident" --body-file watchdog-report.md
             fi
             exit 1
           fi
