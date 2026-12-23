@@ -35,16 +35,14 @@ jobs:
 
       - name: Commit generated lock to this PR branch only
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet -- .github/workflows/dolary-ai-repair-agent.lock.yml; then
+          git add .github/workflows/dolary-ai-repair-agent.lock.yml
+          if git diff --cached --quiet -- .github/workflows/dolary-ai-repair-agent.lock.yml; then
             echo "Lock file already up to date."
             exit 0
           fi
-          git add .github/workflows/dolary-ai-repair-agent.lock.yml
           git commit -m "chore: compile agentic workflow lock"
           git push origin HEAD:automation/dolary-ai-repair-agent
