@@ -12,6 +12,8 @@ test("developer icon accepts two PNG variants and maps them to PWA assets", () =
   assert.deepEqual(changes.map(x => [x.path, x.encoding]), [
     ["docs/dolary/branding/dolary-master.svg", "utf-8"],
     ["docs/dolary/dolary-card-logo-180.png", "base64"],
+    ["docs/dolary/apple-touch-icon.png", "base64"],
+    ["docs/dolary/pwa-icon-192.png", "base64"],
     ["docs/dolary/pwa-icon-512.png", "base64"]
   ]);
   assert.match(changes[0].content, /data:image\/png;base64,/);
@@ -29,7 +31,7 @@ test("developer icon accepts raw JPEG fallback", () => {
   assert.equal(icon.mime, "image/jpeg");
   assert.equal(icon.path, "docs/dolary/pwa-icon-uploaded.jpg");
   assert.equal(iconChanges(icon)[0].path, "docs/dolary/branding/dolary-master.svg");
-  assert.equal(iconManifest(icon)[0].type, "image/webp");
+  assert.equal(iconManifest(icon)[0].type, "image/png");
   assert.equal(iconManifest(icon)[1].sizes, "512x512");
 });
 
