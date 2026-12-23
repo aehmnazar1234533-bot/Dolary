@@ -117,7 +117,9 @@ try {
           " :: " +
           (error?.name || "SyntaxError") +
           ": " +
-          (error?.message || String(error))
+          (error?.message || String(error)) +
+          " :: " +
+          source.slice(0, 260).replace(/\s+/g, " ")
         );
       }
     }
