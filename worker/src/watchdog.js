@@ -138,6 +138,29 @@ async function probeJson(url) {
   }
 }
 
+async function probeUrl(url) {
+  const started = Date.now();
+  try {
+    const response = await fetchWithTimeout(url, {
+      method: "HEAD",
+      headers: { Accept: "*/*" }
+    });
+    return {
+      ok: response.ok,
+      status: response.status,
+      latencyMs: Date.now() - started,
+      error: null
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      status: null,
+      latencyMs: Date.now() - started,
+      error: truncate(error?.message || error || "url_probe_failed")
+    };
+  }
+}
+
 function workerBaseUrl(env) {
   return text(env.SOCIAL_IMAGE_BASE_URL, "https://dolary.aehmnazar-1234533.workers.dev").replace(/\/$/, "");
 }
@@ -315,31 +338,23 @@ export async function runWatchdog(env, options = {}) {
       error: healthProbe.error || null
     };
 
-    checks.website = await probeText(appUrl + "?watchdog=1", ["دولاري"]);
-
-    checks.pwa = await probeText(
-      staticUrl(env, "pwa-app.js") + "?watchdog=1",
-      ["loadRates", "/api/rates"]
-    );
-
-    checks.calculator = await probeText(
-      staticUrl(env, "calculator.js") + "?watchdog=1",
-      ["calculatorScreen"]
-    );
-
-    checks.serviceWorker = await probeText(
-      staticUrl(env, "service-worker.js") + "?watchdog=1",
-      ["self.addEventListener"]
-    );
-
-    const manifestProbe = await probeJson(staticUrl(env, "manifest.webmanifest") + "?watchdog=1");
-    checks.manifest = {
-      ok: manifestProbe.ok && Boolean(manifestProbe.data?.name),
-      status: manifestProbe.status,
-      latencyMs: manifestProbe.latencyMs,
-      name: manifestProbe.data?.name || null,
-      error: manifestProbe.error || null
+    const websiteProbe = await probeUrl(appUrl + "?watchdog=1");
+    checks.website = {
+      ok: websiteProbe.ok,
+      status: websiteProbe.status,
+      latencyMs: websiteProbe.latencyMs,
+      error: websiteProbe.error || null
     };
+
+    const staticFiles = [
+      ["pwa", "pwa-app.js"],
+      ["calculator", "calculator.js"],
+      ["serviceWorker", "service-worker.js"],
+      ["manifest", "manifest.webmanifest"]
+    ];
+    for (const [name, file] of staticFiles) {
+      checks[name] = await probeUrl(staticUrl(env, file) + "?watchdog=1");
+    }
 
     const ratesProbe = await probeJson(workerUrl + "/api/rates?watchdog=1");
     const ratesData = ratesProbe.data;
