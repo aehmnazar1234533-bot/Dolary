@@ -25,6 +25,8 @@ test("PWA rates use the Dolary Worker proxy", () => {
   assert.ok(pwaApp.includes("https://dolary.aehmnazar-1234533.workers.dev/api/rates"));
   assert.ok(workerSource.includes('url.pathname === "/api/rates" && request.method === "GET"'));
   assert.ok(workerSource.includes("data = await fetchMarketRates();"));
+  assert.ok(workerSource.includes("function json("));
+  assert.ok(workerSource.includes("async function fetchWithTimeout("));
   assert.ok(workerSource.includes('Array.isArray(data.cities)'));
 });
 
