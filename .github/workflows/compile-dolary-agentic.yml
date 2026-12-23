@@ -5,7 +5,7 @@ on:
     paths:
       - ".github/workflows/dolary-ai-repair-agent.md"
       - ".github/workflows/dolary-ai-repair-agent.lock.yml"
-      - ".github/workflows/validate-dolary-agentic.yml"
+      - ".github/workflows/compile-dolary-agentic.yml"
   workflow_dispatch:
 
 permissions:
