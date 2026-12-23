@@ -1,7 +1,7 @@
 const WATCHDOG_STATE_KEY = "watchdog:state:v1";
 const WATCHDOG_LOCK_KEY = "watchdog:lock:v1";
 const WATCHDOG_ISSUE_PREFIX = "watchdog:issue:v1:";
-const WATCHDOG_VERSION = "1.0.0";
+const WATCHDOG_VERSION = "1.1.0";
 const MAX_RATE_AGE_MS = 12 * 60 * 60 * 1000;
 const WARN_RATE_AGE_MS = 90 * 60 * 1000;
 const PROBE_TIMEOUT_MS = 8000;
@@ -339,6 +339,29 @@ export async function runWatchdog(env, options = {}) {
 
     checks.website = await probeUrl(appUrl + "?watchdog=1");
 
+    // Verify the real public API path, not only the upstream source.
+    // This catches CORS, routing, deployment, and Worker regressions that a
+    // direct market-source fetch cannot detect.
+    checks.workerApi = await (async () => {
+      const probe = await probeJson(workerBaseUrl(env) + "/api/rates?watchdog=internal");
+      if (!probe.ok) {
+        return { ok: false, status: probe.status, latencyMs: probe.latencyMs, reason: "api_unreachable", error: probe.error || null };
+      }
+      const validation = validateRatesPayload(probe.data);
+      return {
+        ok: validation.ok,
+        status: probe.status,
+        latencyMs: probe.latencyMs,
+        cityCount: validation.cityCount || 0,
+        updatedAt: validation.updatedAt || null,
+        ageMinutes: validation.ageMinutes ?? null,
+        stale: Boolean(validation.stale),
+        fallback: Boolean(probe.data?.fallback),
+        source: text(probe.data?.source, "unknown"),
+        reason: validation.reason || null
+      };
+    })();
+
     const staticFiles = [
       ["pwa", "pwa-app.js"],
       ["calculator", "calculator.js"],
@@ -399,7 +422,7 @@ export async function runWatchdog(env, options = {}) {
 
     let selfHeal = { attempted: false, success: false, reason: "not_needed" };
 
-    if ((!checks.rates.ok || !checks.snapshot.ok) && typeof options.refreshRates === "function") {
+    if ((!checks.rates.ok || !checks.snapshot.ok || !checks.workerApi.ok) && typeof options.refreshRates === "function") {
       selfHeal = { attempted: true, success: false, reason: "repair_attempted" };
       try {
         const refreshed = await options.refreshRates();
@@ -413,6 +436,23 @@ export async function runWatchdog(env, options = {}) {
         };
 
         if (refreshedValidation.ok) {
+          // Re-check the public API after healing so a successful upstream
+          // refresh is not mistaken for a healthy deployed endpoint.
+          const apiAfterHeal = await probeJson(workerBaseUrl(env) + "/api/rates?watchdog=self-heal");
+          const apiAfterValidation = validateRatesPayload(apiAfterHeal.data);
+          checks.workerApi = {
+            ok: apiAfterHeal.ok && apiAfterValidation.ok,
+            status: apiAfterHeal.status,
+            latencyMs: apiAfterHeal.latencyMs,
+            cityCount: apiAfterValidation.cityCount || 0,
+            updatedAt: apiAfterValidation.updatedAt || null,
+            ageMinutes: apiAfterValidation.ageMinutes ?? null,
+            stale: Boolean(apiAfterValidation.stale),
+            fallback: Boolean(apiAfterHeal.data?.fallback),
+            source: text(apiAfterHeal.data?.source, "unknown"),
+            reason: apiAfterHeal.ok ? (apiAfterValidation.reason || null) : "api_unreachable"
+          };
+
           checks.rates = {
             ok: true,
             status: 200,
