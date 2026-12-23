@@ -10,6 +10,7 @@ import { renderDevLoginPage, renderDevPage } from "./dev-ui.js";
 const MARKET_RATES_URL = "https://pashadollar.com/en/dollar";
 const MARKET_SOURCE_URL = "https://pashadollar.com/en/dollar";
 const MARKET_CROSSCHECK_URL = "https://iraqsm.com/data/fx.json";
+const SHARED_RATE_KEY = "rates:latest";
 const MARKET_RATES_CACHE_URL = "https://raw.githubusercontent.com/aehmnazar1234533-bot/Dolary/main/worker/rates-cache.json";
 const MAX_CROSSCHECK_DIFFERENCE_IQD_PER_100 = 1000;
 const MARKET_CITY_MAP = {
@@ -194,6 +195,17 @@ async function fetchCachedMarketRates() {
     source_url: MARKET_RATES_CACHE_URL,
     fallback: true
   };
+}
+
+async function fetchCachedMarketRatesAllowStale() {
+  const response = await fetchWithTimeout(MARKET_RATES_CACHE_URL, {
+    headers: { "Accept": "application/json", "Cache-Control": "no-cache" },
+    cf: { cacheEverything: true, cacheTtl: 60 }
+  }, 10000);
+  if (!response.ok) throw new Error("GitHub rates cache returned " + response.status);
+  const payload = await response.json();
+  if (!payload || !Array.isArray(payload.cities) || payload.cities.length < 3) throw new Error("GitHub rates cache is invalid");
+  return { ...payload, ok: true, source: "dolary-github-rates-cache", source_url: MARKET_RATES_CACHE_URL, fallback: true, stale: true };
 }
 
 async function fetchMarketRates({ crossCheck = false } = {}) {
@@ -518,6 +530,29 @@ async function developerRoutes(request, env) {
   return null;
 }
 
+async function getSharedRateSnapshot(env) {
+  if (!env.PUSH_STORE) return null;
+  try {
+    const snapshot = await env.PUSH_STORE.get(SHARED_RATE_KEY, "json");
+    if (!snapshot || !Array.isArray(snapshot.cities) || snapshot.cities.length < 3) return null;
+    return snapshot;
+  } catch (_) { return null; }
+}
+
+async function putSharedRateSnapshot(env, data) {
+  if (!env.PUSH_STORE || !data || !Array.isArray(data.cities) || data.cities.length < 3) return;
+  try {
+    await env.PUSH_STORE.put(SHARED_RATE_KEY, JSON.stringify({
+      ok: true,
+      source: data.source || "pashadollar-public",
+      source_url: data.source_url || MARKET_SOURCE_URL,
+      updated_at: data.updated_at || new Date().toISOString(),
+      cache_generated_at: new Date().toISOString(),
+      cities: data.cities
+    }));
+  } catch (_) {}
+}
+
 async function api(request, env) {
   const developerResponse = await developerRoutes(request, env);
   if (developerResponse) return developerResponse;
@@ -598,16 +633,20 @@ async function api(request, env) {
 
   if (url.pathname === "/api/rates" && request.method === "GET") {
     try {
-      // Prefer the shared GitHub snapshot so Android, PWA and website stay in sync.
-      // If the snapshot is stale/unavailable, fetch the same public market source
-      // directly instead of returning 502 and hiding all prices from users.
       let data;
       try {
-        data = await fetchCachedMarketRates();
-      } catch (cacheError) {
         data = await fetchMarketRates();
-        data.fallback = true;
-        data.fallback_reason = "github_rates_cache_stale_or_unavailable";
+        await putSharedRateSnapshot(env, data);
+      } catch (liveError) {
+        try {
+          data = await fetchCachedMarketRates();
+          await putSharedRateSnapshot(env, data);
+        } catch (cacheError) {
+          data = await getSharedRateSnapshot(env);
+          if (!data) data = await fetchCachedMarketRatesAllowStale();
+          data.fallback = true;
+          data.fallback_reason = "live_source_unavailable_shared_last_known_snapshot";
+        }
       }
       const response = json(data, 200, origin, env);
       response.headers.set("Cache-Control", "public, max-age=60, s-maxage=600");
@@ -616,7 +655,8 @@ async function api(request, env) {
       return json({
         ok: false,
         error: "rates_unavailable",
-        source: "pashadollar-public"
+        source: "pashadollar-public",
+        detail: String(error && error.message || error)
       }, 502, origin, env);
     }
   }
