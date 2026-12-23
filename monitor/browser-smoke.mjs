@@ -28,7 +28,7 @@ try {
   await page.locator("#rateValue").waitFor({ state: "visible", timeout: 15000 });
   await page.waitForFunction(() => {
     const value = document.querySelector("#rateValue")?.textContent?.trim() || "";
-    return /\\d[\\d,٬،\\s]{4,}/.test(value) && value !== "—";
+    return /\d[\d,٬،\s]{4,}/.test(value) && value !== "—";
   }, { timeout: 15000 });
 
   const rate = (await page.locator("#rateValue").innerText()).trim();
@@ -36,7 +36,7 @@ try {
   const body = await page.locator("body").innerText();
 
   if (!body.includes("دولاري")) throw new Error("Brand text missing");
-  if (!/\\d[\\d,٬،\\s]{4,}/.test(rate)) throw new Error("Rendered rate is not numeric");
+  if (!/\d[\d,٬،\s]{4,}/.test(rate)) throw new Error("Rendered rate is not numeric");
   if (updated === "بانتظار البيانات") throw new Error("Rendered timestamp is still waiting for data");
 
   await page.screenshot({ path: "watchdog-site.png", fullPage: true });
