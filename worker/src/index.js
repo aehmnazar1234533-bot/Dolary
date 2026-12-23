@@ -598,9 +598,17 @@ async function api(request, env) {
 
   if (url.pathname === "/api/rates" && request.method === "GET") {
     try {
-      // Canonical rates snapshot: every client (Android, PWA and website)
-      // reads the same GitHub-generated 40-minute snapshot.
-      const data = await fetchCachedMarketRates();
+      // Prefer the shared GitHub snapshot so Android, PWA and website stay in sync.
+      // If the snapshot is stale/unavailable, fetch the same public market source
+      // directly instead of returning 502 and hiding all prices from users.
+      let data;
+      try {
+        data = await fetchCachedMarketRates();
+      } catch (cacheError) {
+        data = await fetchMarketRates();
+        data.fallback = true;
+        data.fallback_reason = "github_rates_cache_stale_or_unavailable";
+      }
       const response = json(data, 200, origin, env);
       response.headers.set("Cache-Control", "public, max-age=60, s-maxage=600");
       return response;
@@ -608,7 +616,7 @@ async function api(request, env) {
       return json({
         ok: false,
         error: "rates_unavailable",
-        source: "dolary-github-rates-cache"
+        source: "pashadollar-public"
       }, 502, origin, env);
     }
   }
