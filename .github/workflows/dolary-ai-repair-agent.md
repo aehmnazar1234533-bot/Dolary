@@ -7,6 +7,8 @@ on:
   issues:
     types: [opened, reopened]
 
+engine: copilot
+
 timeout-minutes: 30
 
 network: defaults
@@ -17,7 +19,7 @@ permissions:
   pull-requests: read
   actions: read
   checks: read
-  copilot-requests: write
+  copilot-requests: none
 
 tools:
   github:
