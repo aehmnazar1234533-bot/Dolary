@@ -8,11 +8,25 @@ const page = await browser.newPage({
 });
 
 const errors = [];
-page.on("pageerror", error => errors.push("pageerror: " + error.message + (error.stack ? "\n" + error.stack : "")));
-page.on("console", message => {\n  if (message.type() === "error") {\n    errors.push("console:error: " + message.text());\n  }\n});\npage.on("requestfailed", request => {
+page.on("pageerror", error => {
+  errors.push("pageerror: " + error.message + (error.stack ? "\n" + error.stack : ""));
+});
+page.on("console", message => {
+  if (message.type() === "error") {
+    errors.push("console:error: " + message.text());
+  }
+});
+page.on("requestfailed", request => {
   const resource = request.resourceType();
   if (["document", "script", "stylesheet", "xhr", "fetch"].includes(resource)) {
-    errors.push("requestfailed: " + resource + " " + request.url() + " " + (request.failure()?.errorText || ""));
+    errors.push(
+      "requestfailed: " +
+      resource +
+      " " +
+      request.url() +
+      " " +
+      (request.failure()?.errorText || "")
+    );
   }
 });
 
