@@ -1,0 +1,64 @@
+import { chromium } from "playwright";
+
+const url = process.env.DOLARY_SITE_URL || "https://aehamtech.top/dolary/";
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 1
+});
+
+const errors = [];
+page.on("pageerror", error => errors.push("pageerror: " + error.message));
+page.on("requestfailed", request => {
+  const resource = request.resourceType();
+  if (["document", "script", "stylesheet", "xhr", "fetch"].includes(resource)) {
+    errors.push("requestfailed: " + resource + " " + request.url() + " " + (request.failure()?.errorText || ""));
+  }
+});
+
+try {
+  const response = await page.goto(url + "?watchdog=browser", {
+    waitUntil: "domcontentloaded",
+    timeout: 30000
+  });
+  if (!response || !response.ok()) {
+    throw new Error("Website navigation failed: HTTP " + (response?.status() ?? "unknown"));
+  }
+
+  await page.locator("#rateValue").waitFor({ state: "visible", timeout: 15000 });
+  await page.waitForFunction(() => {
+    const value = document.querySelector("#rateValue")?.textContent?.trim() || "";
+    return /\\d[\\d,٬،\\s]{4,}/.test(value) && value !== "—";
+  }, { timeout: 15000 });
+
+  const rate = (await page.locator("#rateValue").innerText()).trim();
+  const updated = (await page.locator("#updated").innerText()).trim();
+  const body = await page.locator("body").innerText();
+
+  if (!body.includes("دولاري")) throw new Error("Brand text missing");
+  if (!/\\d[\\d,٬،\\s]{4,}/.test(rate)) throw new Error("Rendered rate is not numeric");
+  if (updated === "بانتظار البيانات") throw new Error("Rendered timestamp is still waiting for data");
+
+  await page.screenshot({ path: "watchdog-site.png", fullPage: true });
+  console.log(JSON.stringify({
+    ok: true,
+    rate,
+    updated,
+    pageErrors: errors.slice(0, 10)
+  }, null, 2));
+
+  if (errors.length) {
+    console.error("Browser console/network errors detected:");
+    for (const error of errors.slice(0, 20)) console.error(error);
+    process.exitCode = 1;
+  }
+} catch (error) {
+  await page.screenshot({ path: "watchdog-site-failure.png", fullPage: true }).catch(() => {});
+  console.error("BROWSER WATCHDOG FAILED:", error.message);
+  if (errors.length) {
+    for (const item of errors.slice(0, 20)) console.error(item);
+  }
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+}
