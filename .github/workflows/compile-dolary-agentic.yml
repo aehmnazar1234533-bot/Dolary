@@ -42,11 +42,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out_dir="$(mktemp -d)"
-          gh aw compile .github/workflows/dolary-ai-repair-agent.md --output "$out_dir" --no-check-update
-          generated="$out_dir/dolary-ai-repair-agent.lock.yml"
-          test -f "$generated"
-          cmp -s "$generated" .github/workflows/dolary-ai-repair-agent.lock.yml || {
+          cp .github/workflows/dolary-ai-repair-agent.lock.yml /tmp/dolary-ai-repair-agent.lock.yml.before
+          gh aw compile .github/workflows/dolary-ai-repair-agent.md --no-check-update
+          cmp -s /tmp/dolary-ai-repair-agent.lock.yml.before .github/workflows/dolary-ai-repair-agent.lock.yml || {
             echo "Compiled lock is out of sync with the source workflow."
             echo "Run: gh aw compile .github/workflows/dolary-ai-repair-agent.md"
             exit 1
