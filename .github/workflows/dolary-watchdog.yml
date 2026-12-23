@@ -18,6 +18,9 @@ jobs:
     runs-on: ubuntu-slim
     timeout-minutes: 8
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
       - name: Probe site and API
         shell: bash
         run: |
@@ -28,7 +31,7 @@ jobs:
           rm -f watchdog-report.md watchdog-status
           status=0
 
-          site_code=$(curl -L -sS -o site.html -w "%{http_code}" --max-time 20 "$SITE?watchdog=external" || echo "000")
+          site_code=$(curl -L -sS -o site.html -w "%{http_code}" --retry 2 --retry-delay 2 --max-time 20 "$SITE?watchdog=external" || echo "000")
           if [ "$site_code" != "200" ] || ! grep -q "دولاري" site.html; then
             status=1
             echo "### Website HTML: FAIL (HTTP $site_code)" >> watchdog-report.md
@@ -36,7 +39,7 @@ jobs:
             echo "### Website HTML: OK" >> watchdog-report.md
           fi
 
-          health_code=$(curl -L -sS -o health.json -w "%{http_code}" --max-time 15 "$WORKER/api/health" || echo "000")
+          health_code=$(curl -L -sS -o health.json -w "%{http_code}" --retry 2 --retry-delay 2 --max-time 15 "$WORKER/api/health" || echo "000")
           if [ "$health_code" != "200" ] || ! python3 - <<'PY'
           import json
           with open("health.json", "r", encoding="utf-8") as f:
@@ -50,7 +53,7 @@ jobs:
             echo "### Worker health: OK" >> watchdog-report.md
           fi
 
-          rates_code=$(curl -L -sS -o rates.json -w "%{http_code}" --max-time 20 "$WORKER/api/rates?watchdog=external" || echo "000")
+          rates_code=$(curl -L -sS -o rates.json -w "%{http_code}" --retry 2 --retry-delay 2 --max-time 20 "$WORKER/api/rates?watchdog=external" || echo "000")
           if [ "$rates_code" != "200" ] || ! python3 - <<'PY'
           import json, datetime
           with open("rates.json", "r", encoding="utf-8") as f:
