@@ -136,7 +136,10 @@ try {
     }
     return results;
   });
-  for (const item of firstPartyScriptErrors) errors.push("first-party-script: " + item);
+  for (const item of firstPartyScriptErrors) {
+    if (item.startsWith("third-party-posthog:")) thirdPartyErrors.push(item);
+    else errors.push("first-party-script: " + item);
+  }
 
   const rate = (await page.locator("#rateValue").innerText()).trim();
   const updated = (await page.locator("#updated").innerText()).trim();
