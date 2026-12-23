@@ -45,6 +45,41 @@ try {
     return /\d[\d,٬،\s]{4,}/.test(value) && value !== "—";
   }, { timeout: 15000 });
 
+  const firstPartyScriptErrors = await page.evaluate(async () => {
+    const results = [];
+    const scripts = Array.from(document.scripts);
+    for (let i = 0; i < scripts.length; i++) {
+      const script = scripts[i];
+      let source = script.textContent || "";
+      const src = script.src || "";
+      if (src) {
+        try {
+          const u = new URL(src, location.href);
+          if (u.origin !== location.origin) continue;
+          const response = await fetch(u.href, { cache: "no-store" });
+          source = await response.text();
+        } catch (error) {
+          results.push("script-fetch: " + src + " :: " + (error?.message || error));
+          continue;
+        }
+      }
+      if (!source.trim()) continue;
+      try {
+        new Function(source);
+      } catch (error) {
+        results.push(
+          (src || "inline-script#" + (i + 1)) +
+          " :: " +
+          (error?.name || "SyntaxError") +
+          ": " +
+          (error?.message || String(error))
+        );
+      }
+    }
+    return results;
+  });
+  for (const item of firstPartyScriptErrors) errors.push("first-party-script: " + item);
+
   const rate = (await page.locator("#rateValue").innerText()).trim();
   const updated = (await page.locator("#updated").innerText()).trim();
   const body = await page.locator("body").innerText();
