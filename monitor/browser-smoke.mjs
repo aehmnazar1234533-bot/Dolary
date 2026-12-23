@@ -8,10 +8,23 @@ const page = await browser.newPage({
 });
 
 const errors = [];
+const thirdPartyErrors = [];
+await page.addInitScript(() => {
+  window.__dolaryWatchdogWindowErrors = [];
+  window.addEventListener("error", event => {
+    window.__dolaryWatchdogWindowErrors.push({
+      message: event.message || "",
+      filename: event.filename || "",
+      lineno: event.lineno || 0,
+      colno: event.colno || 0
+    });
+  });
+});
 page.on("pageerror", error => {
   errors.push("pageerror: " + error.message + (error.stack ? "\n" + error.stack : ""));
 });
 page.on("console", message => {
+
   if (message.type() === "error") {
     errors.push("console:error: " + message.text());
   }
@@ -45,11 +58,36 @@ try {
     return /\d[\d,٬،\s]{4,}/.test(value) && value !== "—";
   }, { timeout: 15000 });
 
+  const windowErrors = await page.evaluate(() => window.__dolaryWatchdogWindowErrors || []);
+  for (const item of windowErrors) {
+    try {
+      const source = item.filename ? new URL(item.filename, location.href) : null;
+      const firstParty = !source || source.origin === location.origin;
+      const thirdParty = source && source.origin !== location.origin;
+      if (firstParty) {
+        errors.push(
+          "window:error: " +
+          item.message +
+          (item.filename ? " @ " + item.filename + ":" + item.lineno + ":" + item.colno : "")
+        );
+      } else if (thirdParty) {
+        thirdPartyErrors.push(
+          "window:error: " +
+          item.message +
+          " @ " +
+          item.filename
+        );
+      }
+    } catch (_) {}
+  }
+
   const firstPartyScriptErrors = await page.evaluate(async () => {
     const results = [];
     const scripts = Array.from(document.scripts);
     for (let i = 0; i < scripts.length; i++) {
       const script = scripts[i];
+      const type = (script.type || "").toLowerCase().trim();
+      if (type && !["text/javascript", "application/javascript", "application/ecmascript", "text/ecmascript", "module"].includes(type)) continue;
       let source = script.textContent || "";
       const src = script.src || "";
       if (src) {
@@ -93,11 +131,12 @@ try {
     ok: true,
     rate,
     updated,
-    pageErrors: errors.slice(0, 10)
+    firstPartyErrors: errors.slice(0, 20),
+    thirdPartyErrors: thirdPartyErrors.slice(0, 20)
   }, null, 2));
 
   if (errors.length) {
-    console.error("Browser console/network errors detected:");
+    console.error("Browser first-party errors detected:");
     for (const error of errors.slice(0, 20)) console.error(error);
     process.exitCode = 1;
   }
