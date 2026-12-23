@@ -1067,7 +1067,7 @@ document.getElementById("shareDailyCard").addEventListener("click",async()=>{
  loadRate();
  function startRateRefresh(){
   if(refreshTimer!==null)clearInterval(refreshTimer);
-  if(!document.hidden)refreshTimer=setInterval(loadRate,15*60*1000);
+  if(!document.hidden)refreshTimer=setInterval(loadRate,40*60*1000);
  }
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
