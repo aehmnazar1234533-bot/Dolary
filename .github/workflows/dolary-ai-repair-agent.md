@@ -25,7 +25,6 @@ tools:
   github:
     toolsets: [default]
   bash: true
-  cache-memory: true
 
 safe-outputs:
   require-agent-success: true
