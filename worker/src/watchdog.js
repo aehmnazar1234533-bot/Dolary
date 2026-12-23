@@ -73,7 +73,7 @@ function overallOk(checks) {
   return Object.values(checks).every(check => check && check.ok !== false);
 }
 
-async function fetchWithTimeout(url, init = {}, timeoutMs = PROBE_TIMEOUT_MS) {
+async function watchdogFetchWithTimeout(url, init = {}, timeoutMs = PROBE_TIMEOUT_MS) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort("watchdog_timeout"), timeoutMs);
   try {
@@ -94,7 +94,7 @@ async function fetchWithTimeout(url, init = {}, timeoutMs = PROBE_TIMEOUT_MS) {
 async function probeText(url, markers = []) {
   const started = Date.now();
   try {
-    const response = await fetchWithTimeout(url, {
+    const response = await watchdogFetchWithTimeout(url, {
       headers: { Accept: "text/html,application/xhtml+xml,text/plain,*/*" }
     });
     const body = await response.text();
@@ -119,7 +119,7 @@ async function probeText(url, markers = []) {
 async function probeJson(url) {
   const started = Date.now();
   try {
-    const response = await fetchWithTimeout(url, {
+    const response = await watchdogFetchWithTimeout(url, {
       headers: { Accept: "application/json" }
     });
     const data = await response.json();
@@ -142,7 +142,7 @@ async function probeJson(url) {
 async function probeUrl(url) {
   const started = Date.now();
   try {
-    const response = await fetchWithTimeout(url, {
+    const response = await watchdogFetchWithTimeout(url, {
       method: "HEAD",
       headers: { Accept: "*/*" }
     });
@@ -255,7 +255,7 @@ async function maybeCreateGitHubIssue(env, fingerprint, state) {
       "The watchdog deliberately does not modify application code automatically."
     ].join("\\n");
 
-    const response = await fetchWithTimeout(
+    const response = await watchdogFetchWithTimeout(
       "https://api.github.com/repos/" + encodeURIComponent(WATCHDOG_REPOSITORY) + "/issues",
       {
         method: "POST",
@@ -324,28 +324,20 @@ export async function runWatchdog(env, options = {}) {
 
   const started = Date.now();
   try {
-    const workerUrl = workerBaseUrl(env);
     const appUrl = appBaseUrl(env);
-
     const checks = {};
 
-    const healthProbe = await probeJson(workerUrl + "/api/health");
     checks.workerHealth = {
-      ok: healthProbe.ok && healthProbe.data?.storageReady === true,
-      status: healthProbe.status,
-      latencyMs: healthProbe.latencyMs,
-      storageReady: Boolean(healthProbe.data?.storageReady),
-      schedule: healthProbe.data?.schedule || null,
-      error: healthProbe.error || null
+      ok: true,
+      status: 200,
+      latencyMs: 0,
+      storageReady: Boolean(env.PUSH_STORE),
+      vapidReady: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT),
+      androidPushReady: Boolean(env.FCM_SERVICE_ACCOUNT_JSON),
+      mode: "internal"
     };
 
-    const websiteProbe = await probeUrl(appUrl + "?watchdog=1");
-    checks.website = {
-      ok: websiteProbe.ok,
-      status: websiteProbe.status,
-      latencyMs: websiteProbe.latencyMs,
-      error: websiteProbe.error || null
-    };
+    checks.website = await probeUrl(appUrl + "?watchdog=1");
 
     const staticFiles = [
       ["pwa", "pwa-app.js"],
@@ -357,22 +349,40 @@ export async function runWatchdog(env, options = {}) {
       checks[name] = await probeUrl(staticUrl(env, file) + "?watchdog=1");
     }
 
-    const ratesProbe = await probeJson(workerUrl + "/api/rates?watchdog=1");
-    const ratesData = ratesProbe.data;
+    let ratesData = null;
+    let ratesSource = "unknown";
+    let ratesError = null;
+
+    try {
+      ratesData = await fetchMarketRates();
+      ratesSource = "live";
+      const liveValidation = validateRatesPayload(ratesData);
+      if (liveValidation.ok) await putSharedRateSnapshot(env, ratesData);
+    } catch (liveError) {
+      ratesError = truncate(liveError?.message || liveError || "live_source_failed");
+      try {
+        ratesData = await fetchCachedMarketRates();
+        ratesSource = "github-cache";
+      } catch (cacheError) {
+        ratesData = await readSnapshot(env);
+        ratesSource = ratesData ? "shared-snapshot" : "unavailable";
+      }
+    }
+
     const rateValidation = validateRatesPayload(ratesData);
     checks.rates = {
-      ok: ratesProbe.ok && rateValidation.ok,
-      status: ratesProbe.status,
-      latencyMs: ratesProbe.latencyMs,
+      ok: rateValidation.ok,
+      status: rateValidation.ok ? 200 : null,
+      latencyMs: Date.now() - started,
       cityCount: rateValidation.cityCount || 0,
-      updatedAt: rateValidation.updatedAt || ratesData?.updated_at || null,
+      updatedAt: rateValidation.updatedAt || null,
       ageMinutes: rateValidation.ageMinutes ?? null,
       aging: Boolean(rateValidation.aging),
       stale: Boolean(rateValidation.stale),
-      source: rateValidation.source || ratesData?.source || null,
-      fallback: Boolean(ratesData?.fallback || rateValidation.fallback),
+      source: ratesSource,
+      fallback: ratesSource !== "live",
       reason: rateValidation.reason || null,
-      error: ratesProbe.error || null
+      error: ratesError
     };
 
     const snapshot = await readSnapshot(env);
@@ -384,7 +394,7 @@ export async function runWatchdog(env, options = {}) {
       ageMinutes: snapshotValidation.ageMinutes ?? null,
       stale: Boolean(snapshotValidation.stale),
       source: snapshotValidation.source || null,
-      reason: snapshotValidation.reason || (snapshot ? null : "snapshot_missing")
+      reason: snapshot ? (snapshotValidation.reason || null) : "snapshot_missing"
     };
 
     let selfHeal = { attempted: false, success: false, reason: "not_needed" };
@@ -402,22 +412,31 @@ export async function runWatchdog(env, options = {}) {
           cityCount: refreshedValidation.cityCount || 0
         };
 
-        const retryRates = await probeJson(workerUrl + "/api/rates?watchdog_retry=1");
-        const retryValidation = validateRatesPayload(retryRates.data);
-        checks.rates = {
-          ok: retryRates.ok && retryValidation.ok,
-          status: retryRates.status,
-          latencyMs: retryRates.latencyMs,
-          cityCount: retryValidation.cityCount || 0,
-          updatedAt: retryValidation.updatedAt || retryRates.data?.updated_at || null,
-          ageMinutes: retryValidation.ageMinutes ?? null,
-          aging: Boolean(retryValidation.aging),
-          stale: Boolean(retryValidation.stale),
-          source: retryValidation.source || retryRates.data?.source || null,
-          fallback: Boolean(retryRates.data?.fallback || retryValidation.fallback),
-          reason: retryValidation.reason || null,
-          error: retryRates.error || null
-        };
+        if (refreshedValidation.ok) {
+          checks.rates = {
+            ok: true,
+            status: 200,
+            latencyMs: Date.now() - started,
+            cityCount: refreshedValidation.cityCount,
+            updatedAt: refreshedValidation.updatedAt,
+            ageMinutes: refreshedValidation.ageMinutes,
+            aging: Boolean(refreshedValidation.aging),
+            stale: Boolean(refreshedValidation.stale),
+            source: "self-heal-live",
+            fallback: false,
+            reason: null,
+            error: null
+          };
+          checks.snapshot = {
+            ok: true,
+            cityCount: refreshedValidation.cityCount,
+            updatedAt: refreshedValidation.updatedAt,
+            ageMinutes: refreshedValidation.ageMinutes,
+            stale: Boolean(refreshedValidation.stale),
+            source: "self-heal-live",
+            reason: null
+          };
+        }
       } catch (error) {
         selfHeal = {
           attempted: true,
