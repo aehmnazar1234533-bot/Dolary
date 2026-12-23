@@ -6,6 +6,7 @@ const MAX_RATE_AGE_MS = 12 * 60 * 60 * 1000;
 const WARN_RATE_AGE_MS = 90 * 60 * 1000;
 const PROBE_TIMEOUT_MS = 8000;
 const MIN_CITY_COUNT = 15;
+const WATCHDOG_REPOSITORY = "aehmnazar1234533-bot/Dolary";
 
 function text(value, fallback = "") {
   const valueText = String(value == null ? "" : value).trim();
@@ -231,7 +232,7 @@ async function digestFingerprint(value) {
 }
 
 async function maybeCreateGitHubIssue(env, fingerprint, state) {
-  if (!env.GITHUB_TOKEN || !env.GITHUB_REPOSITORY || !env.PUSH_STORE || !fingerprint || fingerprint === "healthy") {
+  if (!env.GITHUB_TOKEN || !env.PUSH_STORE || !fingerprint || fingerprint === "healthy") {
     return { created: false, reason: "github_issue_disabled_or_healthy" };
   }
 
@@ -255,7 +256,7 @@ async function maybeCreateGitHubIssue(env, fingerprint, state) {
     ].join("\\n");
 
     const response = await fetchWithTimeout(
-      "https://api.github.com/repos/" + encodeURIComponent(env.GITHUB_REPOSITORY) + "/issues",
+      "https://api.github.com/repos/" + encodeURIComponent(WATCHDOG_REPOSITORY) + "/issues",
       {
         method: "POST",
         headers: {
