@@ -128,7 +128,7 @@ async function validateBaghdadCrosscheck(cities) {
 }
 
 function parseMarketUpdatedAt(pageText) {
-  const match = pageText.match(/Last updated\s+(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})\s*[—-]\s*Baghdad time/i);
+  const match = pageText.match(/Last updated\s+(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})\s*(?:[—–-]\s*)?Baghdad time/i);
   if (!match) return null;
 
   const now = new Date();
@@ -183,7 +183,7 @@ async function fetchCachedMarketRates() {
   }
 
   const updatedAt = Date.parse(String(payload.updated_at || ""));
-  if (!Number.isFinite(updatedAt) || (Date.now() - updatedAt) > 36 * 60 * 60 * 1000) {
+  if (!Number.isFinite(updatedAt) || (Date.now() - updatedAt) > 2 * 60 * 60 * 1000) {
     throw new Error("GitHub rates cache is stale");
   }
 
@@ -598,13 +598,9 @@ async function api(request, env) {
 
   if (url.pathname === "/api/rates" && request.method === "GET") {
     try {
-      let data;
-      try {
-        data = await fetchMarketRates({ crossCheck: false });
-      } catch (primaryError) {
-        console.warn("Primary market source unavailable; using GitHub rates cache:", primaryError?.message || primaryError);
-        data = await fetchCachedMarketRates();
-      }
+      // Canonical rates snapshot: every client (Android, PWA and website)
+      // reads the same GitHub-generated 40-minute snapshot.
+      const data = await fetchCachedMarketRates();
       const response = json(data, 200, origin, env);
       response.headers.set("Cache-Control", "public, max-age=60, s-maxage=600");
       return response;
