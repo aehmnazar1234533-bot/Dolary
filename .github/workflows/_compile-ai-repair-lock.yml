@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   compile:
@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Install gh-aw
         shell: bash
@@ -31,9 +33,18 @@ jobs:
           gh aw compile .github/workflows/dolary-ai-repair-agent.md --no-check-update
           test -f .github/workflows/dolary-ai-repair-agent.lock.yml
 
-      - name: Upload compiled lock
-        uses: actions/upload-artifact@v6
-        with:
-          name: dolary-ai-repair-agent-lock
-          path: .github/workflows/dolary-ai-repair-agent.lock.yml
-          if-no-files-found: error
+      - name: Commit generated lock to this PR branch only
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- .github/workflows/dolary-ai-repair-agent.lock.yml; then
+            echo "Lock file already up to date."
+            exit 0
+          fi
+          git add .github/workflows/dolary-ai-repair-agent.lock.yml
+          git commit -m "chore: compile agentic workflow lock"
+          git push origin HEAD:automation/dolary-ai-repair-agent
