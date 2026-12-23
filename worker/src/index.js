@@ -45,6 +45,30 @@ function newBroadcastId() {
   return "broadcast-" + crypto.randomUUID();
 }
 
+function json(data, status = 200, origin = null, env = null) {
+  const headers = new Headers({
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Vary": "Origin"
+  });
+  const allowedOrigin = env?.APP_ORIGIN || "https://aehamtech.top";
+  headers.set("Access-Control-Allow-Origin", origin && origin === allowedOrigin ? origin : allowedOrigin);
+  return new Response(JSON.stringify(data), { status, headers });
+}
+
+async function fetchWithTimeout(url, init = {}, timeoutMs = 10000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort("request_timeout"), timeoutMs);
+  try {
+    return await fetch(url, {
+      ...init,
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function normalizeArabicDigits(value) {
   return String(value || "").replace(/[٠-٩]/g, ch => String("٠١٢٣٤٥٦٧٨٩".indexOf(ch)));
 }
