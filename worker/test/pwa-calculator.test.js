@@ -37,6 +37,8 @@ function createCalculator(ratePer100, amount, direction = "usd") {
   const block = source.slice(start, end) + "\nthis.__renderPwaCalculator = renderPwaCalculator;";
   vm.runInNewContext(block, context);
   assert.equal(typeof context.__renderPwaCalculator, "function");
+  context.pwaCalcState.rawAmount = amount;
+  context.pwaCalcState.directionUsd = direction === "usd";
   context.__renderPwaCalculator();
   return values;
 }
