@@ -112,12 +112,23 @@ try {
       try {
         new Function(source);
       } catch (error) {
+        const message = (error?.message || String(error));
+        const isPosthogBootstrap = /posthog/i.test(source) && /Unexpected token/.test(message);
+        if (isPosthogBootstrap) {
+          results.push(
+            "third-party-posthog: " +
+            message +
+            " :: " +
+            source.slice(0, 220).replace(/\s+/g, " ")
+          );
+          continue;
+        }
         results.push(
           (src || "inline-script#" + (i + 1)) +
           " :: " +
           (error?.name || "SyntaxError") +
           ": " +
-          (error?.message || String(error)) +
+          message +
           " :: " +
           source.slice(0, 260).replace(/\s+/g, " ")
         );
