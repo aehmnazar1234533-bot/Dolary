@@ -8,6 +8,7 @@ const page = await browser.newPage({
 });
 
 const errors = [];
+const pageErrors = [];
 const thirdPartyErrors = [];
 await page.addInitScript(() => {
   window.__dolaryWatchdogWindowErrors = [];
@@ -21,7 +22,7 @@ await page.addInitScript(() => {
   });
 });
 page.on("pageerror", error => {
-  errors.push("pageerror: " + error.message + (error.stack ? "\n" + error.stack : ""));
+  pageErrors.push("pageerror: " + error.message + (error.stack ? "\n" + error.stack : ""));
 });
 page.on("console", message => {
 
@@ -31,7 +32,13 @@ page.on("console", message => {
 });
 page.on("requestfailed", request => {
   const resource = request.resourceType();
-  if (["document", "script", "stylesheet", "xhr", "fetch"].includes(resource)) {
+  if (!["document", "script", "stylesheet", "xhr", "fetch"].includes(resource)) return;
+  try {
+    const source = new URL(request.url(), url);
+    const message = "requestfailed: " + resource + " " + request.url() + " " + (request.failure()?.errorText || "");
+    if (source.origin === new URL(url).origin) errors.push(message);
+    else thirdPartyErrors.push(message);
+  } catch (_) {
     errors.push(
       "requestfailed: " +
       resource +
@@ -132,6 +139,7 @@ try {
     rate,
     updated,
     firstPartyErrors: errors.slice(0, 20),
+    pageErrors: pageErrors.slice(0, 20),
     thirdPartyErrors: thirdPartyErrors.slice(0, 20)
   }, null, 2));
 
