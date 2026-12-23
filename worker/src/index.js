@@ -1,5 +1,6 @@
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { publishSocialRate, socialPublishingEnabled, socialImageResponse } from "./social-publisher.js";
+import { runWatchdog, getWatchdogStatus } from "./watchdog.js";
 import { checkAdminPassword, createDevSession, verifyDevSession, destroyDevSession } from "./dev-auth.js";
 import { sanitizeDolaryConfig, configToJs, DEFAULT_DOLARY_CONFIG } from "./dev-config.js";
 import { normalizeDevIcon, iconChanges, iconManifest, iconDescriptor, iconPreviewAsset, normalizeDevVisual, visualChanges, visualDescriptor, visualPreviewAsset } from "./dev-icon.js";
@@ -598,6 +599,28 @@ async function api(request, env) {
       schedule: "every 10 minutes"
     }, 200, origin, env);
   }
+  if (url.pathname === "/api/watchdog/status" && request.method === "GET") {
+    const status = await getWatchdogStatus(env);
+    return json(status, status.status === "healthy" ? 200 : 503, origin, env);
+  }
+
+  if (url.pathname === "/api/watchdog/run" && request.method === "POST") {
+    const suppliedPassword = request.headers.get("X-Dolary-Admin-Password") || "";
+    if (!env.ADMIN_PASSWORD || suppliedPassword !== env.ADMIN_PASSWORD) {
+      return json({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
+    }
+
+    const status = await runWatchdog(env, {
+      refreshRates: async () => {
+        const data = await fetchMarketRates();
+        await putSharedRateSnapshot(env, data);
+        return data;
+      }
+    });
+
+    return json(status, status.ok ? 200 : 503, origin, env);
+  }
+
 
   if (url.pathname === "/api/admin/stats" && request.method === "POST") {
     let suppliedPassword = request.headers.get("X-Dolary-Admin-Password") || "";
@@ -1192,9 +1215,21 @@ export default {
   },
 
   async scheduled(_event, env, ctx) {
-    ctx.waitUntil(checkRates(env).catch(error => {
-      console.error("Dolary scheduled price check failed:", error && error.message ? error.message : "unknown");
-    }));
+    ctx.waitUntil((async () => {
+      await checkRates(env).catch(error => {
+        console.error("Dolary scheduled price check failed:", error && error.message ? error.message : "unknown");
+      });
+
+      await runWatchdog(env, {
+        refreshRates: async () => {
+          const data = await fetchMarketRates();
+          await putSharedRateSnapshot(env, data);
+          return data;
+        }
+      }).catch(error => {
+        console.error("Dolary watchdog failed:", error && error.message ? error.message : "unknown");
+      });
+    })());
   }
 };
 
