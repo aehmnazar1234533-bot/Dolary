@@ -1,25 +1,24 @@
-name: Compile Dolary Agentic Workflows
+name: Validate Dolary Agentic Workflow
 
 on:
-  push:
-    branches: [main]
+  pull_request:
     paths:
       - ".github/workflows/dolary-ai-repair-agent.md"
+      - ".github/workflows/dolary-ai-repair-agent.lock.yml"
+      - ".github/workflows/validate-dolary-agentic.yml"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  compile:
-    name: Compile gh-aw workflow
+  validate:
+    name: Validate gh-aw workflow
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
 
       - name: Install gh-aw
         shell: bash
@@ -27,47 +26,28 @@ jobs:
           set -euo pipefail
           gh extension install github/gh-aw
 
-      - name: Compile
+      - name: Validate source workflow
         shell: bash
         run: |
           set -euo pipefail
-          gh aw compile .github/workflows/dolary-ai-repair-agent.md
+          gh aw validate .github/workflows/dolary-ai-repair-agent.md --strict
 
-      - name: Verify only the compiled lock changed
+      - name: Require compiled lock file
         shell: bash
         run: |
           set -euo pipefail
-          expected=".github/workflows/dolary-ai-repair-agent.lock.yml"
-          test -f "$expected"
+          test -f .github/workflows/dolary-ai-repair-agent.lock.yml
 
-          bad=0
-          while IFS= read -r line; do
-            path="${line:3}"
-            if [ "$path" != "$expected" ]; then
-              echo "Unexpected generated change: $line"
-              bad=1
-            fi
-          done < <(git status --porcelain)
-
-          if [ "$bad" -ne 0 ]; then
-            echo "Compilation changed files other than the expected lock file."
+      - name: Verify lock is reproducible
+        shell: bash
+        run: |
+          set -euo pipefail
+          out_dir="$(mktemp -d)"
+          gh aw compile .github/workflows/dolary-ai-repair-agent.md --output "$out_dir" --no-check-update
+          generated="$out_dir/dolary-ai-repair-agent.lock.yml"
+          test -f "$generated"
+          cmp -s "$generated" .github/workflows/dolary-ai-repair-agent.lock.yml || {
+            echo "Compiled lock is out of sync with the source workflow."
+            echo "Run: gh aw compile .github/workflows/dolary-ai-repair-agent.md"
             exit 1
-          fi
-
-      - name: Commit compiled workflow
-        shell: bash
-        run: |
-          set -euo pipefail
-          expected=".github/workflows/dolary-ai-repair-agent.lock.yml"
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git add "$expected"
-          if git diff --cached --quiet; then
-            echo "Compiled workflow is already up to date."
-            exit 0
-          fi
-
-          git commit -m "chore: compile Dolary AI repair agent workflow"
-          git push origin HEAD:main
+          }
