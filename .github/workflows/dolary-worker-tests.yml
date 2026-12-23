@@ -1,0 +1,32 @@
+name: Dolary Worker Tests
+
+on:
+  push:
+    branches:
+      - main
+      - feat/dolary-watchdog
+  pull_request:
+    paths:
+      - "worker/**"
+
+permissions:
+  contents: read
+
+jobs:
+  worker-tests:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install worker dependencies
+        run: npm install --prefix worker --no-audit --no-fund
+
+      - name: Run worker tests
+        run: npm test --prefix worker

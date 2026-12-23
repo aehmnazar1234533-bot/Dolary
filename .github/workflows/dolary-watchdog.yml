@@ -1,0 +1,93 @@
+name: Dolary Watchdog
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  public-health:
+    name: External public health probe
+    runs-on: ubuntu-slim
+    timeout-minutes: 3
+    steps:
+      - name: Probe site and API
+        id: probe
+        shell: bash
+        run: |
+          set -u
+          SITE="https://aehamtech.top/dolary/"
+          WORKER="https://dolary.aehmnazar-1234533.workers.dev"
+
+          rm -f watchdog-report.md
+          status=0
+
+          site_code=$(curl -L -sS -o site.html -w "%{http_code}" --max-time 20 "$SITE?watchdog=external" || echo "000")
+          if [ "$site_code" != "200" ] || ! grep -q "دولاري" site.html; then
+            status=1
+            echo "### Website: FAIL (HTTP $site_code)" >> watchdog-report.md
+          else
+            echo "### Website: OK" >> watchdog-report.md
+          fi
+
+          health_code=$(curl -L -sS -o health.json -w "%{http_code}" --max-time 15 "$WORKER/api/health" || echo "000")
+          if [ "$health_code" != "200" ] || ! python3 - <<'PY'
+          import json
+          with open("health.json", "r", encoding="utf-8") as f:
+              d = json.load(f)
+          raise SystemExit(0 if d.get("ok") and d.get("storageReady") else 1)
+          PY
+          then
+            status=1
+            echo "### Worker health: FAIL (HTTP $health_code)" >> watchdog-report.md
+          else
+            echo "### Worker health: OK" >> watchdog-report.md
+          fi
+
+          rates_code=$(curl -L -sS -o rates.json -w "%{http_code}" --max-time 20 "$WORKER/api/rates?watchdog=external" || echo "000")
+          if [ "$rates_code" != "200" ] || ! python3 - <<'PY'
+          import json, datetime
+          with open("rates.json", "r", encoding="utf-8") as f:
+              d = json.load(f)
+          cities = d.get("cities") or []
+          assert len([c for c in cities if c.get("slug") and float(c.get("usd_iqd_per_100") or c.get("sell_iqd_per_100") or 0) > 0]) >= 15
+          ts = d.get("updated_at")
+          dt = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00"))
+          age = (datetime.datetime.now(datetime.timezone.utc) - dt).total_seconds()
+          assert age < 12 * 60 * 60
+          PY
+          then
+            status=1
+            echo "### Rates API: FAIL (HTTP $rates_code)" >> watchdog-report.md
+          else
+            echo "### Rates API: OK" >> watchdog-report.md
+          fi
+
+          echo "" >> watchdog-report.md
+          echo "Run: $(date -u +"%Y-%m-%dT%H:%M:%SZ")" >> watchdog-report.md
+
+          if [ "$status" -ne 0 ]; then
+            cat watchdog-report.md
+            exit 1
+          fi
+
+          cat watchdog-report.md
+
+      - name: Create incident issue when degraded
+        if: failure()
+        env:
+          GH_TOKEN: \${{ github.token }}
+        shell: bash
+        run: |
+          if ! gh issue list --state open --search "Dolary Watchdog incident in:title" --limit 1 --json number | grep -q '"number"'; then
+            gh issue create \
+              --title "🚨 Dolary Watchdog incident" \
+              --body-file watchdog-report.md
+          fi

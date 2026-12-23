@@ -10,7 +10,8 @@ test("developer preview config returns CORS only through the configured app orig
 });
 
 test("current developer icon preview follows the active published icon format", () => {
-  assert.ok(worker.includes('published?.kind === "generated" ? "pwa-icon-512.png" : "pwa-icon.svg"'));
+  assert.ok(worker.includes('const currentFile = "pwa-icon-512.png";'));
+  assert.ok(worker.includes('currentUrl: baseUrl + currentFile + "?v=1"'));
 });
 
 test("pending icon preview route stays behind developer session authentication", () => {

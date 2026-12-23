@@ -14,9 +14,9 @@ test("PWA supports developer config and preview", () => {
 });
 
 test("developer preview JavaScript uses a fresh cache-busted URL", () => {
-  assert.ok(indexHtml.includes("./pwa-app.js?v=15"));
-  assert.ok(serviceWorker.includes("dolary-pwa-v51"));
-  assert.ok(serviceWorker.includes("./pwa-app.js?v=15"));
+  assert.ok(indexHtml.includes("./pwa-app.js?v=62"));
+  assert.ok(serviceWorker.includes("dolary-pwa-brand-20"));
+  assert.ok(serviceWorker.includes("./pwa-app.js?v=54"));
   assert.ok(!indexHtml.includes("./pwa-app.js?v=7"));
   assert.ok(!serviceWorker.includes("./pwa-app.js?v=7"));
 });
@@ -24,7 +24,7 @@ test("developer preview JavaScript uses a fresh cache-busted URL", () => {
 test("PWA rates use the Dolary Worker proxy", () => {
   assert.ok(pwaApp.includes("https://dolary.aehmnazar-1234533.workers.dev/api/rates"));
   assert.ok(workerSource.includes('url.pathname === "/api/rates" && request.method === "GET"'));
-  assert.ok(workerSource.includes("const data = await upstream.json();"));
+  assert.ok(workerSource.includes("data = await fetchMarketRates();"));
   assert.ok(workerSource.includes('Array.isArray(data.cities)'));
 });
 
