@@ -14,27 +14,26 @@ permissions:
 
 jobs:
   public-health:
-    name: External public health probe
+    name: External + browser health probe
     runs-on: ubuntu-slim
-    timeout-minutes: 3
+    timeout-minutes: 8
     steps:
       - name: Probe site and API
-        id: probe
         shell: bash
         run: |
           set -u
           SITE="https://aehamtech.top/dolary/"
           WORKER="https://dolary.aehmnazar-1234533.workers.dev"
 
-          rm -f watchdog-report.md
+          rm -f watchdog-report.md watchdog-status
           status=0
 
           site_code=$(curl -L -sS -o site.html -w "%{http_code}" --max-time 20 "$SITE?watchdog=external" || echo "000")
           if [ "$site_code" != "200" ] || ! grep -q "دولاري" site.html; then
             status=1
-            echo "### Website: FAIL (HTTP $site_code)" >> watchdog-report.md
+            echo "### Website HTML: FAIL (HTTP $site_code)" >> watchdog-report.md
           else
-            echo "### Website: OK" >> watchdog-report.md
+            echo "### Website HTML: OK" >> watchdog-report.md
           fi
 
           health_code=$(curl -L -sS -o health.json -w "%{http_code}" --max-time 15 "$WORKER/api/health" || echo "000")
@@ -57,7 +56,8 @@ jobs:
           with open("rates.json", "r", encoding="utf-8") as f:
               d = json.load(f)
           cities = d.get("cities") or []
-          assert len([c for c in cities if c.get("slug") and float(c.get("usd_iqd_per_100") or c.get("sell_iqd_per_100") or 0) > 0]) >= 15
+          valid = [c for c in cities if c.get("slug") and float(c.get("usd_iqd_per_100") or c.get("sell_iqd_per_100") or 0) > 0]
+          assert len(valid) >= 15
           ts = d.get("updated_at")
           dt = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00"))
           age = (datetime.datetime.now(datetime.timezone.utc) - dt).total_seconds()
@@ -72,22 +72,46 @@ jobs:
 
           echo "" >> watchdog-report.md
           echo "Run: $(date -u +"%Y-%m-%dT%H:%M:%SZ")" >> watchdog-report.md
+          echo "$status" > watchdog-status
 
-          if [ "$status" -ne 0 ]; then
-            cat watchdog-report.md
-            exit 1
-          fi
-
-          cat watchdog-report.md
-
-      - name: Create incident issue when degraded
-        if: failure()
-        env:
-          GH_TOKEN: \${{ github.token }}
+      - name: Real browser smoke test
+        id: browser
+        continue-on-error: true
         shell: bash
         run: |
-          if ! gh issue list --state open --search "Dolary Watchdog incident in:title" --limit 1 --json number | grep -q '"number"'; then
-            gh issue create \
-              --title "🚨 Dolary Watchdog incident" \
-              --body-file watchdog-report.md
+          set -u
+          npm install --no-save --no-package-lock playwright@1.66.0 >/tmp/dolary-playwright-install.log 2>&1
+          npx playwright install chromium --with-deps >/tmp/dolary-playwright-browser.log 2>&1
+          if node monitor/browser-smoke.mjs >> watchdog-report.md 2>&1; then
+            echo "### Browser rendering: OK" >> watchdog-report.md
+          else
+            echo "### Browser rendering: FAIL" >> watchdog-report.md
+            echo "1" > watchdog-status
           fi
+          cat watchdog-report.md
+
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: dolary-watchdog-browser-evidence
+          path: |
+            watchdog-site.png
+            watchdog-site-failure.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Create incident issue when degraded
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          status=$(cat watchdog-status 2>/dev/null || echo 1)
+          if [ "$status" -ne 0 ]; then
+            if ! gh issue list --state open --search "Dolary Watchdog incident in:title" --limit 1 --json number | grep -q '"number"'; then
+              gh issue create                 --title "🚨 Dolary Watchdog incident"                 --body-file watchdog-report.md
+            fi
+            exit 1
+          fi
+          cat watchdog-report.md
