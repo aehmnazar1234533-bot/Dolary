@@ -36,6 +36,15 @@ const MARKET_CITY_MAP = {
   Halabja: { slug: "halabja", name_ar: "حلبجة" }
 };
 
+function cleanBroadcastId(value) {
+  const id = String(value == null ? "" : value).trim();
+  return /^[A-Za-z0-9_-]{1,100}$/.test(id) ? id : null;
+}
+
+function newBroadcastId() {
+  return "broadcast-" + crypto.randomUUID();
+}
+
 function normalizeArabicDigits(value) {
   return String(value || "").replace(/[٠-٩]/g, ch => String("٠١٢٣٤٥٦٧٨٩".indexOf(ch)));
 }
