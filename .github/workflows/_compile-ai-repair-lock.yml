@@ -28,15 +28,12 @@ jobs:
         run: |
           set -euo pipefail
           gh aw validate .github/workflows/dolary-ai-repair-agent.md --strict
-          out_dir="$(mktemp -d)"
-          gh aw compile .github/workflows/dolary-ai-repair-agent.md --output "$out_dir" --no-check-update
-          test -f "$out_dir/dolary-ai-repair-agent.lock.yml"
-          mkdir -p compiled
-          cp "$out_dir/dolary-ai-repair-agent.lock.yml" compiled/dolary-ai-repair-agent.lock.yml
+          gh aw compile .github/workflows/dolary-ai-repair-agent.md --no-check-update
+          test -f .github/workflows/dolary-ai-repair-agent.lock.yml
 
       - name: Upload compiled lock
         uses: actions/upload-artifact@v6
         with:
           name: dolary-ai-repair-agent-lock
-          path: compiled/dolary-ai-repair-agent.lock.yml
+          path: .github/workflows/dolary-ai-repair-agent.lock.yml
           if-no-files-found: error
