@@ -1,51 +1,51 @@
 ---
 
-description: |
-Investigate Dolary Watchdog incidents automatically, diagnose the smallest
-defensible root cause, and propose a reviewable repair PR without touching
-protected product areas.
-on:
-issues:
-types: [opened, reopened]
+  description: |
+  Investigate Dolary Watchdog incidents automatically, diagnose the smallest
+  defensible root cause, and propose a reviewable repair PR without touching
+  protected product areas.
+  on:
+  issues:
+  types: [opened, reopened]
 
-engine: copilot
-model-routing: false
+  engine: copilot
+  model-routing: false
 
-timeout-minutes: 30
+  timeout-minutes: 30
 
-network: defaults
+  network: defaults
 
-permissions:
-contents: read
-issues: read
-pull-requests: read
-actions: read
-checks: read
-copilot-requests: none
+  permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+  checks: read
+  copilot-requests: none
 
-tools:
-github:
-toolsets: [default]
-bash: true
+  tools:
+  github:
+  toolsets: [default]
+  bash: true
 
-safe-outputs:
-require-agent-success: true
+  safe-outputs:
+  require-agent-success: true
 
-add-comment:
-target: triggering
-max: 1
-required-title-prefix: "🚨 Dolary Watchdog incident"
-replace-older-comments: true
+  add-comment:
+  target: triggering
+  max: 1
+  required-title-prefix: "🚨 Dolary Watchdog incident"
+  replace-older-comments: true
 
-create-pull-request:
-title-prefix: "[dolary-repair] "
-labels: [automation, watchdog, repair]
-assignees: [aehmnazar1234533-bot]
-draft: true
-max: 1
-max-patch-files: 12
-max-patch-size: 512
-protected-files: fallback-to-issue
+  create-pull-request:
+  title-prefix: "[dolary-repair] "
+  labels: [automation, watchdog, repair]
+  assignees: [aehmnazar1234533-bot]
+  draft: true
+  max: 1
+  max-patch-files: 12
+  max-patch-size: 512
+  protected-files: fallback-to-issue
 
 ---
 Dolary AI Repair Agent
