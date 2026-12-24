@@ -8,6 +8,7 @@ on:
     types: [opened, reopened]
 
 engine: copilot
+model: sonnet
 model-routing: false
 
 timeout-minutes: 30
