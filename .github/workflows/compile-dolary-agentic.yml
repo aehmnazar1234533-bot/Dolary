@@ -106,3 +106,5 @@ YAML
           fi
           git commit -m "Sync reproducible gh-aw state"
           git push origin "HEAD:${GITHUB_HEAD_REF}"
+
+# sync-trigger
