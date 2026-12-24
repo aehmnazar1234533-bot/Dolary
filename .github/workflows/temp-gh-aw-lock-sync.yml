@@ -1,9 +1,8 @@
 name: TEMP sync gh-aw generated state
 
 on:
-  push:
-    branches:
-      - fix/dolary-agent-frontmatter-v2
+  pull_request:
+    types: [synchronize, edited]
 
 permissions:
   contents: write
