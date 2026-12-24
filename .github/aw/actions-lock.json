@@ -15,7 +15,7 @@
     "ghcr.io/github/gh-aw-firewall/api-proxy:0.29.23": {
       "image": "ghcr.io/github/gh-aw-firewall/api-proxy:0.29.23",
       "digest": "sha256:d108c634a496c11cc62f579b0e05ef47295e91ae97cfeec9ae6b9798dfdc0347",
-      "pinned_image": "ghcr.io/github/gh-aw-firewall/api-proxy:0.29.23@sha256:d108c634a496c11cc62f579b0e05ef47295e91ae97c7feec9ae6b9798dfdc0347"
+      "pinned_image": "ghcr.io/github/gh-aw-firewall/api-proxy:0.29.23@sha256:d108c634a496c11cc62f579b0e05ef47295e91ae97cfeec9ae6b9798dfdc0347"
     },
     "ghcr.io/github/gh-aw-firewall/squid:0.29.23": {
       "image": "ghcr.io/github/gh-aw-firewall/squid:0.29.23",
