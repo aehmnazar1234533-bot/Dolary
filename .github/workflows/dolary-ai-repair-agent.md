@@ -1,21 +1,20 @@
 ---
-
-  description: |
+description: |
   Investigate Dolary Watchdog incidents automatically, diagnose the smallest
   defensible root cause, and propose a reviewable repair PR without touching
   protected product areas.
-  on:
+on:
   issues:
-  types: [opened, reopened]
+    types: [opened, reopened]
 
-  engine: copilot
-  model-routing: false
+engine: copilot
+model-routing: false
 
-  timeout-minutes: 30
+timeout-minutes: 30
 
-  network: defaults
+network: defaults
 
-  permissions:
+permissions:
   contents: read
   issues: read
   pull-requests: read
@@ -23,29 +22,29 @@
   checks: read
   copilot-requests: none
 
-  tools:
+tools:
   github:
-  toolsets: [default]
+    toolsets: [default]
   bash: true
 
-  safe-outputs:
+safe-outputs:
   require-agent-success: true
 
   add-comment:
-  target: triggering
-  max: 1
-  required-title-prefix: "🚨 Dolary Watchdog incident"
-  replace-older-comments: true
+    target: triggering
+    max: 1
+    required-title-prefix: "🚨 Dolary Watchdog incident"
+    replace-older-comments: true
 
   create-pull-request:
-  title-prefix: "[dolary-repair] "
-  labels: [automation, watchdog, repair]
-  assignees: [aehmnazar1234533-bot]
-  draft: true
-  max: 1
-  max-patch-files: 12
-  max-patch-size: 512
-  protected-files: fallback-to-issue
+    title-prefix: "[dolary-repair] "
+    labels: [automation, watchdog, repair]
+    assignees: [aehmnazar1234533-bot]
+    draft: true
+    max: 1
+    max-patch-files: 12
+    max-patch-size: 512
+    protected-files: fallback-to-issue
 
 ---
 Dolary AI Repair Agent
