@@ -1,0 +1,44 @@
+name: TEMP regenerate gh-aw lock
+
+on:
+  push:
+    branches:
+      - fix/dolary-agent-frontmatter-v2
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: github.actor == 'aehmnazar1234533-bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install gh-aw
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh extension install github/gh-aw
+
+      - name: Regenerate lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh aw validate .github/workflows/dolary-ai-repair-agent.md --strict
+          gh aw compile .github/workflows/dolary-ai-repair-agent.md --no-check-update
+
+      - name: Commit generated lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- .github/workflows/dolary-ai-repair-agent.lock.yml; then
+            echo "Lock already synchronized."
+            exit 0
+          fi
+          git config user.name "aehmnazar1234533-bot"
+          git config user.email "aehmnazar.1234533@gmail.com"
+          git add .github/workflows/dolary-ai-repair-agent.lock.yml
+          git commit -m "Sync generated gh-aw lock"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
