@@ -1,72 +1,6 @@
 name: Validate Dolary Agentic Workflow
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    paths:
-      - ".github/workflows/dolary-ai-repair-agent.md"
-      - ".github/workflows/dolary-ai-repair-agent.lock.yml"
-      - ".github/workflows/compile-dolary-agentic.yml"
-      - ".github/aw/actions-lock.json"
-  workflow_dispatch:
-
-permissions:
-  contents: write
-  workflows: write
-
-jobs:
-  one_shot_sync:
-    name: One-shot gh-aw state sync
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Temporarily enable one-shot gh-aw state sync'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Checkout repair branch
-        uses: actions/checkout@v5
-        with:
-          ref: fix/dolary-agent-frontmatter-v2
-          fetch-depth: 0
-          persist-credentials: true
-
-      - name: Install gh-aw
-        shell: bash
-        run: |
-          set -euo pipefail
-          gh extension install github/gh-aw
-
-      - name: Generate reproducible gh-aw state
-        shell: bash
-        run: |
-          set -euo pipefail
-          gh aw update --verbose
-          gh aw validate .github/workflows/dolary-ai-repair-agent.md --strict
-          gh aw compile .github/workflows/dolary-ai-repair-agent.md --no-check-update
-
-      - name: Push generated state to repair branch
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name "aehmnazar1234533-bot"
-          git config user.email "aehmnazar.1234533@gmail.com"
-          git add .github/aw/actions-lock.json .github/workflows/dolary-ai-repair-agent.lock.yml
-          if git diff --cached --quiet; then
-            echo "No generated-state changes."
-          else
-            git commit -m "Sync generated gh-aw state"
-            git push origin HEAD:fix/dolary-agent-frontmatter-v2
-          fi
-
-      - name: Restore final validation workflow on main
-        shell: bash
-        run: |
-          set -euo pipefail
-          git fetch origin main
-          git switch -C main origin/main
-          cat > .github/workflows/compile-dolary-agentic.yml <<'YAML'
-name: Validate Dolary Agentic Workflow
-
-on:
   pull_request:
     paths:
       - ".github/workflows/dolary-ai-repair-agent.md"
@@ -99,12 +33,14 @@ jobs:
           set -euo pipefail
           gh aw validate .github/workflows/dolary-ai-repair-agent.md --strict
 
-      - name: Require compiled lock file
+      - name: Require compiled lock state
         shell: bash
         run: |
           set -euo pipefail
           test -f .github/workflows/dolary-ai-repair-agent.lock.yml
           test -f .github/aw/actions-lock.json
+          grep -q '"agent_id":"copilot"' .github/workflows/dolary-ai-repair-agent.lock.yml
+          grep -q '"routing":{"enabled":false}' .github/workflows/dolary-ai-repair-agent.lock.yml
 
       - name: Verify lock is reproducible
         shell: bash
@@ -113,13 +49,6 @@ jobs:
           cp .github/workflows/dolary-ai-repair-agent.lock.yml /tmp/dolary-ai-repair-agent.lock.yml.before
           gh aw compile .github/workflows/dolary-ai-repair-agent.md --no-check-update
           cmp -s /tmp/dolary-ai-repair-agent.lock.yml.before .github/workflows/dolary-ai-repair-agent.lock.yml || {
-            echo "Compiled lock is out of sync with the source workflow."
-            echo "Run: gh aw update && gh aw compile .github/workflows/dolary-ai-repair-agent.md"
+            echo "Compiled lock is out of sync with the checked-in gh-aw state."
             exit 1
           }
-YAML
-          git config user.name "aehmnazar1234533-bot"
-          git config user.email "aehmnazar.1234533@gmail.com"
-          git add .github/workflows/compile-dolary-agentic.yml
-          git commit -m "Restore gh-aw validation workflow"
-          git push origin HEAD:main
