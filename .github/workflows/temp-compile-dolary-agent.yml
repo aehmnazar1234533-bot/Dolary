@@ -1,0 +1,37 @@
+name: Temp Compile Dolary Agent Lock
+
+on:
+  push:
+    branches:
+      - fix/dolary-copilot-final-model
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install gh-aw
+        uses: github/gh-aw/actions/setup-cli@main
+        with:
+          version: v1.4.8
+
+      - name: Compile lock
+        run: |
+          set -euo pipefail
+          gh aw validate .github/workflows/dolary-ai-repair-agent.md --strict
+          gh aw compile .github/workflows/dolary-ai-repair-agent.md --no-check-update
+
+      - name: Upload compiled lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiled-dolary-agent-lock
+          path: |
+            .github/workflows/dolary-ai-repair-agent.lock.yml
+            .github/aw/actions-lock.json
+          retention-days: 1
