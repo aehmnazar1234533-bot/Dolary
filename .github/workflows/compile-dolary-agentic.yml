@@ -49,3 +49,5 @@ jobs:
             echo "Run: gh aw compile .github/workflows/dolary-ai-repair-agent.md"
             exit 1
           }
+
+# temporary validation trigger
