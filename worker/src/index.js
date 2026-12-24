@@ -243,15 +243,20 @@ async function fetchCachedMarketRatesAllowStale() {
 }
 
 async function fetchMarketRates({ crossCheck = false } = {}) {
-  const response = await fetchWithTimeout(MARKET_RATES_URL, {
+  const liveUrl = new URL(MARKET_RATES_URL);
+  liveUrl.searchParams.set("_", String(Date.now()));
+
+  // Live market data must never come from an edge cache. Cloudflare Workers
+  // supports cache: "no-store" for outgoing fetches; this bypasses the cache
+  // and forces the request to the origin.
+  const response = await fetchWithTimeout(liveUrl.toString(), {
+    cache: "no-store",
     headers: {
       "Accept": "text/html,application/xhtml+xml",
       "Accept-Language": "en-US,en;q=0.9",
+      "Cache-Control": "no-cache",
+      "Pragma": "no-cache",
       "User-Agent": "Dolary Worker/1.0"
-    },
-    cf: {
-      cacheEverything: true,
-      cacheTtl: 600
     }
   }, 12000);
 
