@@ -44,14 +44,14 @@ jobs:
           set -euo pipefail
           cp .github/workflows/dolary-ai-repair-agent.lock.yml /tmp/dolary-ai-repair-agent.lock.yml.before
           gh aw compile .github/workflows/dolary-ai-repair-agent.md --no-check-update
+          cmp -s /tmp/dolary-ai-repair-agent.lock.yml.before .github/workflows/dolary-ai-repair-agent.lock.yml || {
+            echo "Compiled lock is out of sync with the source workflow."
+            echo "Run: gh aw compile .github/workflows/dolary-ai-repair-agent.md"
+            exit 1
+          }
 
       - name: Upload generated lock for repair validation
         uses: actions/upload-artifact@v7
         with:
           name: generated-dolary-agent-lock
           path: .github/workflows/dolary-ai-repair-agent.lock.yml
-          cmp -s /tmp/dolary-ai-repair-agent.lock.yml.before .github/workflows/dolary-ai-repair-agent.lock.yml || {
-            echo "Compiled lock is out of sync with the source workflow."
-            echo "Run: gh aw compile .github/workflows/dolary-ai-repair-agent.md"
-            exit 1
-          }
