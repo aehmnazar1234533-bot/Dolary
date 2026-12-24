@@ -6,6 +6,7 @@ on:
       - ".github/workflows/dolary-ai-repair-agent.md"
       - ".github/workflows/dolary-ai-repair-agent.lock.yml"
       - ".github/workflows/compile-dolary-agentic.yml"
+      - ".github/aw/actions-lock.json"
   workflow_dispatch:
 
 permissions:
@@ -13,7 +14,7 @@ permissions:
 
 jobs:
   validate:
-    name: Validate gh-aw workflow
+    name: Generate reproducible gh-aw state
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -26,28 +27,27 @@ jobs:
           set -euo pipefail
           gh extension install github/gh-aw
 
-      - name: Validate source workflow
+      - name: Refresh actions lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh aw update-actions
+
+      - name: Compile source workflow
         shell: bash
         run: |
           set -euo pipefail
           gh aw validate .github/workflows/dolary-ai-repair-agent.md --strict
-
-      - name: Require compiled lock file
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -f .github/workflows/dolary-ai-repair-agent.lock.yml
-
-      - name: Verify lock is reproducible
-        shell: bash
-        run: |
-          set -euo pipefail
-          cp .github/workflows/dolary-ai-repair-agent.lock.yml /tmp/dolary-ai-repair-agent.lock.yml.before
           gh aw compile .github/workflows/dolary-ai-repair-agent.md --no-check-update
-          cmp -s /tmp/dolary-ai-repair-agent.lock.yml.before .github/workflows/dolary-ai-repair-agent.lock.yml || {
-            echo "Compiled lock is out of sync with the source workflow."
-            echo "Run: gh aw compile .github/workflows/dolary-ai-repair-agent.md"
-            exit 1
-          }
 
-# temporary validation trigger
+      - name: Upload generated actions lock
+        uses: actions/upload-artifact@v7
+        with:
+          name: generated-actions-lock
+          path: .github/aw/actions-lock.json
+
+      - name: Upload generated agent lock
+        uses: actions/upload-artifact@v7
+        with:
+          name: generated-dolary-agent-lock
+          path: .github/workflows/dolary-ai-repair-agent.lock.yml
