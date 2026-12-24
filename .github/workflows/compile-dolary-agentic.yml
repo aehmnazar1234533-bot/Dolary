@@ -27,11 +27,11 @@ jobs:
           set -euo pipefail
           gh extension install github/gh-aw
 
-      - name: Refresh actions lock
+      - name: Refresh gh-aw state
         shell: bash
         run: |
           set -euo pipefail
-          gh aw update-actions
+          gh aw update --verbose
 
       - name: Compile source workflow
         shell: bash
@@ -45,6 +45,7 @@ jobs:
         with:
           name: generated-actions-lock
           path: .github/aw/actions-lock.json
+          if-no-files-found: warn
 
       - name: Upload generated agent lock
         uses: actions/upload-artifact@v7
