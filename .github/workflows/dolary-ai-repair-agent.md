@@ -8,6 +8,7 @@ on:
     types: [opened, reopened]
 
 engine: copilot
+model: gpt-4.1
 model-routing: false
 
 timeout-minutes: 30
