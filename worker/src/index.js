@@ -199,14 +199,14 @@ function parseMarketUpdatedAt(pageText) {
 
 
 async function fetchCachedMarketRates() {
-  const response = await fetchWithTimeout(MARKET_RATES_CACHE_URL, {
+  const cacheUrl = new URL(MARKET_RATES_CACHE_URL);
+  cacheUrl.searchParams.set("_", String(Date.now()));
+  const response = await fetchWithTimeout(cacheUrl.toString(), {
+    cache: "no-store",
     headers: {
       "Accept": "application/json",
-      "Cache-Control": "no-cache"
-    },
-    cf: {
-      cacheEverything: true,
-      cacheTtl: 60
+      "Cache-Control": "no-cache",
+      "Pragma": "no-cache"
     }
   }, 10000);
 
@@ -232,9 +232,15 @@ async function fetchCachedMarketRates() {
 }
 
 async function fetchCachedMarketRatesAllowStale() {
-  const response = await fetchWithTimeout(MARKET_RATES_CACHE_URL, {
-    headers: { "Accept": "application/json", "Cache-Control": "no-cache" },
-    cf: { cacheEverything: true, cacheTtl: 60 }
+  const cacheUrl = new URL(MARKET_RATES_CACHE_URL);
+  cacheUrl.searchParams.set("_", String(Date.now()));
+  const response = await fetchWithTimeout(cacheUrl.toString(), {
+    cache: "no-store",
+    headers: {
+      "Accept": "application/json",
+      "Cache-Control": "no-cache",
+      "Pragma": "no-cache"
+    }
   }, 10000);
   if (!response.ok) throw new Error("GitHub rates cache returned " + response.status);
   const payload = await response.json();
