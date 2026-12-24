@@ -38,18 +38,6 @@ jobs:
           set -euo pipefail
           test -f .github/workflows/dolary-ai-repair-agent.lock.yml
 
-      - name: Compile source workflow
-        shell: bash
-        run: |
-          set -euo pipefail
-          gh aw compile .github/workflows/dolary-ai-repair-agent.md --no-check-update
-
-      - name: Upload generated lock for repair validation
-        uses: actions/upload-artifact@v7
-        with:
-          name: generated-dolary-agent-lock
-          path: .github/workflows/dolary-ai-repair-agent.lock.yml
-
       - name: Verify lock is reproducible
         shell: bash
         run: |
