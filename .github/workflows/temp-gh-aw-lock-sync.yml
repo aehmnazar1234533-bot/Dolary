@@ -1,0 +1,50 @@
+name: TEMP sync gh-aw generated state
+
+on:
+  push:
+    branches:
+      - fix/dolary-agent-frontmatter-v2
+
+permissions:
+  contents: write
+  workflows: write
+
+jobs:
+  sync:
+    if: github.actor == 'aehmnazar1234533-bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: true
+
+      - name: Install gh-aw
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh extension install github/gh-aw
+
+      - name: Generate reproducible state
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh aw update --verbose
+          gh aw validate .github/workflows/dolary-ai-repair-agent.md --strict
+          gh aw compile .github/workflows/dolary-ai-repair-agent.md --no-check-update
+
+      - name: Commit generated state and remove helper
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "aehmnazar1234533-bot"
+          git config user.email "aehmnazar.1234533@gmail.com"
+          git rm -f .github/workflows/temp-gh-aw-lock-sync.yml
+          git add .github/workflows/dolary-ai-repair-agent.lock.yml .github/aw/actions-lock.json
+          if git diff --cached --quiet; then
+            echo "No generated-state changes."
+            exit 0
+          fi
+          git commit -m "Sync generated gh-aw state"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
