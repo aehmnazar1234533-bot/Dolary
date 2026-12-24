@@ -50,13 +50,17 @@ jobs:
           gh aw compile .github/workflows/dolary-ai-repair-agent.md --no-check-update
           cp .github/workflows/dolary-ai-repair-agent.lock.yml /tmp/dolary-ai-repair-agent.lock.yml.generated
           if ! cmp -s /tmp/dolary-ai-repair-agent.lock.yml.before .github/workflows/dolary-ai-repair-agent.lock.yml; then
+            cp .github/workflows/dolary-ai-repair-agent.lock.yml /tmp/dolary-ai-repair-agent.lock.yml.generated
+            git fetch origin "${GITHUB_HEAD_REF}"
+            git checkout -B "${GITHUB_HEAD_REF}" "origin/${GITHUB_HEAD_REF}"
+            cp /tmp/dolary-ai-repair-agent.lock.yml.generated .github/workflows/dolary-ai-repair-agent.lock.yml
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add .github/workflows/dolary-ai-repair-agent.lock.yml
-            git commit -m "Sync gh-aw lock for Copilot model pin" || true
-            git push origin "HEAD:${GITHUB_HEAD_REF}"
+            git commit -m "Sync gh-aw lock for Copilot model pin"
+            git push origin "${GITHUB_HEAD_REF}"
           fi
-          cmp -s /tmp/dolary-ai-repair-agent.lock.yml.before .github/workflows/dolary-ai-repair-agent.lock.yml || true
+          true
 
 
       - name: Upload generated lock for synchronization
