@@ -50,6 +50,5 @@ jobs:
           gh aw compile .github/workflows/dolary-ai-repair-agent.md --no-check-update
           cmp -s /tmp/dolary-ai-repair-agent.lock.yml.before .github/workflows/dolary-ai-repair-agent.lock.yml || {
             echo "Compiled lock is out of sync with the checked-in gh-aw state."
-            diff -u /tmp/dolary-ai-repair-agent.lock.yml.before .github/workflows/dolary-ai-repair-agent.lock.yml | head -n 240 || true
             exit 1
           }
