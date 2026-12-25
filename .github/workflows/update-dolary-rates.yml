@@ -56,22 +56,50 @@ jobs:
           import requests
 
           BASE_URL = "https://pashadollar.com/en/dollar"
-          URL = BASE_URL + "?_=" + str(int(datetime.now(timezone.utc).timestamp()))
           OUT = "worker/rates-cache.json"
 
-          r = requests.get(
-              URL,
-              timeout=25,
-              headers={
-                  "User-Agent": "Mozilla/5.0 (compatible; DolaryRatesBot/1.0)",
-                  "Accept": "text/html,application/xhtml+xml",
-                  "Accept-Language": "en-US,en;q=0.9",
-                  "Cache-Control": "no-cache",
-                  "Pragma": "no-cache",
-              },
-          )
-          r.raise_for_status()
-          html = r.text
+          headers = {
+              "User-Agent": "Mozilla/5.0 (compatible; DolaryRatesBot/1.0)",
+              "Accept": "text/html,application/xhtml+xml",
+              "Accept-Language": "en-US,en;q=0.9",
+              "Cache-Control": "no-cache",
+              "Pragma": "no-cache",
+              "Referer": "https://pashadollar.com/en/",
+          }
+
+          html = None
+          updated_match = None
+          last_error = None
+
+          for url in (
+              BASE_URL,
+              BASE_URL + "?_=" + str(int(datetime.now(timezone.utc).timestamp())),
+          ):
+              try:
+                  response = requests.get(url, timeout=25, headers=headers)
+                  response.raise_for_status()
+                  candidate = response.text
+                  candidate_text = re.sub(r"<script[^>]*>.*?</script>", " ", candidate, flags=re.I|re.S)
+                  candidate_text = re.sub(r"<style[^>]*>.*?</style>", " ", candidate_text, flags=re.I|re.S)
+                  candidate_text = re.sub(r"<[^>]+>", " ", candidate_text)
+                  candidate_text = html_lib.unescape(candidate_text)
+                  candidate_text = re.sub(r"\s+", " ", candidate_text).strip()
+
+                  match = re.search(
+                      r"Last updated\s+(\d{1,2})/(\d{1,2})\s+(\d{1,2}):(\d{2})\s*(?:[—–-]\s*)?Baghdad time",
+                      candidate_text,
+                      flags=re.I,
+                  )
+                  if match:
+                      html = candidate
+                      updated_match = match
+                      break
+                  last_error = "Pasha page fetched but update timestamp was not found"
+              except Exception as exc:
+                  last_error = str(exc)
+
+          if html is None or updated_match is None:
+              raise SystemExit(f"Unable to fetch a parseable Pasha page: {last_error}")
 
           def text_of(value):
               value = re.sub(r"<script[^>]*>.*?</script>", " ", value, flags=re.I|re.S)
@@ -105,14 +133,6 @@ jobs:
               "Maysan": ("maysan", "ميسان"),
               "Halabja": ("halabja", "حلبجة"),
           }
-
-          updated_match = re.search(
-              r"Last updated\s+(\d{1,2})/(\d{1,2})\s+(\d{1,2}):(\d{2})\s*(?:[—–-]\s*)?Baghdad time",
-              text_of(html),
-              flags=re.I,
-          )
-          if not updated_match:
-              raise SystemExit("Missing Pasha update timestamp")
 
           now = datetime.now(timezone.utc)
           year = now.year
