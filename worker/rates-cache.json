@@ -2,8 +2,8 @@
   "ok": true,
   "source": "pashadollar-public",
   "source_url": "https://pashadollar.com/en/dollar",
-  "updated_at": "2026-12-24T12:43:00Z",
-  "cache_generated_at": "2026-12-24T15:23:45.336Z",
+  "updated_at": "2026-12-24T17:40:00Z",
+  "cache_generated_at": "2026-12-25T21:41:19.718Z",
   "cities": [
     {
       "slug": "baghdad",
@@ -11,10 +11,10 @@
       "name": {
         "ar": "بغداد"
       },
-      "usd_iqd_per_100": 168350,
-      "buy_iqd_per_100": 168300,
-      "sell_iqd_per_100": 168350,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168300,
+      "buy_iqd_per_100": 168250,
+      "sell_iqd_per_100": 168300,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     },
     {
@@ -23,10 +23,10 @@
       "name": {
         "ar": "أربيل"
       },
-      "usd_iqd_per_100": 168275,
-      "buy_iqd_per_100": 168225,
-      "sell_iqd_per_100": 168275,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168250,
+      "buy_iqd_per_100": 168200,
+      "sell_iqd_per_100": 168250,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     },
     {
@@ -35,10 +35,10 @@
       "name": {
         "ar": "السليمانية"
       },
-      "usd_iqd_per_100": 168350,
-      "buy_iqd_per_100": 168300,
-      "sell_iqd_per_100": 168350,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168300,
+      "buy_iqd_per_100": 168250,
+      "sell_iqd_per_100": 168300,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     },
     {
@@ -47,10 +47,10 @@
       "name": {
         "ar": "البصرة"
       },
-      "usd_iqd_per_100": 168400,
-      "buy_iqd_per_100": 168300,
-      "sell_iqd_per_100": 168400,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168350,
+      "buy_iqd_per_100": 168250,
+      "sell_iqd_per_100": 168350,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     },
     {
@@ -59,10 +59,10 @@
       "name": {
         "ar": "النجف"
       },
-      "usd_iqd_per_100": 168400,
-      "buy_iqd_per_100": 168300,
-      "sell_iqd_per_100": 168400,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168350,
+      "buy_iqd_per_100": 168250,
+      "sell_iqd_per_100": 168350,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     },
     {
@@ -71,10 +71,10 @@
       "name": {
         "ar": "كربلاء"
       },
-      "usd_iqd_per_100": 168400,
-      "buy_iqd_per_100": 168300,
-      "sell_iqd_per_100": 168400,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168350,
+      "buy_iqd_per_100": 168250,
+      "sell_iqd_per_100": 168350,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     },
     {
@@ -83,10 +83,10 @@
       "name": {
         "ar": "كركوك"
       },
-      "usd_iqd_per_100": 168475,
-      "buy_iqd_per_100": 168200,
-      "sell_iqd_per_100": 168475,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168375,
+      "buy_iqd_per_100": 168175,
+      "sell_iqd_per_100": 168375,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     },
     {
@@ -95,10 +95,10 @@
       "name": {
         "ar": "دهوك"
       },
-      "usd_iqd_per_100": 168375,
-      "buy_iqd_per_100": 168325,
-      "sell_iqd_per_100": 168375,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168350,
+      "buy_iqd_per_100": 168300,
+      "sell_iqd_per_100": 168350,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     },
     {
@@ -107,10 +107,10 @@
       "name": {
         "ar": "الموصل"
       },
-      "usd_iqd_per_100": 168425,
-      "buy_iqd_per_100": 168125,
-      "sell_iqd_per_100": 168425,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168350,
+      "buy_iqd_per_100": 168150,
+      "sell_iqd_per_100": 168350,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     },
     {
@@ -119,10 +119,10 @@
       "name": {
         "ar": "بابل"
       },
-      "usd_iqd_per_100": 168475,
-      "buy_iqd_per_100": 168225,
-      "sell_iqd_per_100": 168475,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168425,
+      "buy_iqd_per_100": 168175,
+      "sell_iqd_per_100": 168425,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     },
     {
@@ -131,10 +131,10 @@
       "name": {
         "ar": "ديالى"
       },
-      "usd_iqd_per_100": 168500,
-      "buy_iqd_per_100": 168200,
-      "sell_iqd_per_100": 168500,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168450,
+      "buy_iqd_per_100": 168150,
+      "sell_iqd_per_100": 168450,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     },
     {
@@ -143,10 +143,10 @@
       "name": {
         "ar": "الأنبار"
       },
-      "usd_iqd_per_100": 168550,
-      "buy_iqd_per_100": 168150,
-      "sell_iqd_per_100": 168550,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168500,
+      "buy_iqd_per_100": 168100,
+      "sell_iqd_per_100": 168500,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     },
     {
@@ -155,10 +155,10 @@
       "name": {
         "ar": "صلاح الدين"
       },
-      "usd_iqd_per_100": 168450,
-      "buy_iqd_per_100": 168250,
-      "sell_iqd_per_100": 168450,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168400,
+      "buy_iqd_per_100": 168200,
+      "sell_iqd_per_100": 168400,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     },
     {
@@ -167,10 +167,10 @@
       "name": {
         "ar": "واسط"
       },
-      "usd_iqd_per_100": 168575,
-      "buy_iqd_per_100": 168125,
-      "sell_iqd_per_100": 168575,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168525,
+      "buy_iqd_per_100": 168075,
+      "sell_iqd_per_100": 168525,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     },
     {
@@ -179,10 +179,10 @@
       "name": {
         "ar": "القادسية"
       },
-      "usd_iqd_per_100": 168450,
-      "buy_iqd_per_100": 168250,
-      "sell_iqd_per_100": 168450,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168400,
+      "buy_iqd_per_100": 168200,
+      "sell_iqd_per_100": 168400,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     },
     {
@@ -191,10 +191,10 @@
       "name": {
         "ar": "المثنى"
       },
-      "usd_iqd_per_100": 168475,
-      "buy_iqd_per_100": 168225,
-      "sell_iqd_per_100": 168475,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168425,
+      "buy_iqd_per_100": 168175,
+      "sell_iqd_per_100": 168425,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     },
     {
@@ -203,10 +203,10 @@
       "name": {
         "ar": "ذي قار"
       },
-      "usd_iqd_per_100": 168475,
-      "buy_iqd_per_100": 168225,
-      "sell_iqd_per_100": 168475,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168425,
+      "buy_iqd_per_100": 168175,
+      "sell_iqd_per_100": 168425,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     },
     {
@@ -215,10 +215,10 @@
       "name": {
         "ar": "ميسان"
       },
-      "usd_iqd_per_100": 168475,
-      "buy_iqd_per_100": 168225,
-      "sell_iqd_per_100": 168475,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168425,
+      "buy_iqd_per_100": 168175,
+      "sell_iqd_per_100": 168425,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     },
     {
@@ -227,10 +227,10 @@
       "name": {
         "ar": "حلبجة"
       },
-      "usd_iqd_per_100": 168500,
-      "buy_iqd_per_100": 168200,
-      "sell_iqd_per_100": 168500,
-      "updated_at": "2026-12-24T12:43:00Z",
+      "usd_iqd_per_100": 168450,
+      "buy_iqd_per_100": 168150,
+      "sell_iqd_per_100": 168450,
+      "updated_at": "2026-12-24T17:40:00Z",
       "source": "pashadollar-public"
     }
   ]
