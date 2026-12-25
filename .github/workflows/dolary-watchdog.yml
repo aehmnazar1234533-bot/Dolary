@@ -63,8 +63,16 @@ jobs:
           assert len(valid) >= 15
           ts = d.get("updated_at")
           dt = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00"))
-          age = (datetime.datetime.now(datetime.timezone.utc) - dt).total_seconds()
-          assert age < 12 * 60 * 60
+          now_utc = datetime.datetime.now(datetime.timezone.utc)
+          now_baghdad = now_utc + datetime.timedelta(hours=3)
+          age = (now_utc - dt).total_seconds()
+
+          # ISX trading days are Sunday through Thursday. Friday/Saturday and
+          # pre-session Sunday are allowed to keep the last published market rate.
+          market_day = now_baghdad.weekday() in (6, 0, 1, 2, 3)
+          expect_fresh = market_day and now_baghdad.hour >= 14
+          max_age_hours = 12 if expect_fresh else 72
+          assert age < max_age_hours * 60 * 60
           PY
           then
             status=1
