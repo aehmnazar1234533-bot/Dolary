@@ -298,6 +298,7 @@ async function fetchMarketRates({ crossCheck = false } = {}) {
     );
   }
 
+  const pageText = cleanHtmlCell(html);
   const rows = [];
   const rowRegex = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
   let rowMatch;
