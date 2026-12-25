@@ -193,7 +193,7 @@ function parseMarketUpdatedAt(pageText) {
   }
 
   const ageMs = now.getTime() - timestamp.getTime();
-  if (ageMs < -60 * 60 * 1000 || ageMs > 48 * 60 * 60 * 1000) return null;
+  if (ageMs < -60 * 60 * 1000 || ageMs > 72 * 60 * 60 * 1000) return null;
   return timestamp.toISOString();
 }
 
@@ -218,7 +218,7 @@ async function fetchCachedMarketRates() {
   }
 
   const updatedAt = Date.parse(String(payload.updated_at || ""));
-  if (!Number.isFinite(updatedAt) || (Date.now() - updatedAt) > 2 * 60 * 60 * 1000) {
+  if (!Number.isFinite(updatedAt) || (Date.now() - updatedAt) > 72 * 60 * 60 * 1000) {
     throw new Error("GitHub rates cache is stale");
   }
 
@@ -249,29 +249,54 @@ async function fetchCachedMarketRatesAllowStale() {
 }
 
 async function fetchMarketRates({ crossCheck = false } = {}) {
-  const liveUrl = new URL(MARKET_RATES_URL);
-  liveUrl.searchParams.set("_", String(Date.now()));
+  // Pasha may serve a different response for cache-busting URLs to automated clients.
+  // Try the normal public page first, then a cache-busting URL as a fallback.
+  const candidateUrls = [
+    MARKET_RATES_URL,
+    MARKET_RATES_URL + "?_=" + String(Date.now())
+  ];
 
-  // Live market data must never come from an edge cache. Cloudflare Workers
-  // supports cache: "no-store" for outgoing fetches; this bypasses the cache
-  // and forces the request to the origin.
-  const response = await fetchWithTimeout(liveUrl.toString(), {
-    cache: "no-store",
-    headers: {
-      "Accept": "text/html,application/xhtml+xml",
-      "Accept-Language": "en-US,en;q=0.9",
-      "Cache-Control": "no-cache",
-      "Pragma": "no-cache",
-      "User-Agent": "Dolary Worker/1.0"
+  let html = null;
+  let updatedAt = null;
+  let lastStatus = null;
+  let lastError = null;
+
+  for (const candidateUrl of candidateUrls) {
+    try {
+      const response = await fetchWithTimeout(candidateUrl, {
+        cache: "no-store",
+        headers: {
+          "Accept": "text/html,application/xhtml+xml",
+          "Accept-Language": "en-US,en;q=0.9",
+          "Cache-Control": "no-cache",
+          "Pragma": "no-cache",
+          "Referer": "https://pashadollar.com/en/",
+          "User-Agent": "Mozilla/5.0 (compatible; DolaryRatesBot/1.0)"
+        }
+      }, 12000);
+
+      lastStatus = response.status;
+      if (!response.ok) continue;
+
+      const candidateHtml = await response.text();
+      const candidateUpdatedAt = parseMarketUpdatedAt(cleanHtmlCell(candidateHtml));
+      if (!candidateUpdatedAt) continue;
+
+      html = candidateHtml;
+      updatedAt = candidateUpdatedAt;
+      break;
+    } catch (error) {
+      lastError = error;
     }
-  }, 12000);
+  }
 
-  if (!response.ok) throw new Error("Market source returned " + response.status);
-
-  const html = await response.text();
-  const pageText = cleanHtmlCell(html);
-  const updatedAt = parseMarketUpdatedAt(pageText);
-  if (!updatedAt) throw new Error("Market source timestamp missing or stale");
+  if (!html || !updatedAt) {
+    throw new Error(
+      "Market source unavailable or timestamp missing/stale" +
+      (lastStatus ? " (HTTP " + lastStatus + ")" : "") +
+      (lastError ? ": " + String(lastError?.message || lastError) : "")
+    );
+  }
 
   const rows = [];
   const rowRegex = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
