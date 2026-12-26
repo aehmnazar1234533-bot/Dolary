@@ -148,7 +148,9 @@
     try { localStorage.setItem(SUBSCRIPTION_KEY, JSON.stringify(current)); } catch (_) {}
 
     if (sendTest) {
-      await api("/api/test", { subscription: current });
+      // A test notification is diagnostic only; it must not block activation
+      // or leave the permission prompt visible after the system permission succeeds.
+      try { await api("/api/test", { subscription: current }); } catch (_) {}
     }
     return pair.subscription;
   }
@@ -396,6 +398,11 @@
     try { localStorage.setItem(AUTO_PUSH_ENABLED_KEY, "1"); } catch (_) {}
   }
 
+  function removeAutoPermissionPrompt() {
+    var prompt = document.getElementById("pwaAutoPushPrompt");
+    if (prompt) prompt.remove();
+  }
+
   function buildAutoPermissionPrompt() {
     if ((standaloneRequired && !standalone) || !apiBase || !("Notification" in window) || Notification.permission !== "default") return null;
     if (isAutoPushEnabledLocally()) return null;
@@ -428,11 +435,20 @@
         setAutoPushEnabledLocally();
         permissionText("إشعارات دولاري مفعّلة على هذا الجهاز.");
         statusText(localRule() ? "تم تفعيل الإشعارات وحفظ تنبيه السعر." : "تم تفعيل الإشعارات. ستوصلك تنبيهات ارتفاع وانخفاض السعر.");
-        overlay.remove();
+        removeAutoPermissionPrompt();
       } catch (error) {
-        permissionText(error.message || "تعذر تفعيل الإشعارات.");
-        button.disabled = false;
-        button.textContent = "تفعيل الإشعارات الآن";
+        // If the browser has already granted notification permission, do not
+        // keep the activation prompt stuck on screen.
+        if ("Notification" in window && Notification.permission === "granted") {
+          setAutoPushEnabledLocally();
+          permissionText("إشعارات دولاري مفعّلة على هذا الجهاز.");
+          statusText("تم السماح بالإشعارات. تتم مزامنة الاشتراك بالخلفية.");
+          removeAutoPermissionPrompt();
+        } else {
+          permissionText(error.message || "تعذر تفعيل الإشعارات.");
+          button.disabled = false;
+          button.textContent = "تفعيل الإشعارات الآن";
+        }
       }
     }, true);
     return overlay;
@@ -445,6 +461,7 @@
       return;
     }
     if (Notification.permission === "granted") {
+      removeAutoPermissionPrompt();
       if (isAutoPushDisabledLocally()) {
         permissionText("إشعارات دولاري موقوفة على هذا الجهاز. فعّلها من زر التفعيل عند الحاجة.");
         return;
