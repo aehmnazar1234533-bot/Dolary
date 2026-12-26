@@ -6,9 +6,6 @@ on:
     # Trigger every 20 minutes and let the cadence gate below enforce >=40 minutes between updates.
     - cron: "*/20 * * * *"
   workflow_dispatch:
-  push:
-    paths:
-      - ".github/workflows/update-dolary-rates.yml"
 
 permissions:
   contents: write
