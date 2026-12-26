@@ -77,3 +77,7 @@ test("PWA daily sharing has a browser fallback and no duplicate alert renderer",
   assert.ok(pwaApp.includes("await navigator.share({title:'بطاقة دولاري اليومية',text:payload.caption,url:location.href});"));
   assert.ok(pwaApp.includes("showPwaToast('تم تجهيز بطاقة دولاري للمشاركة')"));
 });
+
+test("PWA province preference storage is resilient", () => {
+  assert.ok(pwaApp.includes("var saved=null;try{saved=localStorage.getItem('dolary.pwaSelectedProvince.v1');}catch(_){}"));
+});
