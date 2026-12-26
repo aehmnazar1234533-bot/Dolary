@@ -56,61 +56,76 @@ jobs:
           import requests
 
           BASE_URL = "https://pashadollar.com/en/dollar"
+          FALLBACK_URL = "https://pashadollar.com/dollar"
           OUT = "worker/rates-cache.json"
 
           headers = {
-              "User-Agent": "Mozilla/5.0 (compatible; DolaryRatesBot/1.0)",
-              "Accept": "text/html,application/xhtml+xml",
-              "Accept-Language": "en-US,en;q=0.9",
+              "User-Agent": (
+                  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                  "AppleWebKit/537.36 (KHTML, like Gecko) "
+                  "Chrome/131.0.0.0 Safari/537.36"
+              ),
+              "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+              "Accept-Language": "en-US,en;q=0.9,ar;q=0.8",
               "Cache-Control": "no-cache",
               "Pragma": "no-cache",
-              "Referer": "https://pashadollar.com/en/",
+              "Referer": "https://pashadollar.com/",
           }
 
-          html = None
-          updated_match = None
-          last_error = None
+          def normalize_digits(value):
+              table = str.maketrans(
+                  "٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹",
+                  "01234567890123456789",
+              )
+              return value.translate(table)
 
-          for url in (
-              BASE_URL,
-              BASE_URL + "?_=" + str(int(datetime.now(timezone.utc).timestamp())),
-          ):
-              try:
-                  response = requests.get(url, timeout=25, headers=headers)
-                  response.raise_for_status()
-                  candidate = response.text
-                  candidate_text = re.sub(r"<script[^>]*>.*?</script>", " ", candidate, flags=re.I|re.S)
-                  candidate_text = re.sub(r"<style[^>]*>.*?</style>", " ", candidate_text, flags=re.I|re.S)
-                  candidate_text = re.sub(r"<[^>]+>", " ", candidate_text)
-                  candidate_text = html_lib.unescape(candidate_text)
-                  candidate_text = re.sub(r"\s+", " ", candidate_text).strip()
-
-                  match = re.search(
-                      r"Last updated\s+(\d{1,2})/(\d{1,2})\s+(\d{1,2}):(\d{2})\s*(?:[—–-]\s*)?Baghdad time",
-                      candidate_text,
-                      flags=re.I,
-                  )
-                  if match:
-                      html = candidate
-                      updated_match = match
-                      break
-                  last_error = "Pasha page fetched but update timestamp was not found"
-              except Exception as exc:
-                  last_error = str(exc)
-
-          if html is None or updated_match is None:
-              raise SystemExit(f"Unable to fetch a parseable Pasha page: {last_error}")
-
-          def text_of(value):
-              value = re.sub(r"<script[^>]*>.*?</script>", " ", value, flags=re.I|re.S)
-              value = re.sub(r"<style[^>]*>.*?</style>", " ", value, flags=re.I|re.S)
+          def clean_text(value):
+              value = re.sub(r"<script[^>]*>.*?</script>", " ", value, flags=re.I | re.S)
+              value = re.sub(r"<style[^>]*>.*?</style>", " ", value, flags=re.I | re.S)
               value = re.sub(r"<[^>]+>", " ", value)
               value = html_lib.unescape(value)
+              value = value.replace("\u200e", "").replace("\u200f", "").replace("\u061c", "")
+              value = normalize_digits(value)
               return re.sub(r"\s+", " ", value).strip()
 
-          def number_of(value):
-              value = value.replace(",", "").replace("٬", "").replace("،", "").strip()
-              return int(float(value)) if re.fullmatch(r"\d+(?:\.\d+)?", value) else None
+          def parse_updated_at(text):
+              english = re.search(
+                  r"Last updated\s+(\d{1,2})/(\d{1,2})\s+(\d{1,2}):(\d{2})\s*(?:[—–-]\s*)?Baghdad time",
+                  text,
+                  flags=re.I,
+              )
+              if english:
+                  day, month, hour, minute = map(int, english.groups())
+                  return day, month, hour, minute
+
+              arabic = re.search(
+                  r"آخر تحديث\s+(\d{1,2})\s*/\s*(\d{1,2})\s+(\d{1,2}):(\d{2})\s*([صم])?.*?بتوقيت بغداد",
+                  text,
+                  flags=re.I,
+              )
+              if arabic:
+                  day, month, hour, minute = map(int, arabic.groups()[:4])
+                  marker = arabic.group(5) or ""
+                  if marker == "م" and hour < 12:
+                      hour += 12
+                  if marker == "ص" and hour == 12:
+                      hour = 0
+                  return day, month, hour, minute
+
+              # Some versions expose an ISO timestamp in metadata/JSON-LD.
+              for pattern in (
+                  r'"dateModified"\s*:\s*"([^"]+)"',
+                  r'"modified_time"\s*:\s*"([^"]+)"',
+                  r'<meta[^>]+property=["\']article:modified_time["\'][^>]+content=["\']([^"\']+)',
+              ):
+                  m = re.search(pattern, text, flags=re.I)
+                  if m:
+                      try:
+                          dt = datetime.fromisoformat(m.group(1).replace("Z", "+00:00"))
+                          return dt.day, dt.month, dt.hour, dt.minute
+                      except ValueError:
+                          pass
+              return None
 
           city_map = {
               "Baghdad": ("baghdad", "بغداد"),
@@ -132,47 +147,106 @@ jobs:
               "Dhi Qar": ("dhi-qar", "ذي قار"),
               "Maysan": ("maysan", "ميسان"),
               "Halabja": ("halabja", "حلبجة"),
+              "بغداد": ("baghdad", "بغداد"),
+              "أربيل": ("erbil", "أربيل"),
+              "السليمانية": ("slemani", "السليمانية"),
+              "البصرة": ("basra", "البصرة"),
+              "النجف": ("najaf", "النجف"),
+              "كربلاء": ("karbala", "كربلاء"),
+              "كركوك": ("kirkuk", "كركوك"),
+              "دهوك": ("duhok", "دهوك"),
+              "الموصل": ("mosul", "الموصل"),
+              "بابل": ("babylon", "بابل"),
+              "ديالى": ("diyala", "ديالى"),
+              "الأنبار": ("anbar", "الأنبار"),
+              "صلاح الدين": ("saladin", "صلاح الدين"),
+              "واسط": ("wasit", "واسط"),
+              "القادسية": ("qadisiyah", "القادسية"),
+              "المثنى": ("muthanna", "المثنى"),
+              "ذي قار": ("dhi-qar", "ذي قار"),
+              "ميسان": ("maysan", "ميسان"),
+              "حلبجة": ("halabja", "حلبجة"),
           }
 
+          def number_of(value):
+              value = normalize_digits(value)
+              value = value.replace(",", "").replace("٬", "").replace("،", "").strip()
+              return int(float(value)) if re.fullmatch(r"\d+(?:\.\d+)?", value) else None
+
           now = datetime.now(timezone.utc)
-          year = now.year
-          day, month, hour, minute = map(int, updated_match.groups())
-          stamp = datetime(year, month, day, hour, minute, tzinfo=timezone.utc) - timedelta(hours=3)
-          # Pasha timestamp is Baghdad UTC+3; convert it to UTC.
-          if stamp > now:
-              stamp = stamp.replace(year=year-1)
+          selected = None
+          last_error = None
 
-          rows = {}
-          for row in re.findall(r"<tr\b[^>]*>(.*?)</tr>", html, flags=re.I|re.S):
-              cells = [text_of(x) for x in re.findall(r"<t[dh]\b[^>]*>(.*?)</t[dh]>", row, flags=re.I|re.S)]
-              if len(cells) < 3:
-                  continue
-              city_name = cells[0].strip()
-              if city_name not in city_map:
-                  continue
-              sell = number_of(cells[1])
-              buy = number_of(cells[2])
-              if not sell or not buy:
-                  continue
-              slug, name_ar = city_map[city_name]
-              rows[slug] = {
-                  "slug": slug,
-                  "name_ar": name_ar,
-                  "name": {"ar": name_ar},
-                  "usd_iqd_per_100": sell,
-                  "buy_iqd_per_100": buy,
-                  "sell_iqd_per_100": sell,
-                  "updated_at": stamp.isoformat().replace("+00:00", "Z"),
-                  "source": "pashadollar-public",
-              }
+          urls = (
+              BASE_URL,
+              BASE_URL + "?_=" + str(int(now.timestamp())),
+              FALLBACK_URL,
+              FALLBACK_URL + "?_=" + str(int(now.timestamp())),
+          )
 
-          if len(rows) < 3:
-              raise SystemExit(f"Only parsed {len(rows)} valid provinces")
+          for url in urls:
+              try:
+                  response = requests.get(url, timeout=25, headers=headers)
+                  response.raise_for_status()
+                  candidate = response.text
+                  text = clean_text(candidate)
+                  parsed_stamp = parse_updated_at(text)
 
+                  rows = {}
+                  for row in re.findall(r"<tr\b[^>]*>(.*?)</tr>", candidate, flags=re.I | re.S):
+                      cells = [
+                          clean_text(x)
+                          for x in re.findall(r"<t[dh]\b[^>]*>(.*?)</t[dh]>", row, flags=re.I | re.S)
+                      ]
+                      if len(cells) < 3:
+                          continue
+                      city_name = cells[0].strip()
+                      if city_name not in city_map:
+                          continue
+                      sell = number_of(cells[1])
+                      buy = number_of(cells[2])
+                      if not sell or not buy:
+                          continue
+                      slug, name_ar = city_map[city_name]
+                      rows[slug] = {
+                          "slug": slug,
+                          "name_ar": name_ar,
+                          "name": {"ar": name_ar},
+                          "usd_iqd_per_100": sell,
+                          "buy_iqd_per_100": buy,
+                          "sell_iqd_per_100": sell,
+                          "source": "pashadollar-public",
+                      }
+
+                  if len(rows) < 3:
+                      last_error = f"Pasha page returned only {len(rows)} parseable provinces"
+                      continue
+                  if not parsed_stamp:
+                      last_error = "Pasha page returned rates but no parseable update timestamp"
+                      continue
+
+                  day, month, hour, minute = parsed_stamp
+                  stamp = datetime(now.year, month, day, hour, minute, tzinfo=timezone.utc) - timedelta(hours=3)
+                  # Pasha timestamp is Baghdad UTC+3; convert it to UTC.
+                  if stamp > now:
+                      stamp = stamp.replace(year=stamp.year - 1)
+
+                  for row in rows.values():
+                      row["updated_at"] = stamp.isoformat().replace("+00:00", "Z")
+
+                  selected = (stamp, rows, url)
+                  break
+              except Exception as exc:
+                  last_error = str(exc)
+
+          if selected is None:
+              raise SystemExit(f"Unable to fetch a parseable Pasha page: {last_error}")
+
+          stamp, rows, source_url = selected
           payload = {
               "ok": True,
               "source": "pashadollar-public",
-              "source_url": BASE_URL,
+              "source_url": source_url,
               "updated_at": stamp.isoformat().replace("+00:00", "Z"),
               "cache_generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
               "cities": list(rows.values()),
