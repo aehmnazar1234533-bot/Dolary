@@ -117,11 +117,18 @@ function storePushHistory(record) {
   });
 }
 self.addEventListener('push',event=>{ event.waitUntil((async()=>{ let data={}; try{data=event.data?event.data.json():{}}catch(_){data={title:'دولاري',body:event.data?event.data.text():'لديك تنبيه جديد.'}};
-  const title=data.title||'دولاري',broadcastId=String(data.broadcastId||data.notificationId||data.id||''); if(!broadcastId||!(await claimPushId(broadcastId)))return;
+  const title=data.title||'دولاري';
+  let broadcastId=String(data.broadcastId||data.notificationId||data.id||'').trim();
+  if(!broadcastId) broadcastId='push-'+Date.now()+'-'+Math.random().toString(36).slice(2,10);
+  let alreadySeen=false;
+  try{alreadySeen=!(await claimPushId(broadcastId));}catch(_){alreadySeen=false;}
+  if(alreadySeen)return;
   const options={body:data.body||'لديك تنبيه جديد من دولاري.',icon:'./branding/dolary-master.svg?v=brand',badge:'./dolary-notification.png',tag:broadcastId,renotify:false,data:{url:data.url||new URL('./?pwa-notifications=1#pwa-notifications',self.location.href).href}};
-  await self.registration.showNotification(title,options); await changeBadgeCount(1);
   const record={id:broadcastId,title:String(data.title||title),body:String(data.body||'لديك تنبيه جديد من دولاري.'),province:data.province?String(data.province):'',rate:Number.isFinite(Number(data.rate))?Number(data.rate):null,message:String(data.message||data.body||'تنبيه جديد من دولاري'),at:String(data.at||new Date().toISOString()),url:options.data.url};
-  try{await storePushHistory(record);const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of clients)client.postMessage({type:'DOLARY_PUSH_RECEIVED',record})}catch(_){}
+  try{await self.registration.showNotification(title,options);}catch(_){return;}
+  try{await changeBadgeCount(1);}catch(_){}
+  try{await storePushHistory(record);}catch(_){}
+  try{const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of clients)client.postMessage({type:'DOLARY_PUSH_RECEIVED',record})}catch(_){}
  })() )});
 self.addEventListener('message',event=>{if(event.data&&event.data.type==='DOLARY_MARK_ALL_READ'){event.waitUntil((async()=>{const count=await changeBadgeCount(-999999),clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of clients)client.postMessage({type:'DOLARY_BADGE_CHANGED',count})})())}});
 self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const nextUnread=await changeBadgeCount(-1),windowsForBadge=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of windowsForBadge)client.postMessage({type:'DOLARY_BADGE_CHANGED',count:nextUnread});let target=new URL('./?pwa-notifications=1#pwa-notifications',self.location.href).href;try{const requested=event.notification.data&&event.notification.data.url;if(requested){const candidate=new URL(requested,self.location.href);if(candidate.origin===self.location.origin)target=candidate.href}}catch(_){} const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of windows){if('focus'in client){await client.focus();if('navigate'in client)await client.navigate(target);return}}if(self.clients.openWindow)await self.clients.openWindow(target)})())});
