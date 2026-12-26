@@ -464,7 +464,27 @@
 
   navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", function (event) {
     if (event.data && event.data.type === "DOLARY_PUSH_RECEIVED") {
+      try {
+        var record = event.data.record;
+        if (record && record.id) {
+          var existing = [];
+          try {
+            existing = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+            if (!Array.isArray(existing)) existing = [];
+          } catch (_) { existing = []; }
+          var seen = new Set(existing.map(function(item){ return item && item.id ? String(item.id) : ""; }));
+          if (!seen.has(String(record.id))) {
+            existing.unshift(record);
+            existing = existing.slice(0, 50);
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(existing));
+            var unread = 0;
+            try { unread = Math.max(0, Number(localStorage.getItem(UNREAD_KEY) || 0)); } catch (_) { unread = 0; }
+            localStorage.setItem(UNREAD_KEY, String(unread + 1));
+          }
+        }
+      } catch (_) {}
       importPushHistory();
+      try { window.dispatchEvent(new CustomEvent("dolary-push-history-updated")); } catch (_) {}
     }
     if (event.data && event.data.type === "DOLARY_BADGE_CHANGED") {
       var count = Math.max(0, Number(event.data.count) || 0);
