@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = "dolary-pwa-brand-20";
+const CACHE_NAME = "dolary-pwa-brand-21";
 const APP_SHELL = './';
 
 self.addEventListener('install', event => {
@@ -7,11 +7,12 @@ self.addEventListener('install', event => {
     const cache = await caches.open(CACHE_NAME);
     await cache.add(new Request(APP_SHELL, { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./manifest.webmanifest?v=brand', { cache: 'reload' })).catch(() => {});
-    await cache.add(new Request('./pwa-app.css?v=12', { cache: 'reload' })).catch(() => {});
-    await cache.add(new Request('./pwa-app.js?v=54', { cache: 'reload' })).catch(() => {});
-    await cache.add(new Request('./calculator.js?v=3', { cache: 'reload' })).catch(() => {});
+    await cache.add(new Request('./pwa-app.css?v=21', { cache: 'reload' })).catch(() => {});
+    await cache.add(new Request('./pwa-app.js?v=62', { cache: 'reload' })).catch(() => {});
+    await cache.add(new Request('./calculator.js?v=4', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./pwa-push-config.js?v=3', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./pwa-push.js?v=11', { cache: 'reload' })).catch(() => {});
+    await cache.add(new Request('./dolary-config.js?v=1', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./privacy_policy.html', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./branding/dolary-master.svg?v=brand', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./branding/dolary-visual.png?v=brand', { cache: 'reload' })).catch(() => {});
@@ -35,23 +36,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
-    if (url.pathname.endsWith('/branding/dolary-visual.png')) {
     event.respondWith((async () => {
-      try {
-        const response = await fetch(request, { cache: 'no-store' });
-        if (response && response.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          cache.put(request, response.clone()).catch(() => {});
-        }
-        return response;
-      } catch (_) {
-        return (await caches.match(request)) || Response.error();
-      }
-    })());
-    return;
-  }
-
-  event.respondWith((async () => {
       try {
         const response = await fetch(request, { cache: 'no-store' });
         if (response && response.ok) {
@@ -60,7 +45,7 @@ self.addEventListener('fetch', event => {
         }
         return response;
       } catch (_) {
-        return (await caches.match(APP_SHELL)) || Response.error();
+        return (await caches.match(request)) || (await caches.match(APP_SHELL)) || Response.error();
       }
     })());
     return;
@@ -70,7 +55,7 @@ self.addEventListener('fetch', event => {
     const cached = await caches.match(request);
     if (cached) return cached;
     try {
-      const response = await fetch(request);
+      const response = await fetch(request, { cache: 'no-store' });
       if (response && response.ok && response.type === 'basic') {
         const cache = await caches.open(CACHE_NAME);
         cache.put(request, response.clone()).catch(() => {});
