@@ -13,10 +13,22 @@ test("PWA supports developer config and preview", () => {
   assert.ok(pwaApp.includes("DOLARY_CONFIG"));
 });
 
-test("developer preview JavaScript uses a fresh cache-busted URL", () => {
+test("PWA service worker caches the live PWA asset versions", () => {
   assert.ok(indexHtml.includes("./pwa-app.js?v=62"));
-  assert.ok(serviceWorker.includes("dolary-pwa-brand-20"));
-  assert.ok(serviceWorker.includes("./pwa-app.js?v=54"));
+  assert.ok(serviceWorker.includes("dolary-pwa-brand-21"));
+  assert.ok(serviceWorker.includes("./pwa-app.js?v=62"));
+  assert.ok(indexHtml.includes("./pwa-app.css?v=21"));
+  assert.ok(indexHtml.includes("./calculator.js?v=4"));
+  assert.ok(indexHtml.includes("./pwa-push-config.js?v=3"));
+  assert.ok(indexHtml.includes("./pwa-push.js?v=11"));
+  assert.ok(serviceWorker.includes("./pwa-app.css?v=21"));
+  assert.ok(serviceWorker.includes("./calculator.js?v=4"));
+  assert.ok(serviceWorker.includes("./pwa-push-config.js?v=3"));
+  assert.ok(serviceWorker.includes("./pwa-push.js?v=11"));
+  assert.ok(serviceWorker.includes("./dolary-config.js?v=1"));
+  assert.ok(!serviceWorker.includes("./pwa-app.js?v=54"));
+  assert.ok(!serviceWorker.includes("./pwa-app.css?v=12"));
+  assert.ok(!serviceWorker.includes("./calculator.js?v=3"));
   assert.ok(!indexHtml.includes("./pwa-app.js?v=7"));
   assert.ok(!serviceWorker.includes("./pwa-app.js?v=7"));
 });
