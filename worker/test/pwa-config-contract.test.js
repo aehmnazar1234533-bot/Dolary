@@ -67,3 +67,17 @@ test("PWA is enabled for Android standalone mode", () => {
   assert.ok(pwaApp.includes("if(!devPreview&&!isStandalone)return;"));
   assert.ok(indexHtml.includes("if(standalone)document.documentElement.classList.add('pwa-mode');"));
 });
+
+test("PWA daily sharing has a browser fallback and no duplicate alert renderer", () => {
+  assert.equal(
+    (pwaApp.match(/function renderAlertForm\(/g) || []).length,
+    1
+  );
+  assert.ok(pwaApp.includes("supportsFileShare=!navigator.canShare || navigator.canShare({files:[fileCandidate]})"));
+  assert.ok(pwaApp.includes("await navigator.share({title:'بطاقة دولاري اليومية',text:payload.caption,url:location.href});"));
+  assert.ok(pwaApp.includes("showPwaToast('تم تجهيز بطاقة دولاري للمشاركة')"));
+});
+
+test("PWA province preference storage is resilient", () => {
+  assert.ok(pwaApp.includes("var saved=null;try{saved=localStorage.getItem('dolary.pwaSelectedProvince.v1');}catch(_){}"));
+});
