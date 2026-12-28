@@ -99,6 +99,20 @@ test("commercial dashboard supports WhatsApp contact and manual activation", asy
   assert.match(ads, /requested_plan_id/);
 });
 
+test("commercial campaign manager covers creation, targeting, publishing and analytics", async () => {
+  const dashboard = await readFile(new URL("../../docs/dolary/admin-commercial.js", import.meta.url), "utf8");
+  const admin = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(dashboard, /campaignBusiness/);
+  assert.match(dashboard, /campaignPlacement/);
+  assert.match(dashboard, /campaignCreativeUrl/);
+  assert.match(dashboard, /\/admin\/campaigns/);
+  assert.match(dashboard, /\/admin\/analytics/);
+  assert.match(dashboard, /changeCampaignStatus/);
+  assert.match(admin, /\/api\/v1\/admin\/campaigns/);
+  assert.match(admin, /\/api\/v1\/admin\/analytics/);
+  assert.match(admin, /subscription_required/);
+});
+
 test("commercial payment activation honors yearly billing periods", async () => {
   const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
   assert.match(source, /billing_period === "yearly"/);
