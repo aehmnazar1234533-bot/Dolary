@@ -779,17 +779,41 @@ export async function commercialApi(request, env, origin) {
 
     if (status === "rejected") {
       await env.DOLARY_DB.prepare(
+        "UPDATE commercial_orders SET status = 'rejected', updated_at = ? WHERE id = ?"
+      ).bind(now, joinRequest.order_id).run();
+      await env.DOLARY_DB.prepare(
         "DELETE FROM business_join_requests WHERE id = ? AND status = 'pending'"
       ).bind(joinApproval[1]).run();
+      await notifyCommercial(env, {
+        order_id: joinRequest.order_id,
+        type: "order_rejected",
+        title: "تم رفض طلب الإعلان",
+        body: "تعذر قبول طلب الإعلان حالياً. يمكنك التواصل مع دولاري عبر واتساب لمعرفة التفاصيل.",
+        dedupe_key: "order-rejected:" + joinApproval[1],
+        created_at: now
+      });
     } else {
       await env.DOLARY_DB.prepare(
-        "UPDATE business_join_requests SET status = ?, business_id = ?, updated_at = ? WHERE id = ?"
-      ).bind(status, businessId, now, joinApproval[1]).run();
+        "UPDATE business_join_requests SET status = 'approved', business_id = ?, updated_at = ? WHERE id = ?"
+      ).bind(businessId, now, joinApproval[1]).run();
+      await env.DOLARY_DB.prepare(
+        "UPDATE commercial_orders SET status = 'awaiting_payment', business_id = ?, subscription_id = ?, updated_at = ? WHERE id = ?"
+      ).bind(businessId, subscriptionId, now, joinRequest.order_id).run();
+      await notifyCommercial(env, {
+        order_id: joinRequest.order_id,
+        business_id: businessId,
+        subscription_id: subscriptionId,
+        type: "order_approved",
+        title: "تمت الموافقة على طلبك",
+        body: "تمت الموافقة على طلب الإعلان. الاشتراك الآن بانتظار إكمال الدفع والتفعيل.",
+        dedupe_key: "order-approved:" + joinApproval[1],
+        created_at: now
+      });
     }
     await audit(env, "admin", "join_request_status_changed", "business_join_request", joinApproval[1], {
       status, business_id: businessId, subscription_id: subscriptionId, payment_method: "whatsapp"
     });
-    return commercialJson({ ok: true, status, business_id: businessId, slug, subscription_id: subscriptionId }, 200, origin, env);
+    return commercialJson({ ok: true, status, business_id: businessId, slug, subscription_id: subscriptionId, order_id: joinRequest.order_id || null }, 200, origin, env);
   }
 
   if (path === "/api/v1/admin/subscriptions" && request.method === "GET") {
@@ -895,6 +919,29 @@ export async function commercialApi(request, env, origin) {
       await env.DOLARY_DB.prepare(
         "UPDATE businesses SET status = 'approved', updated_at = ? WHERE id = ?"
       ).bind(now, subscription.business_id).run();
+    }
+
+    const orderStatus = status === "active" ? "active" : status === "expired" ? "expired" : status === "past_due" ? "past_due" : status === "cancelled" ? "cancelled" : status === "pending" ? "awaiting_payment" : null;
+    if (orderStatus) await updateCommercialOrder(env, subscriptionStatus[1], orderStatus);
+
+    if (status === "active") {
+      await notifyBusiness(env, subscription.business_id, {
+        subscription_id: subscriptionStatus[1],
+        type: "subscription_activated",
+        title: "تم تفعيل اشتراكك",
+        body: "تم تفعيل اشتراكك بنجاح. يمكنك الآن تشغيل حملتك الإعلانية.",
+        dedupe_key: "admin-subscription-active:" + subscriptionStatus[1] + ":" + now.slice(0, 13),
+        created_at: now
+      });
+    } else if (status === "cancelled") {
+      await notifyBusiness(env, subscription.business_id, {
+        subscription_id: subscriptionStatus[1],
+        type: "subscription_cancelled",
+        title: "تم إلغاء الاشتراك",
+        body: "تم إلغاء اشتراكك التجاري من لوحة الإدارة.",
+        dedupe_key: "subscription-cancelled:" + subscriptionStatus[1] + ":" + now.slice(0, 13),
+        created_at: now
+      });
     }
 
     await audit(env, "admin", "subscription_status_changed", "subscription", subscriptionStatus[1], {
