@@ -816,6 +816,16 @@ export async function commercialApi(request, env, origin) {
       data?.verified == null ? current.verified : (data.verified ? 1 : 0),
       status, now, adminBusiness[1]
     ).run();
+    if (status !== current.status) {
+      const title = status === "suspended" ? "تم تعليق النشاط التجاري" : status === "approved" ? "تم اعتماد النشاط التجاري" : "تم تحديث حالة النشاط التجاري";
+      await notifyBusiness(env, adminBusiness[1], {
+        type: "business_status_changed",
+        title,
+        body: "تم تحديث حالة نشاطك التجاري من لوحة إدارة دولاري.",
+        dedupe_key: "business-status:" + adminBusiness[1] + ":" + status + ":" + now.slice(0, 19),
+        created_at: now
+      });
+    }
     await audit(env, "admin", "business_updated", "business", adminBusiness[1], { status, verified: Boolean(data?.verified ?? current.verified) });
     const updated = await env.DOLARY_DB.prepare("SELECT * FROM businesses WHERE id = ? LIMIT 1").bind(adminBusiness[1]).first();
     return commercialJson({ ok: true, business: publicBusiness(updated) }, 200, origin, env);
