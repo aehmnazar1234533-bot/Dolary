@@ -474,6 +474,7 @@
       s.style.removeProperty('opacity');
     });
     target.classList.add('active');
+    document.documentElement.classList.toggle('pwa-calculator-locked',id==='pwaCalculatorScreen');
     document.querySelectorAll('.pwa-nav-item').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-pwa-screen')===id);});
     window.scrollTo(0,0);
     if(id==='pwaPrivacyScreen'){var privacyBack=document.getElementById('pwaPrivacyBack');if(privacyBack)privacyBack.focus();}
