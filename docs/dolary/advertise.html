@@ -69,7 +69,44 @@ h1{margin:14px 0 8px;font-size:clamp(30px,6vw,48px);line-height:1.25}
 
 <section class="glass section plans" id="commercialPlans" aria-label="خطط الإعلان">
   <div class="commercial-ad-kicker"><strong>خطط الإعلان داخل دولاري</strong><span class="commercial-ad-badge">الدفع عبر واتساب</span></div>
-  <div class="commercial-plans-list" id="commercialPlansList"><div class="commercial-ad-empty">جاري تحميل الخطط…</div></div>
+  <div class="commercial-plans-list" id="commercialPlansList">
+    <article class="commercial-plan-card">
+      <div class="commercial-plan-head"><strong>الأساسية</strong><b>25,000 د.ع / شهر</b></div>
+      <div class="commercial-plan-features">
+        <span>يظهر على موقع دولاري + تطبيق دولاري</span>
+        <span>ظهور حسب المحافظة</span>
+        <span>عرض اسم النشاط ونوعه</span>
+        <span>صورة الإعلان</span>
+        <span>إحصائيات المشاهدات والنقرات</span>
+      </div>
+      <small>الدفع والتفعيل يتمان يدوياً عبر واتساب بعد مراجعة الطلب.</small>
+    </article>
+    <article class="commercial-plan-card">
+      <div class="commercial-plan-head"><strong>المميزة</strong><b>50,000 د.ع / شهر</b></div>
+      <div class="commercial-plan-features">
+        <span>يظهر على موقع دولاري + تطبيق دولاري</span>
+        <span>أولوية ظهور أعلى</span>
+        <span>استهداف المحافظة والمنطقة</span>
+        <span>ظهور في أكثر من موضع</span>
+        <span>صورة الإعلان</span>
+        <span>إحصائيات متقدمة للمشاهدات والنقرات</span>
+      </div>
+      <small>الدفع والتفعيل يتمان يدوياً عبر واتساب بعد مراجعة الطلب.</small>
+    </article>
+    <article class="commercial-plan-card">
+      <div class="commercial-plan-head"><strong>الاحترافية</strong><b>100,000 د.ع / شهر</b></div>
+      <div class="commercial-plan-features">
+        <span>يظهر على موقع دولاري + تطبيق دولاري</span>
+        <span>أولوية ظهور قصوى</span>
+        <span>استهداف دقيق للمحافظة والمنطقة</span>
+        <span>ظهور في أبرز مواضع الإعلانات</span>
+        <span>صورة إعلان مميزة</span>
+        <span>تقارير متقدمة للحملة</span>
+        <span>أولوية بالتفعيل والإدارة</span>
+      </div>
+      <small>الدفع والتفعيل يتمان يدوياً عبر واتساب بعد مراجعة الطلب.</small>
+    </article>
+  </div>
 </section>
 
 <section class="glass form-panel commercial-join-section" id="advertise" aria-label="أعلن معنا">
@@ -81,11 +118,28 @@ h1{margin:14px 0 8px;font-size:clamp(30px,6vw,48px);line-height:1.25}
   <form id="commercialJoinForm" class="commercial-join-form" novalidate>
     <div class="commercial-join-field"><label for="commercialJoinName">اسم النشاط التجاري *</label><input id="commercialJoinName" name="name" required maxlength="120" autocomplete="organization" placeholder="مثلاً: متجر..." /></div>
     <div class="commercial-join-field"><label for="commercialJoinContact">اسم الشخص المسؤول *</label><input id="commercialJoinContact" name="contact_name" required maxlength="120" autocomplete="name" placeholder="الاسم" /></div>
-    <div class="commercial-join-field"><label for="commercialJoinType">نوع النشاط *</label><select id="commercialJoinType" name="type" required><option value="">جاري تحميل التصنيفات…</option></select></div>
+    <div class="commercial-join-field"><label for="commercialJoinType">نوع النشاط *</label><select id="commercialJoinType" name="type" required>
+      <option value="">اختر نوع النشاط</option>
+      <option value="clothing">ملابس وأزياء</option>
+      <option value="perfume">عطور</option>
+      <option value="electronics">إلكترونيات وموبايلات</option>
+      <option value="restaurant">مطاعم وكافيهات</option>
+      <option value="beauty">تجميل وعناية</option>
+      <option value="furniture">أثاث ومفروشات</option>
+      <option value="automotive">سيارات وخدمات سيارات</option>
+      <option value="retail">متاجر وتجزئة</option>
+      <option value="services">خدمات</option>
+      <option value="other">أخرى</option>
+    </select></div>
     <div class="commercial-join-field"><label for="commercialJoinProvince">المحافظة *</label><select id="commercialJoinProvince" name="province_slug" required>
       <option value="baghdad">بغداد</option><option value="basra">البصرة</option><option value="mosul">الموصل</option><option value="erbil">أربيل</option><option value="slemani">السليمانية</option><option value="duhok">دهوك</option><option value="kirkuk">كركوك</option><option value="anbar">الأنبار</option><option value="diyala">ديالى</option><option value="saladin">صلاح الدين</option><option value="najaf">النجف</option><option value="karbala">كربلاء</option><option value="babylon">بابل</option><option value="wasit">واسط</option><option value="qadisiyah">القادسية</option><option value="maysan">ميسان</option><option value="dhi-qar">ذي قار</option><option value="muthanna">المثنى</option><option value="halabja">حلبجة</option>
     </select></div>
-    <div class="commercial-join-field"><label for="commercialJoinPlan">خطة الإعلان *</label><select id="commercialJoinPlan" name="requested_plan_id" required><option value="">جاري تحميل الخطط…</option></select></div>
+    <div class="commercial-join-field"><label for="commercialJoinPlan">خطة الإعلان *</label><select id="commercialJoinPlan" name="requested_plan_id" required>
+      <option value="">اختر خطة الإعلان</option>
+      <option value="plan-starter">الأساسية — 25,000 د.ع / شهر</option>
+      <option value="plan-featured">المميزة — 50,000 د.ع / شهر</option>
+      <option value="plan-premium">الاحترافية — 100,000 د.ع / شهر</option>
+    </select></div>
     <div class="commercial-join-field"><label for="commercialJoinDistrict">القضاء / المنطقة</label><input id="commercialJoinDistrict" name="district" maxlength="120" placeholder="مثلاً: المنصور" /></div>
     <div class="commercial-join-field"><label for="commercialJoinPhone">رقم الهاتف</label><input id="commercialJoinPhone" name="phone" maxlength="40" inputmode="tel" autocomplete="tel" placeholder="07..." /></div>
     <div class="commercial-join-field"><label for="commercialJoinWhatsapp">رقم واتساب للتواصل والدفع *</label><input id="commercialJoinWhatsapp" name="whatsapp" maxlength="40" inputmode="tel" autocomplete="tel" required placeholder="07..." /></div>
@@ -98,6 +152,6 @@ h1{margin:14px 0 8px;font-size:clamp(30px,6vw,48px);line-height:1.25}
 <div class="footer-note">دولاري لا يخصم الدفع تلقائياً حالياً. الدفع يتم يدوياً عبر واتساب بعد مراجعة الطلب.</div>
 </div>
 
-<script src="./commercial-ads.js?v=6" defer></script>
+<script src="./commercial-ads.js?v=7" defer></script>
 </body>
 </html>
