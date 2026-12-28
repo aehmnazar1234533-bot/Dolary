@@ -652,7 +652,7 @@
     }
   }
 
-  function renderCommercialManagement(finance, plans, report) {
+  function renderCommercialManagement(finance, plans, report, businesses) {
     managementPanel.replaceChildren();
     const style = document.createElement('style');
     style.textContent = '.commercial-management-live{margin-top:16px}.commercial-live-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.commercial-live-card{padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(255,255,255,.035)}.commercial-live-card h3{margin:0 0 8px;font-size:14px}.commercial-live-card .small{display:block;margin-top:4px}.commercial-live-plan{display:grid;grid-template-columns:1fr 110px 100px 90px auto auto;gap:8px;align-items:center;margin-top:8px}.commercial-live-plan input,.commercial-live-plan select,.commercial-live-plan textarea{min-width:0}.commercial-live-report{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.commercial-live-report .commercial-stat{padding:11px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08)}.commercial-live-report span{display:block;font-size:10px;color:#8d99ad}.commercial-live-report b{display:block;margin-top:4px}.commercial-live-columns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.commercial-live-list{margin:0;padding:0;list-style:none}.commercial-live-list li{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:11px}.commercial-live-list li:last-child{border-bottom:0}@media(max-width:800px){.commercial-live-grid,.commercial-live-columns,.commercial-live-report{grid-template-columns:1fr}.commercial-live-plan{grid-template-columns:1fr 1fr}}';
@@ -693,7 +693,20 @@
     const cols=document.createElement('div');cols.className='commercial-live-columns';
     [['أفضل المواضع',report.by_placement||[], 'placement'],['أفضل المحافظات',report.by_province||[],'province_slug']].forEach(([title,rows,key])=>{const box=document.createElement('div');const h=document.createElement('div');h.className='small';h.textContent=title;const ul=document.createElement('ul');ul.className='commercial-live-list';rows.slice(0,5).forEach(row=>{const li=document.createElement('li');li.textContent=(row[key]||'—')+' • '+Number(row.impressions||0).toLocaleString('en-US')+' ظهور • '+Number(row.clicks||0).toLocaleString('en-US')+' نقرة';ul.appendChild(li);});box.append(h,ul);cols.appendChild(box);});reportCard.appendChild(cols);
 
-    const wrapper=document.createElement('div');wrapper.className='commercial-live-grid';wrapper.append(financeCard,planCard,reportCard);managementPanel.appendChild(wrapper);
+    const businessCard=document.createElement('section');businessCard.className='commercial-live-card';
+    const bh=document.createElement('h3');bh.textContent='إدارة الأنشطة التجارية';businessCard.appendChild(bh);
+    const bnote=document.createElement('div');bnote.className='small';bnote.textContent='تعديل بيانات النشاط أو تعليق/إعادة اعتماد النشاط دون حذف السجل.';businessCard.appendChild(bnote);
+    (businesses||[]).slice(0,100).forEach(business=>{
+      const row=document.createElement('div');row.className='commercial-live-plan';
+      const name=document.createElement('input');name.value=business.name||'';name.setAttribute('aria-label','اسم النشاط');
+      const province=document.createElement('input');province.value=business.province_slug||'';province.setAttribute('aria-label','المحافظة');
+      const district=document.createElement('input');district.value=business.district||'';district.setAttribute('aria-label','المنطقة');
+      const status=document.createElement('select');[['approved','معتمد'],['suspended','معلّق'],['pending','قيد المراجعة'],['rejected','مرفوض']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;o.selected=business.status===v;status.appendChild(o);});
+      const save=makeButton('حفظ','commercial-btn',async()=>{save.disabled=true;try{await api('/admin/businesses/'+encodeURIComponent(business.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.value.trim(),province_slug:province.value.trim(),district:district.value.trim(),status:status.value,type:business.type})});await loadCommercial();}catch(e){commercialStatus.textContent='فشل تحديث النشاط: '+e.message;}finally{save.disabled=false;}});
+      row.append(name,province,district,status,save);businessCard.appendChild(row);
+    });
+
+    const wrapper=document.createElement('div');wrapper.className='commercial-live-grid';wrapper.append(financeCard,planCard,reportCard,businessCard);managementPanel.appendChild(wrapper);
   }
 
   async function loadCommercial() {
@@ -746,7 +759,7 @@
       populateCampaignBusinesses(businesses, subscriptions);
       renderCampaignSummary(campaigns, analytics);
       renderCampaigns(campaigns, businesses, analytics);
-      renderCommercialManagement(finance, plans, report);
+      renderCommercialManagement(finance, plans, report, businesses);
 
       commercialStatus.textContent = 'تم تحديث قسم الإعلانات التجارية.';
       loaded = true;
