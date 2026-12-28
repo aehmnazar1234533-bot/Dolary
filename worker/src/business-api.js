@@ -120,6 +120,60 @@ function publicPlan(row) {
   };
 }
 
+export async function runCommercialScheduler(env) {
+  if (!env?.DOLARY_DB) return { ok: false, reason: "commercial_storage_unavailable" };
+  const now = new Date().toISOString();
+  const expiredSubscriptions = await env.DOLARY_DB.prepare(
+    "SELECT id, business_id FROM subscriptions WHERE status = 'active' AND ends_at <= ?"
+  ).bind(now).all();
+  if (expiredSubscriptions.results?.length) {
+    await env.DOLARY_DB.batch(expiredSubscriptions.results.map(row =>
+      env.DOLARY_DB.prepare(
+        "UPDATE subscriptions SET status = 'expired', updated_at = ? WHERE id = ? AND status = 'active' AND ends_at <= ?"
+      ).bind(now, row.id, now)
+    ));
+    for (const row of expiredSubscriptions.results) {
+      await audit(env, "system", "subscription_expired", "subscription", row.id, { business_id: row.business_id });
+    }
+  }
+
+  const endedCampaigns = await env.DOLARY_DB.prepare(
+    "SELECT id, business_id, status FROM ad_campaigns WHERE status IN ('scheduled','active','paused') AND ends_at <= ?"
+  ).bind(now).all();
+  if (endedCampaigns.results?.length) {
+    await env.DOLARY_DB.batch(endedCampaigns.results.map(row =>
+      env.DOLARY_DB.prepare(
+        "UPDATE ad_campaigns SET status = 'completed', updated_at = ? WHERE id = ? AND status IN ('scheduled','active','paused') AND ends_at <= ?"
+      ).bind(now, row.id, now)
+    ));
+    for (const row of endedCampaigns.results) {
+      await audit(env, "system", "campaign_completed", "campaign", row.id, { business_id: row.business_id, previous_status: row.status });
+    }
+  }
+
+  const dueCampaigns = await env.DOLARY_DB.prepare(
+    "SELECT c.id, c.business_id FROM ad_campaigns c INNER JOIN businesses b ON b.id = c.business_id WHERE c.status = 'scheduled' AND c.starts_at <= ? AND c.ends_at > ? AND b.status = 'approved' AND EXISTS (SELECT 1 FROM subscriptions s WHERE s.business_id = c.business_id AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ?)"
+  ).bind(now, now, now, now).all();
+  if (dueCampaigns.results?.length) {
+    await env.DOLARY_DB.batch(dueCampaigns.results.map(row =>
+      env.DOLARY_DB.prepare(
+        "UPDATE ad_campaigns SET status = 'active', updated_at = ? WHERE id = ? AND status = 'scheduled' AND starts_at <= ? AND ends_at > ?"
+      ).bind(now, row.id, now, now)
+    ));
+    for (const row of dueCampaigns.results) {
+      await audit(env, "system", "campaign_activated", "campaign", row.id, { business_id: row.business_id });
+    }
+  }
+
+  return {
+    ok: true,
+    expired_subscriptions: expiredSubscriptions.results?.length || 0,
+    completed_campaigns: endedCampaigns.results?.length || 0,
+    activated_campaigns: dueCampaigns.results?.length || 0,
+    at: now
+  };
+}
+
 export async function commercialApi(request, env, origin) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/v1/")) return null;
@@ -766,11 +820,19 @@ export async function commercialApi(request, env, origin) {
     if (!activeSubscription) return commercialJson({ ok: false, error: "subscription_required" }, 400, origin, env);
 
     const placementLimit = ({starter: 1, featured: 3, premium: 6})[activeSubscription.plan_slug] || 1;
-    if (placements.length > placementLimit) {
+    const occupiedRows = await env.DOLARY_DB.prepare(
+      "SELECT DISTINCT placement FROM ad_campaigns WHERE business_id = ? AND status IN ('scheduled','active','paused') AND ends_at > ?"
+    ).bind(businessId, now).all();
+    const occupiedPlacements = new Set((occupiedRows.results || []).map(row => row.placement).filter(Boolean));
+    const requestedPlacements = new Set(placements);
+    const totalPlacements = new Set([...occupiedPlacements, ...requestedPlacements]).size;
+    if (totalPlacements > placementLimit) {
       return commercialJson({
         ok: false,
         error: "plan_placement_limit",
         max_placements: placementLimit,
+        current_placements: occupiedPlacements.size,
+        requested_new_placements: [...requestedPlacements].filter(value => !occupiedPlacements.has(value)).length,
         plan: activeSubscription.plan_slug
       }, 400, origin, env);
     }
