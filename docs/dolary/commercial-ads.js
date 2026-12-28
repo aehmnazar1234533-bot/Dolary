@@ -210,7 +210,8 @@
           'أولوية بالتفعيل والإدارة'
         ]
       };
-      (featureMap[planId]||featureMap.starter).forEach(function(text){
+      var apiFeatures=Array.isArray(plan.features)?plan.features.filter(function(item){return String(item||'').trim();}):[];
+      (apiFeatures.length?apiFeatures:(featureMap[planId]||featureMap.starter)).forEach(function(text){
         var feature=document.createElement('span');
         feature.textContent=text;
         features.appendChild(feature);
@@ -289,7 +290,13 @@
         if(provinceSource)province.value=provinceSource.value;
         if(window.dolaryTrack)window.dolaryTrack('commercial_join_submitted',{business_type:payload.type});
       }catch(err){
-        status.textContent='تعذر إرسال الطلب حالياً. تأكد من البيانات وحاول مرة ثانية.';
+        var messageMap={
+          duplicate_pending_request:'عندك طلب قيد المراجعة بنفس رقم واتساب. انتظر المراجعة قبل إرسال طلب جديد.',
+          plan_unavailable:'خطة الإعلان المختارة غير متاحة حالياً.',
+          invalid_business_type:'نوع النشاط غير صحيح.',
+          missing_required_fields:'تأكد من تعبئة الحقول المطلوبة.'
+        };
+        status.textContent=messageMap[err.message]||'تعذر إرسال الطلب حالياً. تأكد من البيانات وحاول مرة ثانية.';
       }finally{button.disabled=false;}
     });
     
