@@ -102,6 +102,12 @@
   function fillCategorySelect(select,categories){
     if(!select)return;
     select.replaceChildren();
+    var placeholder=document.createElement('option');
+    placeholder.value='';
+    placeholder.textContent='اختر نوع النشاط';
+    placeholder.disabled=true;
+    placeholder.selected=true;
+    select.appendChild(placeholder);
     categories.forEach(function(item){
       CATEGORY_NAMES[item.slug]=item.name_ar||labelMap[item.slug]||item.slug;
       var opt=document.createElement('option');opt.value=item.slug;opt.textContent=item.name_ar||labelMap[item.slug]||item.slug;select.appendChild(opt);
@@ -117,6 +123,12 @@
     try{
       var data=await api('/plans');
       select.replaceChildren();
+      var placeholder=document.createElement('option');
+      placeholder.value='';
+      placeholder.textContent='اختر خطة الإعلان';
+      placeholder.disabled=true;
+      placeholder.selected=true;
+      select.appendChild(placeholder);
       (data.plans||[]).forEach(function(plan){
         var opt=document.createElement('option');
         opt.value=plan.id;
@@ -155,6 +167,11 @@
     }
     form.addEventListener('submit',async function(e){
       e.preventDefault();
+      if(!form.checkValidity()){
+        form.reportValidity();
+        status.textContent='كمّل الحقول المطلوبة قبل إرسال الطلب.';
+        return;
+      }
       status.textContent='جارٍ إرسال الطلب…';button.disabled=true;
       var fd=new FormData(form);
       var payload={
