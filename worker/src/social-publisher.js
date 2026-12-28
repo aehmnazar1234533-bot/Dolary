@@ -7,6 +7,7 @@ const PUBLISHED_PREFIX="social:published:";
 const IMAGE_TTL=60*60*24*30;
 const HISTORY_TTL=60*60*24*365*5;
 const STALE_MS=20*60*1000;
+const FAILED_RETRY_MS=60*60*1000;
 
 export function socialPublishingEnabled(env){
   return Boolean(env.PUSH_STORE&&env.BROWSER&&env.META_INSTAGRAM_BUSINESS_ACCOUNT_ID&&env.META_USER_ACCESS_TOKEN);
@@ -77,6 +78,11 @@ export async function publishSocialRate(env,city,rate){
   if(old?.rate===n)return {enabled:true,skipped:"already_published",state:old};
 
   let state=await env.PUSH_STORE.get(STATE_KEY,"json");
+  if(state && state.slug===slug && Number(state.rate)===n &&
+     state.instagram?.status==="failed" && state.instagram?.updatedAt &&
+     Date.now()-Date.parse(state.instagram.updatedAt) < FAILED_RETRY_MS){
+    return {enabled:true,skipped:"retry_backoff",state};
+  }
   if(!state||state.slug!==slug||Number(state.rate)!==n){
     state={version:2,slug,province,rate:n,sourceRate:oneDollarRate,imageKey:null,imageUrl:null,instagram:{status:"pending",id:null,error:null},createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
   }
