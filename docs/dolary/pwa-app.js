@@ -282,22 +282,24 @@
   }
   upgradePwaUi();
 
-  // Premium PWA launch screen: shown once per app document launch only.
-  // Uses the existing Dolary mark without changing the logo asset.
+  // Premium PWA launch screen: short, polished handoff from the system splash.
+  // The system splash cannot be removed by web code, so this layer is intentionally
+  // compact and uses the lightweight master mark instead of the large visual card.
   var launchSplash=document.createElement('div');
   launchSplash.className='pwa-launch-splash';
   launchSplash.setAttribute('aria-label','دولاري');
-  launchSplash.innerHTML='<div class="pwa-launch-splash-inner"><img class="pwa-launch-splash-logo" src="./branding/dolary-visual.png?v=brand" alt="دولاري"><div class="pwa-launch-splash-name">دولاري</div></div>'; const splashLogo=launchSplash.querySelector(".pwa-launch-splash-logo"); splashLogo.onerror=()=>{splashLogo.onerror=null;splashLogo.src="./branding/dolary-master.svg?v=brand-20";};
+  launchSplash.innerHTML='<div class="pwa-launch-splash-inner"><span class="pwa-launch-orbit" aria-hidden="true"></span><span class="pwa-launch-orbit-inner" aria-hidden="true"></span><img class="pwa-launch-splash-logo" src="./branding/dolary-master.svg?v=brand-20" alt="دولاري"><div class="pwa-launch-splash-name">دولاري</div><small class="pwa-launch-splash-subtitle">أسعار السوق في العراق</small></div>';
   (document.body||document.documentElement).appendChild(launchSplash);
   var launchReduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var launchDuration=launchReduced?450:1250;
+  var launchIn=launchReduced?220:700;
+  var launchExit=launchReduced?80:220;
   window.setTimeout(function(){
     if(!launchSplash.parentNode)return;
     launchSplash.classList.add('is-exiting');
     window.setTimeout(function(){
       if(launchSplash.parentNode)launchSplash.parentNode.removeChild(launchSplash);
-    },launchReduced?0:340);
-  },launchDuration);
+    },launchExit);
+  },launchIn);
   var cfg=window.DOLARY_CONFIG||{};
   try{
     var brand=app.querySelector('.pwa-brand-copy strong');if(brand)brand.textContent=cfg.branding&&cfg.branding.appName||'دولاري';
