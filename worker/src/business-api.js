@@ -150,7 +150,8 @@ export async function commercialApi(request, env, origin) {
         plans: true,
         campaigns: true,
         subscriptions: true,
-        analytics: true
+        analytics: true,
+        payment_mode: "whatsapp_manual"
       },
       placements: [...AD_PLACEMENTS],
       business_types: categories.results?.map(row => row.slug) || [...BUSINESS_TYPES],
@@ -194,17 +195,26 @@ export async function commercialApi(request, env, origin) {
     const name = text(data.name, 120);
     const contactName = text(data.contact_name, 120);
     const province = text(data.province_slug, 80);
-    if (!name || !contactName || !province) {
+    const whatsapp = text(data.whatsapp, 40);
+    const requestedPlanId = text(data.requested_plan_id, 120);
+    if (!name || !contactName || !province || !whatsapp || !requestedPlanId) {
       return commercialJson({ ok: false, error: "missing_required_fields" }, 400, origin, env);
+    }
+
+    const plan = await env.DOLARY_DB.prepare(
+      "SELECT id, enabled FROM plans WHERE id = ? LIMIT 1"
+    ).bind(requestedPlanId).first();
+    if (!plan || !plan.enabled) {
+      return commercialJson({ ok: false, error: "plan_unavailable" }, 400, origin, env);
     }
 
     const requestId = id("join");
     const now = new Date().toISOString();
     await env.DOLARY_DB.prepare(
-      "INSERT INTO business_join_requests (id, name, type, province_slug, district, address, phone, whatsapp, contact_name, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)"
+      "INSERT INTO business_join_requests (id, name, type, province_slug, district, address, phone, whatsapp, contact_name, requested_plan_id, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)"
     ).bind(
       requestId, name, data.type, province, text(data.district, 120), text(data.address, 300),
-      text(data.phone, 40), text(data.whatsapp, 40), contactName, now, now
+      text(data.phone, 40), whatsapp, contactName, requestedPlanId, now, now
     ).run();
 
     return commercialJson({ ok: true, request_id: requestId, status: "pending" }, 201, origin, env);
@@ -413,7 +423,7 @@ export async function commercialApi(request, env, origin) {
   if (path === "/api/v1/admin/join-requests" && request.method === "GET") {
     if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
     const result = await env.DOLARY_DB.prepare(
-      "SELECT * FROM business_join_requests ORDER BY created_at DESC LIMIT 200"
+      "SELECT r.*, p.name AS requested_plan_name, p.slug AS requested_plan_slug, p.price_iqd AS requested_plan_price_iqd, p.billing_period AS requested_plan_billing_period FROM business_join_requests r LEFT JOIN plans p ON p.id = r.requested_plan_id ORDER BY r.created_at DESC LIMIT 200"
     ).all();
     return commercialJson({ ok: true, requests: result.results }, 200, origin, env);
   }
@@ -452,7 +462,15 @@ export async function commercialApi(request, env, origin) {
     const now = new Date().toISOString();
     let businessId = null;
     let slug = null;
+    let subscriptionId = null;
     if (status === "approved") {
+      const requestedPlan = joinRequest.requested_plan_id
+        ? await env.DOLARY_DB.prepare("SELECT id, enabled FROM plans WHERE id = ? LIMIT 1").bind(joinRequest.requested_plan_id).first()
+        : null;
+      if (!requestedPlan || !requestedPlan.enabled) {
+        return commercialJson({ ok: false, error: "plan_unavailable" }, 400, origin, env);
+      }
+
       businessId = id("business");
       slug = (slugify(joinRequest.name) || businessId) + "-" + crypto.randomUUID().slice(0, 8);
       await env.DOLARY_DB.prepare(
@@ -461,15 +479,20 @@ export async function commercialApi(request, env, origin) {
         businessId, slug, joinRequest.name, joinRequest.type, joinRequest.province_slug,
         joinRequest.district, joinRequest.address, joinRequest.phone, joinRequest.whatsapp, now, now
       ).run();
+
+      subscriptionId = id("subscription");
+      await env.DOLARY_DB.prepare(
+        "INSERT INTO subscriptions (id, business_id, plan_id, status, starts_at, ends_at, payment_method, payment_reference, paid_at, activated_at, cancelled_at, created_at, updated_at) VALUES (?, ?, ?, 'pending', NULL, NULL, 'whatsapp', NULL, NULL, NULL, NULL, ?, ?)"
+      ).bind(subscriptionId, businessId, requestedPlan.id, now, now).run();
     }
 
     await env.DOLARY_DB.prepare(
       "UPDATE business_join_requests SET status = ?, business_id = ?, updated_at = ? WHERE id = ?"
     ).bind(status, businessId, now, joinApproval[1]).run();
     await audit(env, "admin", "join_request_status_changed", "business_join_request", joinApproval[1], {
-      status, business_id: businessId
+      status, business_id: businessId, subscription_id: subscriptionId, payment_method: "whatsapp"
     });
-    return commercialJson({ ok: true, status, business_id: businessId, slug }, 200, origin, env);
+    return commercialJson({ ok: true, status, business_id: businessId, slug, subscription_id: subscriptionId }, 200, origin, env);
   }
 
   if (path === "/api/v1/admin/subscriptions" && request.method === "GET") {
