@@ -202,11 +202,11 @@ export async function commercialApi(request, env, origin) {
       return commercialJson({ ok: false, error: "invalid_platform" }, 400, origin, env);
     }
     const params = [now, now, platform];
-    let sql = "SELECT id, business_id, name, placement, creative_url, target_province_slug, target_district, target_platform, starts_at, ends_at FROM ad_campaigns WHERE status = 'active' AND starts_at <= ? AND ends_at > ? AND (target_platform = 'all' OR target_platform = ?)";
-    if (placement && AD_PLACEMENTS.has(placement)) { sql += " AND placement = ?"; params.push(placement); }
-    if (province) { sql += " AND (target_province_slug IS NULL OR target_province_slug = ?)"; params.push(province); }
-    if (district) { sql += " AND (target_district IS NULL OR target_district = ?)"; params.push(district); }
-    sql += " ORDER BY starts_at DESC LIMIT 20";
+    let sql = "SELECT c.id, c.business_id, c.name, c.placement, c.creative_url, c.target_province_slug, c.target_district, c.target_platform, c.starts_at, c.ends_at, b.name AS business_name, b.slug AS business_slug, b.type AS business_type, b.logo_url AS business_logo_url, b.verified AS business_verified FROM ad_campaigns c INNER JOIN businesses b ON b.id = c.business_id AND b.status = 'approved' WHERE c.status = 'active' AND c.starts_at <= ? AND c.ends_at > ? AND (c.target_platform = 'all' OR c.target_platform = ?)";
+    if (placement && AD_PLACEMENTS.has(placement)) { sql += " AND c.placement = ?"; params.push(placement); }
+    if (province) { sql += " AND (c.target_province_slug IS NULL OR c.target_province_slug = ?)"; params.push(province); }
+    if (district) { sql += " AND (c.target_district IS NULL OR c.target_district = ?)"; params.push(district); }
+    sql += " ORDER BY c.starts_at DESC LIMIT 20";
     const result = await env.DOLARY_DB.prepare(sql).bind(...params).all();
     return commercialJson({ ok: true, ads: result.results }, 200, origin, env);
   }
