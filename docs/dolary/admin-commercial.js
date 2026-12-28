@@ -308,6 +308,24 @@
     return Number.isFinite(date.getTime()) ? date.toISOString() : null;
   }
 
+  const PROVINCE_NAMES = {
+    baghdad: 'بغداد', basra: 'البصرة', mosul: 'الموصل', erbil: 'أربيل', slemani: 'السليمانية',
+    duhok: 'دهوك', kirkuk: 'كركوك', anbar: 'الأنبار', diyala: 'ديالى', saladin: 'صلاح الدين',
+    najaf: 'النجف', karbala: 'كربلاء', babylon: 'بابل', wasit: 'واسط', qadisiyah: 'القادسية',
+    maysan: 'ميسان', 'dhi-qar': 'ذي قار', muthanna: 'المثنى', halabja: 'حلبجة'
+  };
+  const PLACEMENT_NAMES = {
+    home_middle: 'الرئيسية — وسط الصفحة', home_top: 'الرئيسية — أعلى الصفحة',
+    province_top: 'صفحة المحافظة', favorites: 'المفضلة', business_list: 'قائمة الأنشطة',
+    business_detail: 'صفحة النشاط'
+  };
+  const PLATFORM_NAMES = {all: 'الكل', web: 'الويب', android: 'Android'};
+
+  function formatDate(value) {
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? date.toLocaleString('ar-IQ', {dateStyle: 'short', timeStyle: 'short'}) : '—';
+  }
+
   function renderCampaignSummary(campaigns, analytics) {
     const impressions = analytics.filter((row) => row.metric === 'ad_impression').reduce((sum, row) => sum + Number(row.value || 0), 0);
     const clicks = analytics.filter((row) => row.metric === 'ad_click').reduce((sum, row) => sum + Number(row.value || 0), 0);
@@ -357,7 +375,7 @@
 
       const sub = document.createElement('div');
       sub.className = 'small';
-      sub.textContent = (business?.name || campaign.business_id || 'نشاط') + ' • ' + (campaign.target_province_slug || 'كل المحافظات');
+      sub.textContent = (business?.name || campaign.business_id || 'نشاط') + ' • ' + (PROVINCE_NAMES[campaign.target_province_slug] || 'كل المحافظات');
 
       left.append(title, sub);
 
@@ -383,10 +401,10 @@
       const meta = document.createElement('div');
       meta.className = 'commercial-meta';
       [
-        ['المكان', campaign.placement || '—'],
-        ['المنصة', campaign.target_platform || 'all'],
+        ['المكان', PLACEMENT_NAMES[campaign.placement] || campaign.placement || '—'],
+        ['المنصة', PLATFORM_NAMES[campaign.target_platform] || campaign.target_platform || 'all'],
         ['المنطقة', campaign.target_district || 'كل المحافظة'],
-        ['المدة', (campaign.starts_at || '—') + ' → ' + (campaign.ends_at || '—')]
+        ['المدة', formatDate(campaign.starts_at) + ' → ' + formatDate(campaign.ends_at)]
       ].forEach(([label, value]) => {
         const cell = document.createElement('div');
         const name = document.createElement('span');
