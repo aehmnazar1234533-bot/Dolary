@@ -782,7 +782,7 @@ html.pwa-mode body{background:var(--bg)!important;color:var(--text)!important}
   scroll-margin-top:calc(76px + env(safe-area-inset-top));
 }
 
-#pwaApp .pwa-screen.is-leaving{
+#pwaApp #pwaCalculatorScreen.active,#pwaApp #pwaCalculatorScreen.active.is-entering,#pwaApp #pwaCalculatorScreen.is-leaving{animation:none!important;transition:none!important;transform:none!important}\n\n#pwaApp .pwa-screen.is-leaving{
   display:block!important;
   position:absolute;
   inset:0;
