@@ -226,7 +226,7 @@ test("advertiser page exposes persistent order follow-up", async () => {
   const order = await readFile(new URL("../../docs/dolary/order.html", import.meta.url), "utf8");
   assert.match(advertise, /order\.html/);
   assert.match(script, /result\.order_id/);
-  assert.match(order, /API+'\/orders\/status'/);
+  assert.match(order, /API\+'\/orders\/status'/);
   assert.match(order, /commercial_notifications|notifications/);
 });
 
