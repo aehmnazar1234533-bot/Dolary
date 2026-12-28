@@ -16,7 +16,7 @@ test("PWA supports developer config and preview", () => {
 
 test("PWA service worker caches the live PWA asset versions", () => {
   assert.ok(indexHtml.includes("./pwa-app.js?v=65"));
-  assert.ok(serviceWorker.includes("dolary-pwa-brand-25"));
+  assert.ok(serviceWorker.includes("dolary-pwa-brand-26"));
   assert.ok(serviceWorker.includes("./pwa-app.js?v=65"));
   assert.ok(indexHtml.includes("./pwa-app.css?v=23"));
   assert.ok(indexHtml.includes("./calculator.js?v=4"));
@@ -26,6 +26,12 @@ test("PWA service worker caches the live PWA asset versions", () => {
   assert.ok(serviceWorker.includes("./calculator.js?v=4"));
   assert.ok(serviceWorker.includes("./pwa-push-config.js?v=3"));
   assert.ok(serviceWorker.includes("./pwa-push.js?v=12"));
+  const installStart=serviceWorker.indexOf("self.addEventListener('install'");
+  const installEnd=serviceWorker.indexOf("\nself.addEventListener('activate'",installStart);
+  assert.ok(installStart>=0&&installEnd>installStart);
+  const installBlock=serviceWorker.slice(installStart,installEnd);
+  assert.doesNotMatch(installBlock,/cache\.add\([^;]+\)\.catch\(/);
+  assert.ok(installBlock.includes("await self.skipWaiting();"));
   assert.ok(serviceWorker.includes("./dolary-config.js?v=1"));
   assert.ok(manifest.includes("./pwa-splash-icon.svg?v=launch-1"));
   assert.ok(indexHtml.includes("./manifest.webmanifest?v=launch-3"));
@@ -89,4 +95,12 @@ test("PWA daily sharing has a browser fallback and no duplicate alert renderer",
 
 test("PWA province preference storage is resilient", () => {
   assert.ok(pwaApp.includes("var saved=null;try{saved=localStorage.getItem('dolary.pwaSelectedProvince.v1');}catch(_){}"));
+});
+
+test("PWA launch text remains visible with reduced motion", () => {
+  const reducedStart=fs.readFileSync(new URL("../../docs/dolary/pwa-app.css", import.meta.url), "utf8").indexOf("@media(prefers-reduced-motion:reduce)");
+  const css=fs.readFileSync(new URL("../../docs/dolary/pwa-app.css", import.meta.url), "utf8");
+  const reducedEnd=css.indexOf("@keyframes pwaBellPulse",reducedStart);
+  const block=css.slice(reducedStart,reducedEnd);
+  assert.ok(block.includes(".pwa-launch-splash-name,.pwa-launch-splash-subtitle{opacity:1;transform:none}"));
 });
