@@ -62,9 +62,58 @@ function adminAuthorized(request, env) {
   return Boolean(env.ADMIN_PASSWORD && password === env.ADMIN_PASSWORD);
 }
 
+function normalizeContact(value) {
+  let s = String(value || "").replace(/[^0-9]/g, "");
+  if (s.startsWith("964")) return s;
+  if (s.startsWith("0")) return "964" + s.slice(1);
+  return s;
+}
+
+async function commercialOrderForSubscription(env, subscriptionId) {
+  return await env.DOLARY_DB.prepare(
+    "SELECT id FROM commercial_orders WHERE subscription_id = ? ORDER BY updated_at DESC LIMIT 1"
+  ).bind(subscriptionId).first();
+}
+
+async function updateCommercialOrder(env, subscriptionId, status) {
+  if (!subscriptionId) return;
+  await env.DOLARY_DB.prepare(
+    "UPDATE commercial_orders SET status = ?, updated_at = ? WHERE subscription_id = ?"
+  ).bind(status, new Date().toISOString(), subscriptionId).run();
+}
+
+async function notifyCommercial(env, payload) {
+  const now = payload.created_at || new Date().toISOString();
+  await env.DOLARY_DB.prepare(
+    "INSERT OR IGNORE INTO commercial_notifications (id, order_id, business_id, subscription_id, campaign_id, type, title, body, dedupe_key, read_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)"
+  ).bind(
+    id("notify"),
+    payload.order_id || null,
+    payload.business_id || null,
+    payload.subscription_id || null,
+    payload.campaign_id || null,
+    payload.type,
+    payload.title,
+    payload.body,
+    payload.dedupe_key,
+    now
+  ).run();
+}
+
+async function notifyBusiness(env, businessId, payload) {
+  const order = await env.DOLARY_DB.prepare(
+    "SELECT id FROM commercial_orders WHERE business_id = ? ORDER BY updated_at DESC LIMIT 1"
+  ).bind(businessId).first();
+  await notifyCommercial(env, {
+    ...payload,
+    business_id: businessId,
+    order_id: payload.order_id || order?.id || null
+  });
+}
+
 async function activateSubscriptionFromPayment(env, subscriptionId, now) {
   const subscription = await env.DOLARY_DB.prepare(
-    "SELECT s.id, s.status, p.billing_period FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.id = ? LIMIT 1"
+    "SELECT s.id, s.business_id, s.status, p.billing_period, p.name AS plan_name FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.id = ? LIMIT 1"
   ).bind(subscriptionId).first();
   if (!subscription || subscription.status !== "pending") return false;
 
@@ -75,12 +124,20 @@ async function activateSubscriptionFromPayment(env, subscriptionId, now) {
   await env.DOLARY_DB.prepare(
     "UPDATE subscriptions SET status = 'active', starts_at = COALESCE(starts_at, ?), ends_at = COALESCE(ends_at, ?), paid_at = COALESCE(paid_at, ?), activated_at = COALESCE(activated_at, ?), updated_at = ? WHERE id = ? AND status = 'pending'"
   ).bind(now, end.toISOString(), now, now, now, subscriptionId).run();
+  await updateCommercialOrder(env, subscriptionId, "active");
+  await notifyBusiness(env, subscription.business_id, {
+    subscription_id: subscriptionId,
+    type: "subscription_activated",
+    title: "تم تفعيل اشتراكك",
+    body: "تم تفعيل خطة " + subscription.plan_name + " ويمكنك الآن تشغيل حملتك الإعلانية.",
+    dedupe_key: "subscription-active:" + subscriptionId + ":" + now.slice(0, 13)
+  });
   return true;
 }
 
 async function renewSubscriptionFromPayment(env, subscriptionId, now) {
   const subscription = await env.DOLARY_DB.prepare(
-    "SELECT s.id, s.status, s.ends_at, p.billing_period FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.id = ? LIMIT 1"
+    "SELECT s.id, s.business_id, s.status, s.ends_at, p.billing_period, p.name AS plan_name FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.id = ? LIMIT 1"
   ).bind(subscriptionId).first();
   if (!subscription || !["active", "past_due"].includes(subscription.status)) return false;
   const base = new Date(Math.max(Date.parse(subscription.ends_at || 0), Date.parse(now)));
@@ -90,6 +147,14 @@ async function renewSubscriptionFromPayment(env, subscriptionId, now) {
   await env.DOLARY_DB.prepare(
     "UPDATE subscriptions SET status = 'active', starts_at = COALESCE(starts_at, ?), ends_at = ?, paid_at = ?, activated_at = COALESCE(activated_at, ?), cancelled_at = NULL, updated_at = ? WHERE id = ? AND status IN ('active','past_due')"
   ).bind(now, end.toISOString(), now, now, now, subscriptionId).run();
+  await updateCommercialOrder(env, subscriptionId, "active");
+  await notifyBusiness(env, subscription.business_id, {
+    subscription_id: subscriptionId,
+    type: "subscription_renewed",
+    title: "تم تجديد اشتراكك",
+    body: "تم تمديد اشتراك خطة " + subscription.plan_name + " إلى " + end.toISOString() + ".",
+    dedupe_key: "subscription-renewed:" + subscriptionId + ":" + end.toISOString()
+  });
   return true;
 }
 
@@ -137,9 +202,26 @@ function publicPlan(row) {
 
 export async function runCommercialScheduler(env) {
   if (!env?.DOLARY_DB) return { ok: false, reason: "commercial_storage_unavailable" };
-  const now = new Date().toISOString();
+  const nowDate = new Date();
+  const now = nowDate.toISOString();
+  const inThreeDays = new Date(nowDate.getTime() + 3 * 86400000).toISOString();
+
+  const expiringSoon = await env.DOLARY_DB.prepare(
+    "SELECT s.id, s.business_id, s.ends_at, p.name AS plan_name FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.status = 'active' AND s.ends_at > ? AND s.ends_at <= ?"
+  ).bind(now, inThreeDays).all();
+  for (const row of (expiringSoon.results || [])) {
+    const days = Math.max(1, Math.ceil((Date.parse(row.ends_at) - nowDate.getTime()) / 86400000));
+    await notifyBusiness(env, row.business_id, {
+      subscription_id: row.id,
+      type: "subscription_expiring",
+      title: "اشتراكك يقترب من الانتهاء",
+      body: "باقي تقريباً " + days + " يوم على انتهاء خطة " + row.plan_name + ". افتح صفحة طلبك لتجديد الاشتراك.",
+      dedupe_key: "subscription-expiring:" + row.id + ":" + String(row.ends_at).slice(0, 10)
+    });
+  }
+
   const expiredSubscriptions = await env.DOLARY_DB.prepare(
-    "SELECT id, business_id FROM subscriptions WHERE status = 'active' AND ends_at <= ?"
+    "SELECT id, business_id, ends_at FROM subscriptions WHERE status = 'active' AND ends_at <= ?"
   ).bind(now).all();
   if (expiredSubscriptions.results?.length) {
     await env.DOLARY_DB.batch(expiredSubscriptions.results.map(row =>
@@ -148,7 +230,15 @@ export async function runCommercialScheduler(env) {
       ).bind(now, row.id, now)
     ));
     for (const row of expiredSubscriptions.results) {
+      await updateCommercialOrder(env, row.id, "expired");
       await audit(env, "system", "subscription_expired", "subscription", row.id, { business_id: row.business_id });
+      await notifyBusiness(env, row.business_id, {
+        subscription_id: row.id,
+        type: "subscription_expired",
+        title: "انتهى اشتراكك",
+        body: "انتهت مدة الاشتراك. يمكنك بدء التجديد من صفحة متابعة الطلب.",
+        dedupe_key: "subscription-expired:" + row.id
+      });
     }
   }
 
@@ -163,6 +253,13 @@ export async function runCommercialScheduler(env) {
     ));
     for (const row of endedCampaigns.results) {
       await audit(env, "system", "campaign_completed", "campaign", row.id, { business_id: row.business_id, previous_status: row.status });
+      await notifyBusiness(env, row.business_id, {
+        campaign_id: row.id,
+        type: "campaign_completed",
+        title: "انتهت حملتك الإعلانية",
+        body: "انتهت الحملة الإعلانية تلقائياً حسب موعدها المحدد.",
+        dedupe_key: "campaign-completed:" + row.id
+      });
     }
   }
 
@@ -177,11 +274,19 @@ export async function runCommercialScheduler(env) {
     ));
     for (const row of dueCampaigns.results) {
       await audit(env, "system", "campaign_activated", "campaign", row.id, { business_id: row.business_id });
+      await notifyBusiness(env, row.business_id, {
+        campaign_id: row.id,
+        type: "campaign_started",
+        title: "بدأت حملتك الإعلانية",
+        body: "حملتك الآن منشورة وتظهر ضمن المواضع التي اخترتها.",
+        dedupe_key: "campaign-started:" + row.id
+      });
     }
   }
 
   return {
     ok: true,
+    expiring_subscriptions: expiringSoon.results?.length || 0,
     expired_subscriptions: expiredSubscriptions.results?.length || 0,
     completed_campaigns: endedCampaigns.results?.length || 0,
     activated_campaigns: dueCampaigns.results?.length || 0,
@@ -297,15 +402,27 @@ export async function commercialApi(request, env, origin) {
     }
 
     const requestId = id("join");
+    const orderId = id("order");
     const now = new Date().toISOString();
     await env.DOLARY_DB.prepare(
-      "INSERT INTO business_join_requests (id, name, type, province_slug, district, address, phone, whatsapp, contact_name, requested_plan_id, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)"
+      "INSERT INTO commercial_orders (id, join_request_id, business_id, subscription_id, whatsapp, requested_plan_id, status, created_at, updated_at) VALUES (?, ?, NULL, NULL, ?, ?, 'pending', ?, ?)"
+    ).bind(orderId, requestId, whatsapp, requestedPlanId, now, now).run();
+    await env.DOLARY_DB.prepare(
+      "INSERT INTO business_join_requests (id, order_id, name, type, province_slug, district, address, phone, whatsapp, contact_name, requested_plan_id, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)"
     ).bind(
-      requestId, name, data.type, province, text(data.district, 120), text(data.address, 300),
+      requestId, orderId, name, data.type, province, text(data.district, 120), text(data.address, 300),
       text(data.phone, 40), whatsapp, contactName, requestedPlanId, now, now
     ).run();
+    await notifyCommercial(env, {
+      order_id: orderId,
+      type: "order_received",
+      title: "تم استلام طلبك",
+      body: "استلمنا طلب الإعلان. الحالة الآن: قيد المراجعة.",
+      dedupe_key: "order-received:" + orderId,
+      created_at: now
+    });
 
-    return commercialJson({ ok: true, request_id: requestId, status: "pending" }, 201, origin, env);
+    return commercialJson({ ok: true, request_id: requestId, order_id: orderId, status: "pending" }, 201, origin, env);
   }
 
   const adAsset = path.match(/^\/api\/v1\/ad-assets\/([a-f0-9-]{36}\.(?:jpg|jpeg|png|webp))$/i);
