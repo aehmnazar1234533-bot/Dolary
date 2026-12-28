@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = "dolary-pwa-brand-31";
+const CACHE_NAME = "dolary-pwa-brand-32";
 const APP_SHELL = './';
 
 self.addEventListener('install', event => {
