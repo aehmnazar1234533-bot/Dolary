@@ -464,29 +464,16 @@
   function sig(item){return item?String(item.at||'')+'|'+String(item.province||'')+'|'+String(item.rate||'')+'|'+String(item.message||''):'';}
   function detectNewNotifications(){var h=history(),top=sig(h[0]);if(firstHistoryCheck){firstHistoryCheck=false;var saved=null;try{saved=localStorage.getItem(KNOWN_KEY);}catch(_){}lastHistorySig=saved||top;if(!saved&&top)try{localStorage.setItem(KNOWN_KEY,top);}catch(_){}}else if(top&&top!==lastHistorySig){var count=0;for(var i=0;i<h.length;i++){if(sig(h[i])===lastHistorySig)break;count++;}setUnread(unread()+Math.max(1,count));lastHistorySig=top;try{localStorage.setItem(KNOWN_KEY,top);}catch(_){}renderNotifications();}setBadge();}
   function renderNotifications(){var list=document.getElementById('pwaNotificationList'),h=history();if(!list)return;list.replaceChildren();if(!h.length){var e=document.createElement('div');e.className='pwa-empty';e.textContent='لا توجد تنبيهات بعد.';list.appendChild(e);return;}h.slice(0,20).forEach(function(item){var row=document.createElement('article');row.className='pwa-notification-item';var t=document.createElement('strong');var rate=Number(item.rate);if(item.province&&Number.isFinite(rate)){t.textContent=item.province+' — '+fmt(rate)+' د.ع لكل 100 دولار';}else{t.textContent=item.title||'دولاري';}var body=document.createElement('span');body.textContent=item.message||item.body||'لديك تنبيه جديد من دولاري.';var d=document.createElement('small');var dt=new Date(item.at);d.textContent=Number.isNaN(dt.getTime())?'وقت غير متاح':dt.toLocaleString('ar-IQ',{dateStyle:'short',timeStyle:'short'});row.append(t,body,d);list.appendChild(row);});}
-  var screenTransitionTimer=null,screenTransitionToken=0;
   function showScreen(id){
     var screens=[].slice.call(document.querySelectorAll('.pwa-screen'));
     var target=document.getElementById(id);
     if(!target)return;
-    var current=screens.find(function(s){return s.classList.contains('active')&&s.id!==id;})||null;
-    var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    screenTransitionToken++;
-    var token=screenTransitionToken;
-    if(screenTransitionTimer){window.clearTimeout(screenTransitionTimer);screenTransitionTimer=null;}
-    screens.forEach(function(s){s.classList.remove('is-entering','is-leaving');});
-    if(!current||reduced){
-      screens.forEach(function(s){s.classList.toggle('active',s===target);});
-    }else{
-      current.classList.add('is-leaving');
-      target.classList.add('active','is-entering');
-      screenTransitionTimer=window.setTimeout(function(){
-        if(token!==screenTransitionToken)return;
-        current.classList.remove('active','is-leaving');
-        target.classList.remove('is-entering');
-        screenTransitionTimer=null;
-      },330);
-    }
+    screens.forEach(function(s){
+      s.classList.remove('active','is-entering','is-leaving');
+      s.style.removeProperty('transform');
+      s.style.removeProperty('opacity');
+    });
+    target.classList.add('active');
     document.querySelectorAll('.pwa-nav-item').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-pwa-screen')===id);});
     window.scrollTo(0,0);
     if(id==='pwaPrivacyScreen'){var privacyBack=document.getElementById('pwaPrivacyBack');if(privacyBack)privacyBack.focus();}
