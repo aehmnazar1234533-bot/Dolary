@@ -4,6 +4,25 @@ var API='https://dolary.aehmnazar-1234533.workers.dev/api/v1';
 var labels={clothing:'ملابس وأزياء',perfume:'عطور',electronics:'إلكترونيات وموبايلات',restaurant:'مطاعم وكافيهات',beauty:'تجميل وعناية',furniture:'أثاث ومفروشات',automotive:'سيارات وخدمات سيارات',retail:'متاجر وتجزئة',services:'خدمات',other:'أخرى'};
 function escUrl(v){var s=String(v||'').trim();return /^https?:\/\//i.test(s)?s:null;}
 function api(path){return fetch(API+path,{cache:'no-store',credentials:'omit'}).then(function(r){return r.json().then(function(d){if(!r.ok||!d||d.ok===false)throw new Error(d&&d.error||'request_failed');return d;});});}
+function loadBusinessDetailAd(b){
+ var host=document.getElementById('businessCard');if(!host)return;
+ var section=document.createElement('section');section.className='commercial-ad-section';section.setAttribute('aria-label','إعلان تجاري داخل صفحة النشاط');
+ section.innerHTML='<div class="commercial-ad-shell"><div class="commercial-ad-kicker"><strong>إعلان تجاري</strong><span class="commercial-ad-badge">داخل صفحة النشاط</span></div><div class="commercial-ad-list"></div></div>';
+ host.parentNode.insertBefore(section,host);
+ fetch(API+'/ads?placement=business_detail&platform=web&province='+encodeURIComponent(b.province_slug||''),{cache:'no-store',credentials:'omit'}).then(function(r){return r.json();}).then(function(d){
+   var list=section.querySelector('.commercial-ad-list'),ads=(d&&d.ads||[]).slice(0,2);
+   if(!ads.length){section.remove();return;}
+   ads.forEach(function(ad){
+     var card=document.createElement('article');card.className='commercial-ad-card';
+     if(ad.creative_url){var media=document.createElement('div');media.className='commercial-ad-media';var img=document.createElement('img');img.src=escUrl(ad.creative_url)||'';img.alt='صورة الإعلان';img.loading='lazy';media.appendChild(img);card.appendChild(media);}
+     var copy=document.createElement('div');copy.className='commercial-ad-copy';var title=document.createElement('strong');title.textContent=ad.business_name||'إعلان تجاري';var meta=document.createElement('small');meta.textContent=(labels[ad.business_type]||'نشاط تجاري')+(ad.target_district?' • '+ad.target_district:'');var desc=document.createElement('span');desc.className='commercial-ad-desc';desc.textContent=ad.name||'اكتشف هذا الإعلان داخل دولاري';copy.append(title,meta,desc);
+     var cta=document.createElement('span');cta.className='commercial-ad-cta';cta.textContent='عرض';card.append(copy,cta);
+     card.addEventListener('click',function(){trackAd('ad_click',ad,b.province_slug);if(ad.business_slug)location.href='./business.html?slug='+encodeURIComponent(ad.business_slug);},{passive:true});
+     list.appendChild(card);trackAd('ad_impression',ad,b.province_slug);
+   });
+ }).catch(function(){section.remove();});
+}
+function trackAd(metric,ad,province){fetch(API+'/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({events:[{metric:metric,entity_type:'campaign',entity_id:String(ad.id||''),province_slug:String(province||'')||null,value:1}]})}).catch(function(){});}
 function track(metric,business){fetch(API+'/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({events:[{metric:metric,entity_type:'business',entity_id:String(business.id||''),province_slug:String(business.province_slug||'')||null,value:1}]})}).catch(function(){});}
 function render(b){
  var card=document.getElementById('businessCard');if(!card)return;
@@ -28,6 +47,7 @@ function render(b){
  if(actions.children.length)card.appendChild(actions);
  var note=document.createElement('div');note.className='biz-note';note.textContent='الإعلان التجاري مستقل عن بيانات أسعار الدولار المعروضة في دولاري.';card.appendChild(note);
  track('business_view',b);
+ loadBusinessDetailAd(b);
 }
 var slug=new URLSearchParams(location.search).get('slug');
 if(!slug){document.getElementById('businessCard').innerHTML='<div class="biz-status">لم يتم تحديد النشاط التجاري.</div>';return;}
