@@ -35,7 +35,7 @@ test("PWA service worker caches the live PWA asset versions", () => {
   assert.ok(serviceWorker.includes("./dolary-config.js?v=1"));
   assert.ok(manifest.includes("./pwa-icon-192.png?v=brand-2"));
   assert.ok(manifest.includes("./pwa-icon-512.png?v=brand-2"));
-  assert.ok(manifest.includes(\"\\\"type\\\": \\\"image/png\\\"\"));
+  assert.ok(manifest.includes('"type": "image/png"'));
   assert.ok(serviceWorker.includes("./pwa-icon-192.png?v=brand-2"));
   assert.ok(serviceWorker.includes("./pwa-icon-512.png?v=brand-2"));
   assert.ok(indexHtml.includes("./manifest.webmanifest?v=launch-4"));
