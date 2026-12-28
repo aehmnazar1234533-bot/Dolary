@@ -72,10 +72,34 @@
     }else box.textContent=(ad.business_name||'د').slice(0,1);
     return box;
   }
+  function adDestination(ad){
+    var configured=escUrl(ad&&ad.destination_url);
+    if(configured)return configured;
+    if(ad&&ad.business_slug){
+      return new URL('./business.html?slug='+encodeURIComponent(ad.business_slug),location.href).toString();
+    }
+    return null;
+  }
+
+  function wireAdLink(link,ad,province){
+    link.addEventListener('click',function(){
+      trackEvent('ad_click',ad.id,province);
+    },{passive:true});
+  }
+
   function makeCard(ad,province){
     var card=document.createElement('article');card.className='commercial-ad-card';card.setAttribute('data-commercial-campaign',ad.id);
+    var destination=adDestination(ad);
     if(ad.creative_url){
-      var media=document.createElement('div');media.className='commercial-ad-media';
+      var media=document.createElement(destination?'a':'div');
+      media.className='commercial-ad-media';
+      if(destination){
+        media.href=destination;
+        media.target='_blank';
+        media.rel='noopener noreferrer';
+        wireAdLink(media,ad,province);
+        media.setAttribute('aria-label','فتح الإعلان');
+      }
       var img=document.createElement('img');img.src=escUrl(ad.creative_url)||'';img.alt='صورة الإعلان';img.loading='lazy';img.referrerPolicy='no-referrer';
       img.onerror=function(){media.remove();};
       media.appendChild(img);card.appendChild(media);
@@ -85,15 +109,16 @@
     var meta=document.createElement('small');meta.textContent=categoryName(ad.business_type)+(ad.target_district?' • '+ad.target_district:'');
     var desc=document.createElement('span');desc.className='commercial-ad-desc';desc.textContent=ad.name||'اكتشف هذا النشاط التجاري داخل دولاري';
     copy.append(title,meta,desc);
-    var cta=document.createElement('span');cta.className='commercial-ad-cta';cta.textContent='عرض';
+    var cta=document.createElement(destination?'a':'span');
+    cta.className='commercial-ad-cta';cta.textContent='عرض';
+    if(destination){
+      cta.href=destination;
+      cta.target='_blank';
+      cta.rel='noopener noreferrer';
+      cta.setAttribute('aria-label','فتح الإعلان');
+      wireAdLink(cta,ad,province);
+    }
     card.append(makeLogo(ad),copy,cta);
-    card.addEventListener('click',function(){
-      trackEvent('ad_click',ad.id,province);
-      if(ad.business_slug){
-        var target=new URL('./business.html?slug='+encodeURIComponent(ad.business_slug),location.href);
-        window.open(target.toString(),'_blank','noopener,noreferrer');
-      }
-    },{passive:true});
     return card;
   }
   function renderAds(container,ads,province){
