@@ -578,6 +578,7 @@
     button.disabled = true;
 
     try {
+      let result = null;
       const body = new FormData();
       body.append('name', campaignName.value.trim());
       body.append('target_province_slug', campaignProvince.value || '');
@@ -596,7 +597,7 @@
         body.append('placements', JSON.stringify(selectedPlacements));
         if (file) body.append('creative_file', file, file.name);
         else if (campaignCreativeUrl.value.trim()) body.append('creative_url', campaignCreativeUrl.value.trim());
-        const result = await api('/admin/campaigns', {method:'POST',body});
+        result = await api('/admin/campaigns', {method:'POST',body});
         const createdCount = Number(result && result.placement_count || selectedPlacements.length || 1);
         const createdStatus = result && result.status === 'active' ? 'منشور الآن' : 'مجدول';
         campaignFormStatus.textContent = 'تم إنشاء ' + createdCount + ' مواضع إعلانية. الحالة الآن: ' + createdStatus + '.';
