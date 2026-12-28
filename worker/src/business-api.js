@@ -3,6 +3,12 @@ const EVENT_METRICS = new Set(["ad_impression", "ad_click", "business_view", "ph
 const BUSINESS_STATUSES = new Set(["pending", "approved", "rejected", "suspended"]);
 const AD_PLACEMENTS = new Set(["home_top", "home_middle", "province_top", "business_list", "business_detail", "favorites"]);
 const AD_PLATFORMS = new Set(["all", "web", "android"]);
+const COMMERCIAL_AD_ASSET_MAX_BYTES = 5 * 1024 * 1024;
+const COMMERCIAL_AD_ASSET_TYPES = new Map([
+  ["image/jpeg", "jpg"],
+  ["image/png", "png"],
+  ["image/webp", "webp"]
+]);
 
 import { initZainCashPayment, inquireZainCashPayment, normalizeZainCashStatus, verifyZainCashWebhookToken, zainCashConfigured } from "./payment-gateway.js";
 
@@ -218,6 +224,34 @@ export async function commercialApi(request, env, origin) {
     ).run();
 
     return commercialJson({ ok: true, request_id: requestId, status: "pending" }, 201, origin, env);
+  }
+
+  const adAsset = path.match(/^\/api\/v1\/ad-assets\/([a-f0-9-]{36}\.(?:jpg|jpeg|png|webp))$/i);
+  if (adAsset && request.method === "GET") {
+    if (!env.COMMERCIAL_AD_ASSETS) {
+      return new Response("Ad asset storage unavailable", {
+        status: 503,
+        headers: { "Cache-Control": "no-store" }
+      });
+    }
+    const key = "ads/" + adAsset[1].toLowerCase();
+    const ext = key.split(".").pop().toLowerCase();
+    const contentType = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+    const value = await env.COMMERCIAL_AD_ASSETS.get(key, "arrayBuffer");
+    if (value == null) {
+      return new Response("Not found", {
+        status: 404,
+        headers: { "Cache-Control": "public, max-age=60" }
+      });
+    }
+    return new Response(value, {
+      status: 200,
+      headers: {
+        "Content-Type": contentType,
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "X-Content-Type-Options": "nosniff"
+      }
+    });
   }
 
   if (path === "/api/v1/ads" && request.method === "GET") {
@@ -660,7 +694,28 @@ export async function commercialApi(request, env, origin) {
   const campaign = path.match(/^\/api\/v1\/admin\/campaigns(?:\/([^/]+))?$/);
   if (campaign && request.method === "POST") {
     if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
-    const data = await bodyJson(request);
+
+    const contentType = request.headers.get("Content-Type") || "";
+    let data = {};
+    let creativeFile = null;
+
+    if (contentType.toLowerCase().includes("multipart/form-data")) {
+      try {
+        const form = await request.formData();
+        for (const [key, value] of form.entries()) {
+          if (key === "creative_file" && value && typeof value === "object" && typeof value.arrayBuffer === "function") {
+            creativeFile = value;
+          } else if (typeof value === "string") {
+            data[key] = value;
+          }
+        }
+      } catch (_) {
+        return commercialJson({ ok: false, error: "invalid_form_data" }, 400, origin, env);
+      }
+    } else {
+      data = await bodyJson(request);
+    }
+
     const name = text(data?.name, 160);
     const placement = text(data?.placement, 40);
     const startsAt = text(data?.starts_at, 40);
@@ -668,30 +723,82 @@ export async function commercialApi(request, env, origin) {
     if (!name || !AD_PLACEMENTS.has(placement) || !startsAt || !endsAt || new Date(endsAt) <= new Date(startsAt)) {
       return commercialJson({ ok: false, error: "invalid_campaign" }, 400, origin, env);
     }
-    const businessId = text(data.business_id, 120);
+
+    const businessId = text(data?.business_id, 120);
     if (!businessId) {
       return commercialJson({ ok: false, error: "business_id_required" }, 400, origin, env);
     }
-    if (businessId) {
-      const business = await env.DOLARY_DB.prepare(
-        "SELECT id, status FROM businesses WHERE id = ? LIMIT 1"
-      ).bind(businessId).first();
-      if (!business || business.status !== "approved") {
-        return commercialJson({ ok: false, error: "business_not_approved" }, 400, origin, env);
-      }
-    }
-    const campaignId = id("campaign");
+
     const now = new Date().toISOString();
-    await env.DOLARY_DB.prepare(
-      "INSERT INTO ad_campaigns (id, business_id, name, placement, creative_url, target_province_slug, target_district, target_platform, starts_at, ends_at, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-    ).bind(
-      campaignId, businessId, name, placement, text(data.creative_url, 500),
-      text(data.target_province_slug, 80), text(data.target_district, 120),
-      AD_PLATFORMS.has(data.target_platform) ? data.target_platform : "all",
-      startsAt, endsAt, "scheduled", now, now
-    ).run();
-    await audit(env, "admin", "campaign_created", "campaign", campaignId);
-    return commercialJson({ ok: true, id: campaignId, status: "scheduled" }, 201, origin, env);
+    const business = await env.DOLARY_DB.prepare(
+      "SELECT id, status FROM businesses WHERE id = ? LIMIT 1"
+    ).bind(businessId).first();
+    if (!business || business.status !== "approved") {
+      return commercialJson({ ok: false, error: "business_not_approved" }, 400, origin, env);
+    }
+
+    const activeSubscription = await env.DOLARY_DB.prepare(
+      "SELECT id FROM subscriptions WHERE business_id = ? AND status = 'active' AND starts_at <= ? AND ends_at > ? ORDER BY ends_at DESC LIMIT 1"
+    ).bind(businessId, now, now).first();
+    if (!activeSubscription) {
+      return commercialJson({ ok: false, error: "subscription_required" }, 400, origin, env);
+    }
+
+    let creativeUrl = text(data?.creative_url, 500);
+    let storedAssetKey = null;
+
+    if (creativeFile && creativeFile.size) {
+      if (!env.COMMERCIAL_AD_ASSETS) {
+        return commercialJson({ ok: false, error: "ad_asset_storage_unavailable" }, 503, origin, env);
+      }
+      if (creativeFile.size > COMMERCIAL_AD_ASSET_MAX_BYTES) {
+        return commercialJson({ ok: false, error: "ad_image_too_large", max_bytes: COMMERCIAL_AD_ASSET_MAX_BYTES }, 400, origin, env);
+      }
+      const extension = COMMERCIAL_AD_ASSET_TYPES.get(String(creativeFile.type || "").toLowerCase());
+      if (!extension) {
+        return commercialJson({ ok: false, error: "unsupported_ad_image_type" }, 400, origin, env);
+      }
+
+      const campaignIdForAsset = crypto.randomUUID();
+      storedAssetKey = "ads/" + campaignIdForAsset + "." + extension;
+      const bytes = await creativeFile.arrayBuffer();
+      await env.COMMERCIAL_AD_ASSETS.put(storedAssetKey, bytes, {
+        expirationTtl: 60 * 60 * 24 * 400
+      });
+
+      const assetUrl = new URL(request.url);
+      assetUrl.pathname = "/api/v1/ad-assets/" + campaignIdForAsset + "." + extension;
+      assetUrl.search = "";
+      creativeUrl = assetUrl.toString();
+    }
+
+    const campaignId = id("campaign");
+    try {
+      await env.DOLARY_DB.prepare(
+        "INSERT INTO ad_campaigns (id, business_id, name, placement, creative_url, target_province_slug, target_district, target_platform, starts_at, ends_at, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      ).bind(
+        campaignId, businessId, name, placement, creativeUrl,
+        text(data?.target_province_slug, 80), text(data?.target_district, 120),
+        AD_PLATFORMS.has(data?.target_platform) ? data.target_platform : "all",
+        startsAt, endsAt, "scheduled", now, now
+      ).run();
+    } catch (error) {
+      if (storedAssetKey && env.COMMERCIAL_AD_ASSETS) {
+        try { await env.COMMERCIAL_AD_ASSETS.delete(storedAssetKey); } catch (_) {}
+      }
+      throw error;
+    }
+
+    await audit(env, "admin", "campaign_created", "campaign", campaignId, {
+      has_creative_upload: Boolean(storedAssetKey),
+      creative_url: creativeUrl || null
+    });
+    return commercialJson({
+      ok: true,
+      id: campaignId,
+      status: "scheduled",
+      creative_url: creativeUrl || null
+    }, 201, origin, env);
   }
 
   return commercialJson({ ok: false, error: "commercial_route_not_found" }, 404, origin, env);
