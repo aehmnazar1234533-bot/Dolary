@@ -24,7 +24,7 @@
       "purpose": "any"
     },
     {
-      "src": "./pwa-icon-512.png?v=brand-1796059640379",
+      "src": "./pwa-splash-icon.svg?v=launch-1",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
