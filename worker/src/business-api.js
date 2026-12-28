@@ -1391,6 +1391,8 @@ export async function commercialApi(request, env, origin) {
     if (!businessId) return commercialJson({ ok: false, error: "business_id_required" }, 400, origin, env);
 
     const now = new Date().toISOString();
+    const nowDate = new Date(now);
+    const initialStatus = campaignStartDate <= nowDate ? "active" : "scheduled";
     const activeSubscription = await env.DOLARY_DB.prepare(
       "SELECT s.id, p.slug AS plan_slug, p.sort_order AS plan_priority, p.placement_limit FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.business_id = ? AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ? AND p.enabled = 1 ORDER BY s.ends_at DESC LIMIT 1"
     ).bind(businessId, now, now).first();
