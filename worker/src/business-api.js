@@ -691,6 +691,67 @@ export async function commercialApi(request, env, origin) {
     return commercialJson({ ok: true, accepted }, 202, origin, env);
   }
 
+  if (path === "/api/v1/orders/status" && request.method === "POST") {
+    const data = await bodyJson(request);
+    const orderId = text(data?.order_id, 120);
+    const whatsapp = text(data?.whatsapp, 40);
+    if (!orderId || !whatsapp) return commercialJson({ ok: false, error: "order_and_whatsapp_required" }, 400, origin, env);
+
+    const order = await env.DOLARY_DB.prepare(
+      "SELECT o.*, r.name AS request_name, r.contact_name, r.province_slug AS request_province, p.name AS plan_name, p.slug AS plan_slug, p.price_iqd, p.billing_period, s.status AS subscription_status, s.starts_at, s.ends_at, s.payment_method, s.payment_reference, s.paid_at, b.name AS business_name, b.slug AS business_slug, b.status AS business_status FROM commercial_orders o LEFT JOIN business_join_requests r ON r.order_id = o.id LEFT JOIN plans p ON p.id = COALESCE(o.requested_plan_id, (SELECT plan_id FROM subscriptions WHERE id = o.subscription_id LIMIT 1)) LEFT JOIN subscriptions s ON s.id = o.subscription_id LEFT JOIN businesses b ON b.id = o.business_id WHERE o.id = ? LIMIT 1"
+    ).bind(orderId).first();
+    if (!order || normalizeContact(order.whatsapp) !== normalizeContact(whatsapp)) {
+      return commercialJson({ ok: false, error: "order_not_found" }, 404, origin, env);
+    }
+
+    const notifications = await env.DOLARY_DB.prepare(
+      "SELECT id, type, title, body, read_at, created_at FROM commercial_notifications WHERE order_id = ? ORDER BY created_at DESC LIMIT 50"
+    ).bind(orderId).all();
+
+    const campaigns = order.business_id ? await env.DOLARY_DB.prepare(
+      "SELECT id, name, placement, creative_url, target_province_slug, target_district, starts_at, ends_at, status, created_at, updated_at FROM ad_campaigns WHERE business_id = ? ORDER BY created_at DESC LIMIT 50"
+    ).bind(order.business_id).all() : { results: [] };
+
+    return commercialJson({
+      ok: true,
+      order: {
+        id: order.id,
+        request_id: order.join_request_id,
+        status: order.status,
+        business_id: order.business_id,
+        business_name: order.business_name || order.request_name || null,
+        business_slug: order.business_slug || null,
+        province_slug: order.request_province || null,
+        plan_name: order.plan_name || null,
+        plan_slug: order.plan_slug || null,
+        price_iqd: order.price_iqd || null,
+        billing_period: order.billing_period || null,
+        subscription_status: order.subscription_status || null,
+        starts_at: order.starts_at || null,
+        ends_at: order.ends_at || null,
+        payment_method: order.payment_method || null,
+        payment_reference: order.payment_reference || null,
+        paid_at: order.paid_at || null,
+        updated_at: order.updated_at,
+        notifications: notifications.results || [],
+        campaigns: campaigns.results || []
+      }
+    }, 200, origin, env);
+  }
+
+  if (path === "/api/v1/orders/notifications/read" && request.method === "POST") {
+    const data = await bodyJson(request);
+    const orderId = text(data?.order_id, 120);
+    const whatsapp = text(data?.whatsapp, 40);
+    if (!orderId || !whatsapp) return commercialJson({ ok: false, error: "order_and_whatsapp_required" }, 400, origin, env);
+    const order = await env.DOLARY_DB.prepare("SELECT whatsapp FROM commercial_orders WHERE id = ? LIMIT 1").bind(orderId).first();
+    if (!order || normalizeContact(order.whatsapp) !== normalizeContact(whatsapp)) return commercialJson({ ok: false, error: "order_not_found" }, 404, origin, env);
+    await env.DOLARY_DB.prepare(
+      "UPDATE commercial_notifications SET read_at = ? WHERE order_id = ? AND read_at IS NULL"
+    ).bind(new Date().toISOString(), orderId).run();
+    return commercialJson({ ok: true }, 200, origin, env);
+  }
+
   if (path === "/api/v1/admin/businesses" && request.method === "GET") {
     if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
     const status = text(url.searchParams.get("status"), 30);
