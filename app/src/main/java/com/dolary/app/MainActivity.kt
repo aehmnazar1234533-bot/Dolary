@@ -281,6 +281,7 @@ class MainActivity : AppCompatActivity() {
                                     var ads=(data&&Array.isArray(data.ads))?data.ads:[];
                                     var province=(data&&data.province)?text(data.province):'baghdad';
                                     list.replaceChildren();
+                                    list.style.display = ads.length ? 'block' : 'none';
                                     ads.slice(0,3).forEach(function(ad){
                                         var card=document.createElement('article');
                                         card.className='commercial-ad-card';
