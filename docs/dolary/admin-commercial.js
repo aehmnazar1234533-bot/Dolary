@@ -598,11 +598,14 @@
         else if (campaignCreativeUrl.value.trim()) body.append('creative_url', campaignCreativeUrl.value.trim());
         const result = await api('/admin/campaigns', {method:'POST',body});
         const createdCount = Number(result && result.placement_count || selectedPlacements.length || 1);
-        campaignFormStatus.textContent = 'تم إنشاء ' + createdCount + ' مواضع إعلانية. الحالة الآن: مجدول.';
+        const createdStatus = result && result.status === 'active' ? 'منشور الآن' : 'مجدول';
+        campaignFormStatus.textContent = 'تم إنشاء ' + createdCount + ' مواضع إعلانية. الحالة الآن: ' + createdStatus + '.';
       }
       toggleCampaignForm(false);
       await loadCommercial();
-      commercialStatus.textContent = editing ? 'تم تحديث الحملة بنجاح.' : 'تم إنشاء الحملة و' + selectedPlacements.length + ' مواضع ظهور بنجاح.';
+      commercialStatus.textContent = editing
+        ? 'تم تحديث الحملة بنجاح.'
+        : 'تم إنشاء الحملة و' + selectedPlacements.length + ' مواضع ظهور بنجاح' + ((result && result.status === 'active') ? ' — الإعلان منشور الآن.' : ' — الإعلان مجدول.');
     } catch (error) {
       const messages = {
         plan_placement_limit: 'الخطة الحالية لا تسمح بهذا العدد من مواضع الظهور.',
