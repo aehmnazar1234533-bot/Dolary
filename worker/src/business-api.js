@@ -124,6 +124,22 @@ export async function commercialApi(request, env, origin) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/v1/")) return null;
 
+  if (request.method === "OPTIONS") {
+    const allowed = env?.APP_ORIGIN || "https://aehamtech.top";
+    const cors = origin && origin === allowed ? origin : allowed;
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Origin": cors,
+        "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, Accept, X-Dolary-Admin-Password",
+        "Access-Control-Max-Age": "86400",
+        "Cache-Control": "no-store",
+        "Vary": "Origin"
+      }
+    });
+  }
+
   if (!env.DOLARY_DB) {
     return commercialJson({ ok: false, error: "commercial_storage_unavailable" }, 503, origin, env);
   }
