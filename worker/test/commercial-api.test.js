@@ -150,8 +150,9 @@ test("commercial placement limits are cumulative across campaigns", async () => 
 test("commercial promotion surfaces exist on web and business detail", async () => {
   const home = await readFile(new URL("../../docs/dolary/index.html", import.meta.url), "utf8");
   const directory = await readFile(new URL("../../docs/dolary/businesses.html", import.meta.url), "utf8");
+  const ads = await readFile(new URL("../../docs/dolary/commercial-ads.js", import.meta.url), "utf8");
   const detail = await readFile(new URL("../../docs/dolary/commercial-business.js", import.meta.url), "utf8");
-  assert.match(home, /commercialProvinceAds/);
+  assert.match(ads, /commercialProvinceAds/);
   assert.match(home, /businesses.html/);
   assert.match(directory, /businessDirectoryList/);
   assert.match(directory, /businessDirectoryAds/);
