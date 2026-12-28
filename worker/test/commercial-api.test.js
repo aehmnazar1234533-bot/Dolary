@@ -72,3 +72,9 @@ test("commercial subscriptions are gated and admin-controlled", async () => {
   assert.match(migration, /ALTER TABLE subscriptions ADD COLUMN payment_reference/);
   assert.match(migration, /idx_subscriptions_status_window/);
 });
+
+test("commercial campaign activation requires an active subscription", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /subscription_required/);
+  assert.match(source, /has_active_subscription/);
+});
