@@ -353,7 +353,16 @@
       try{
         var result=await api('/businesses/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
         if(!result||result.status!=='pending')throw new Error('join_request_not_pending');
-        status.textContent='تم إرسال طلبك، بانتظار المراجعة.';
+        status.replaceChildren();
+        status.appendChild(document.createTextNode('تم إرسال طلبك، بانتظار المراجعة. رقم الطلب: ' + String(result.order_id || result.request_id || '—') + ' '));
+        if(result.order_id){
+          var follow=document.createElement('a');
+          follow.href='./order.html?order='+encodeURIComponent(result.order_id);
+          follow.textContent='متابعة الطلب';
+          follow.style.marginInlineStart='6px';
+          follow.style.fontWeight='800';
+          status.appendChild(follow);
+        }
         form.reset();
         if(provinceSource)province.value=provinceSource.value;
         if(window.dolaryTrack)window.dolaryTrack('commercial_join_submitted',{business_type:payload.type});
