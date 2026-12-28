@@ -195,6 +195,7 @@ export async function commercialApi(request, env, origin) {
   if (path === "/api/v1/ads" && request.method === "GET") {
     const placement = text(url.searchParams.get("placement"), 40);
     const province = text(url.searchParams.get("province"), 80);
+    const district = text(url.searchParams.get("district"), 120);
     const platform = text(url.searchParams.get("platform"), 20) || "all";
     const now = new Date().toISOString();
     if (platform !== "all" && !AD_PLATFORMS.has(platform)) {
@@ -204,6 +205,7 @@ export async function commercialApi(request, env, origin) {
     let sql = "SELECT id, business_id, name, placement, creative_url, target_province_slug, target_district, target_platform, starts_at, ends_at FROM ad_campaigns WHERE status = 'active' AND starts_at <= ? AND ends_at > ? AND (target_platform = 'all' OR target_platform = ?)";
     if (placement && AD_PLACEMENTS.has(placement)) { sql += " AND placement = ?"; params.push(placement); }
     if (province) { sql += " AND (target_province_slug IS NULL OR target_province_slug = ?)"; params.push(province); }
+    if (district) { sql += " AND (target_district IS NULL OR target_district = ?)"; params.push(district); }
     sql += " ORDER BY starts_at DESC LIMIT 20";
     const result = await env.DOLARY_DB.prepare(sql).bind(...params).all();
     return commercialJson({ ok: true, ads: result.results }, 200, origin, env);
@@ -281,6 +283,9 @@ export async function commercialApi(request, env, origin) {
       return commercialJson({ ok: false, error: "invalid_campaign" }, 400, origin, env);
     }
     const businessId = text(data.business_id, 120);
+    if (!businessId) {
+      return commercialJson({ ok: false, error: "business_id_required" }, 400, origin, env);
+    }
     if (businessId) {
       const business = await env.DOLARY_DB.prepare(
         "SELECT id, status FROM businesses WHERE id = ? LIMIT 1"
