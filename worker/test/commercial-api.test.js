@@ -243,3 +243,10 @@ test("commercial plans persist configurable placement limits", async () => {
   assert.match(migration, /ALTER TABLE plans ADD COLUMN placement_limit/);
   assert.match(admin, /placement_limit/);
 });
+
+
+test("commercial campaign form is not nested inside broadcast form", async () => {
+  const html = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
+  assert.match(html, /history[^<]*<\/div><\/form><\/section><section id="commercialPanel"/);
+  assert.match(html, /<form id="campaignForm" class="campaign-form" novalidate>/);
+});
