@@ -126,7 +126,7 @@ export async function commercialApi(request, env, origin) {
 
   if (request.method === "OPTIONS") {
     const allowed = env?.APP_ORIGIN || "https://aehamtech.top";
-    const cors = origin && origin === allowed ? origin : allowed;
+    const cors = origin === "null" ? "*" : (origin && origin === allowed ? origin : allowed);
     return new Response(null, {
       status: 204,
       headers: {
