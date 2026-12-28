@@ -40,7 +40,7 @@ test("PWA service worker caches the live PWA asset versions", () => {
   assert.ok(serviceWorker.includes("./pwa-icon-512.png?v=brand-2"));
   assert.ok(indexHtml.includes("./manifest.webmanifest?v=launch-4"));
   assert.ok(indexHtml.includes("./service-worker.js?v=25"));
-  assert.ok(pwaApp.includes('pwa-launch-splash-logo" src="./branding/dolary-master.svg?v=brand-20"'));
+  assert.ok(pwaApp.includes('pwa-launch-splash-logo" src="./pwa-icon-192.png?v=brand-2"'));
   const launchStart=pwaApp.indexOf("Premium PWA launch screen:");
   const launchEnd=pwaApp.indexOf("var cfg=window.DOLARY_CONFIG||{};");
   assert.ok(launchStart>=0&&launchEnd>launchStart);
