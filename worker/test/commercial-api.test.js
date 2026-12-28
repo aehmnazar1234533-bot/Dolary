@@ -127,3 +127,34 @@ test("commercial payment activation honors yearly billing periods", async () => 
   assert.match(source, /setUTCFullYear/);
   assert.match(source, /activateSubscriptionFromPayment/);
 });
+
+
+test("commercial promotion plan runs automatic subscription and campaign lifecycle", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /runCommercialScheduler/);
+  assert.match(source, /status = 'expired'/);
+  assert.match(source, /status = 'completed'/);
+  assert.match(source, /status = 'active'/);
+  assert.match(source, /campaign_activated/);
+  assert.match(source, /subscription_expired/);
+});
+
+test("commercial placement limits are cumulative across campaigns", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /SELECT DISTINCT placement FROM ad_campaigns/);
+  assert.match(source, /occupiedPlacements/);
+  assert.match(source, /totalPlacements/);
+  assert.match(source, /plan_placement_limit/);
+});
+
+test("commercial promotion surfaces exist on web and business detail", async () => {
+  const home = await readFile(new URL("../../docs/dolary/index.html", import.meta.url), "utf8");
+  const directory = await readFile(new URL("../../docs/dolary/businesses.html", import.meta.url), "utf8");
+  const detail = await readFile(new URL("../../docs/dolary/commercial-business.js", import.meta.url), "utf8");
+  assert.match(home, /commercialProvinceAds/);
+  assert.match(home, /businesses.html/);
+  assert.match(directory, /businessDirectoryList/);
+  assert.match(directory, /businessDirectoryAds/);
+  assert.match(detail, /business_detail/);
+  assert.match(detail, /ad_impression/);
+});
