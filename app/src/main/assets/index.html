@@ -3377,7 +3377,10 @@ setTimeout(() => {
     load(document.getElementById('commercialAndroidFavoritesAdSlot'),'favorites',province);
   }
   var last='';
-  function boot(){refresh();last=currentProvince();window.setInterval(function(){var now=currentProvince();if(now!==last){last=now;refresh();}},1200);}
+  function boot(){
+    if(window.AndroidBridge&&typeof window.AndroidBridge.reloadCommercialAds==='function') return;
+    refresh();last=currentProvince();window.setInterval(function(){var now=currentProvince();if(now!==last){last=now;refresh();}},1200);
+  }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
 </script>
