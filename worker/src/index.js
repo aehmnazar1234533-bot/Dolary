@@ -1077,7 +1077,7 @@ async function api(request, env) {
           finally{send.disabled=false;send.textContent="إرسال الإشعار للجميع"}
         });
       })();
-    </script><script src="https://aehamtech.top/dolary/admin-commercial.js?v=2"></script></body></html>`, {headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
+    </script><script src="https://aehamtech.top/dolary/admin-commercial.js?v=3"></script></body></html>`, {headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
   }
 
   if (url.pathname === "/api/broadcast-form" && request.method === "POST") {
