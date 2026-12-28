@@ -288,7 +288,7 @@
   var launchSplash=document.createElement('div');
   launchSplash.className='pwa-launch-splash';
   launchSplash.setAttribute('aria-label','دولاري');
-  launchSplash.innerHTML='<div class="pwa-launch-splash-inner"><span class="pwa-launch-orbit" aria-hidden="true"></span><span class="pwa-launch-orbit-inner" aria-hidden="true"></span><img class="pwa-launch-splash-logo" src="./branding/dolary-master.svg?v=brand-20" alt="دولاري"><div class="pwa-launch-splash-name">دولاري</div><small class="pwa-launch-splash-subtitle">أسعار السوق في العراق</small></div>';
+  launchSplash.innerHTML='<div class="pwa-launch-splash-inner"><span class="pwa-launch-orbit" aria-hidden="true"></span><span class="pwa-launch-orbit-inner" aria-hidden="true"></span><img class="pwa-launch-splash-logo" src="./pwa-icon-192.png?v=brand-2" alt="دولاري"><div class="pwa-launch-splash-name">دولاري</div><small class="pwa-launch-splash-subtitle">أسعار السوق في العراق</small></div>';
   (document.body||document.documentElement).appendChild(launchSplash);
   var launchReduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var launchIn=launchReduced?220:700;
