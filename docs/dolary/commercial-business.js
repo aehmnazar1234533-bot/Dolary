@@ -22,8 +22,9 @@ function loadBusinessDetailAd(b){
    });
  }).catch(function(){section.remove();});
 }
-function trackAd(metric,ad,province){fetch(API+'/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({events:[{metric:metric,entity_type:'campaign',entity_id:String(ad.id||''),province_slug:String(province||'')||null,value:1}]})}).catch(function(){});}
-function track(metric,business){fetch(API+'/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({events:[{metric:metric,entity_type:'business',entity_id:String(business.id||''),province_slug:String(business.province_slug||'')||null,value:1}]})}).catch(function(){});}
+function eventId(){return (crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));}
+function trackAd(metric,ad,province){fetch(API+'/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({events:[{event_id:eventId(),metric:metric,entity_type:'campaign',entity_id:String(ad.id||''),province_slug:String(province||'')||null,value:1}]})}).catch(function(){});}
+function track(metric,business){fetch(API+'/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({events:[{event_id:eventId(),metric:metric,entity_type:'business',entity_id:String(business.id||''),province_slug:String(business.province_slug||'')||null,value:1}]})}).catch(function(){});}
 function render(b){
  var card=document.getElementById('businessCard');if(!card)return;
  card.replaceChildren();
