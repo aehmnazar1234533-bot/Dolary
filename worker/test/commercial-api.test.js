@@ -59,3 +59,16 @@ test("commercial ads include approved business context and public detail route",
   assert.match(source, /business_name/);
   assert.match(source, /business_slug/);
 });
+
+test("commercial subscriptions are gated and admin-controlled", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../migrations/0003_subscription_lifecycle.sql", import.meta.url), "utf8");
+  assert.match(source, /INNER JOIN subscriptions s/);
+  assert.match(source, /s\.status = 'active'/);
+  assert.match(source, /admin\/subscriptions/);
+  assert.match(source, /active_subscription_exists/);
+  assert.match(source, /payment_reference/);
+  assert.match(migration, /ALTER TABLE subscriptions ADD COLUMN payment_method/);
+  assert.match(migration, /ALTER TABLE subscriptions ADD COLUMN payment_reference/);
+  assert.match(migration, /idx_subscriptions_status_window/);
+});
