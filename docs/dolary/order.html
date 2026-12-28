@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="./commercial-ads.css?v=8">
+<link rel="icon" type="image/svg+xml" href="./branding/dolary-master.svg?v=brand-20">
+<meta name="theme-color" content="#080d1b">
+<title>دولاري | متابعة طلب الإعلان</title>
+<style>
+body{background:radial-gradient(ellipse at 15% 5%,rgba(79,70,229,.25),transparent 35%),radial-gradient(ellipse at 85% 30%,rgba(8,145,178,.16),transparent 32%),#080d1b;color:#f4f7ff;font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif}
+.page{width:min(900px,calc(100% - 20px));margin:auto;padding:20px 0 45px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
+.brand,.back{display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.back{padding:9px 12px;border:1px solid rgba(255,255,255,.12);border-radius:13px;color:#dbe5f6;font-size:12px}
+.card{padding:18px;border-radius:22px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.045));box-shadow:0 20px 65px #0005;margin-bottom:14px}
+h1,h2{margin:0 0 8px}.muted{color:#94a3b8;font-size:12px;line-height:1.9}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{display:grid;gap:5px}.field.full{grid-column:1/-1}
+label{font-size:11px;color:#aebbd0}input{padding:12px 13px;border-radius:13px;border:1px solid #33405b;background:#0e1524;color:#fff;outline:none}
+button{padding:11px 14px;border:0;border-radius:13px;background:#67e8f9;color:#06121c;font-weight:800;cursor:pointer}
+.actions{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.status-line{margin-top:10px;padding:10px 12px;border-radius:12px;background:#0e1524;color:#b8c2d6;min-height:18px}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{padding:12px;border-radius:15px;background:#0f1626;border:1px solid #27314a}.stat span{display:block;font-size:10px;color:#8794aa}.stat b{display:block;margin-top:4px;font-size:14px}
+.badge{display:inline-flex;padding:5px 9px;border-radius:999px;background:#202b43;color:#b8c8e8;font-size:11px}
+.notice{padding:12px;border-radius:14px;background:#0f1626;border:1px solid #27314a;margin-top:9px}.notice.unread{border-color:rgba(103,232,249,.35)}
+.notice b{display:block;font-size:12px}.notice p{margin:4px 0;color:#aebbd0;font-size:11px;line-height:1.8}.notice small{color:#77849a}
+.campaign{padding:12px;border-radius:14px;background:#0f1626;border:1px solid #27314a;margin-top:9px}.campaign b{display:block}.campaign small{display:block;color:#8b99af;margin-top:4px}
+.hidden{display:none!important}
+@media(max-width:650px){.form{grid-template-columns:1fr}.summary{grid-template-columns:1fr 1fr}.field.full,.actions{grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <a class="brand" href="./"><strong>دولاري</strong></a>
+    <a class="back" href="./advertise.html">← العودة إلى الإعلان</a>
+  </header>
+
+  <section class="card">
+    <h1>متابعة طلب الإعلان</h1>
+    <p class="muted">اكتب رقم الطلب ورقم واتساب نفسه الذي سجلت به الطلب حتى نعرض لك حالته، الاشتراك، الحملات، والإشعارات التجارية.</p>
+    <form id="orderForm" class="form" novalidate>
+      <div class="field"><label for="orderId">رقم الطلب</label><input id="orderId" required autocomplete="off" placeholder="مثال: order-..." /></div>
+      <div class="field"><label for="whatsapp">رقم واتساب</label><input id="whatsapp" required inputmode="tel" autocomplete="tel" placeholder="07..." /></div>
+      <div class="actions"><button type="submit">عرض حالة الطلب</button></div>
+    </form>
+    <div id="orderStatus" class="status-line" role="status" aria-live="polite"></div>
+  </section>
+
+  <section id="orderPanel" class="hidden">
+    <div class="card">
+      <div class="summary">
+        <div class="stat"><span>الحالة</span><b id="summaryStatus">—</b></div>
+        <div class="stat"><span>الخطة</span><b id="summaryPlan">—</b></div>
+        <div class="stat"><span>السعر</span><b id="summaryPrice">—</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>تفاصيل الطلب</h2>
+      <p class="muted" id="orderDetails">—</p>
+    </div>
+    <div class="card">
+      <h2>الإشعارات</h2>
+      <div id="notifications"></div>
+    </div>
+    <div class="card">
+      <h2>الحملات الإعلانية</h2>
+      <div id="campaigns"></div>
+    </div>
+  </section>
+</div>
+<script>
+(function(){
+  'use strict';
+  var API='https://dolary.aehmnazar-1234533.workers.dev/api/v1';
+  var form=document.getElementById('orderForm');
+  var orderId=document.getElementById('orderId');
+  var whatsapp=document.getElementById('whatsapp');
+  var status=document.getElementById('orderStatus');
+  var panel=document.getElementById('orderPanel');
+  var stateLabels={pending:'قيد المراجعة',approved:'تمت الموافقة',awaiting_payment:'بانتظار الدفع',active:'فعّال',past_due:'متأخر',expired:'منتهي',rejected:'مرفوض',cancelled:'ملغى'};
+  var placementLabels={home_top:'الرئيسية — أعلى الصفحة',home_middle:'الرئيسية — وسط الصفحة',province_top:'صفحة المحافظة',favorites:'المفضلة',business_list:'قائمة الأنشطة',business_detail:'صفحة النشاط'};
+
+  function money(v){return Number(v||0).toLocaleString('en-US')+' د.ع';}
+  function formatDate(v){var d=new Date(v);return Number.isFinite(d.getTime())?d.toLocaleString('ar-IQ',{dateStyle:'medium',timeStyle:'short'}):'—';}
+
+  async function load(){
+    var id=orderId.value.trim(), wa=whatsapp.value.trim();
+    if(!id||!wa){status.textContent='أدخل رقم الطلب ورقم واتساب.';return;}
+    status.textContent='جارٍ تحميل حالة الطلب…';
+    try{
+      var r=await fetch(API+'/orders/status',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',credentials:'omit',body:JSON.stringify({order_id:id,whatsapp:wa})});
+      var d=await r.json().catch(function(){return {};});
+      if(!r.ok||!d||d.ok===false)throw new Error(d.error||'تعذر تحميل الطلب.');
+      var o=d.order||{};
+      document.getElementById('summaryStatus').textContent=stateLabels[o.status]||o.status||'—';
+      document.getElementById('summaryPlan').textContent=o.plan_name||'—';
+      document.getElementById('summaryPrice').textContent=o.price_iqd?money(o.price_iqd):'—';
+      document.getElementById('orderDetails').textContent=
+        'رقم الطلب: '+(o.id||'—')+' • النشاط: '+(o.business_name||'بانتظار اعتماد النشاط')+
+        ' • المحافظة: '+(o.province_slug||'—')+' • آخر تحديث: '+formatDate(o.updated_at)+
+        (o.ends_at?' • ينتهي الاشتراك: '+formatDate(o.ends_at):'');
+
+      renderNotifications(o.notifications||[]);
+      renderCampaigns(o.campaigns||[]);
+      panel.classList.remove('hidden');
+      status.textContent='تم تحديث حالة الطلب.';
+      fetch(API+'/orders/notifications/read',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',body:JSON.stringify({order_id:id,whatsapp:wa})}).catch(function(){});
+      history.replaceState(null,'','?order='+encodeURIComponent(id));
+    }catch(e){
+      panel.classList.add('hidden');
+      status.textContent='تعذر تحميل الطلب: '+e.message;
+    }
+  }
+
+  function renderNotifications(rows){
+    var host=document.getElementById('notifications');host.replaceChildren();
+    if(!rows.length){host.innerHTML='<div class="muted">لا توجد إشعارات حتى الآن.</div>';return;}
+    rows.forEach(function(n){
+      var box=document.createElement('article');box.className='notice'+(n.read_at?'':' unread');
+      var b=document.createElement('b');b.textContent=n.title||'إشعار تجاري';
+      var p=document.createElement('p');p.textContent=n.body||'';
+      var s=document.createElement('small');s.textContent=formatDate(n.created_at);
+      box.append(b,p,s);host.appendChild(box);
+    });
+  }
+
+  function renderCampaigns(rows){
+    var host=document.getElementById('campaigns');host.replaceChildren();
+    if(!rows.length){host.innerHTML='<div class="muted">لا توجد حملات مرتبطة بهذا الطلب حتى الآن.</div>';return;}
+    rows.forEach(function(c){
+      var box=document.createElement('article');box.className='campaign';
+      var b=document.createElement('b');b.textContent=c.name||'إعلان تجاري';
+      var s=document.createElement('small');s.textContent=(placementLabels[c.placement]||c.placement||'—')+' • '+(stateLabels[c.status]||c.status||'—')+' • '+formatDate(c.starts_at)+' → '+formatDate(c.ends_at);
+      box.append(b,s);host.appendChild(box);
+    });
+  }
+
+  form.addEventListener('submit',function(e){e.preventDefault();load();});
+  var q=new URLSearchParams(location.search).get('order');if(q){orderId.value=q;}
+})();
+</script>
+</body>
+</html>
