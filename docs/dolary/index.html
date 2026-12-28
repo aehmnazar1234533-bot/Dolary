@@ -165,6 +165,7 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
 .nav-menu-toggle{display:none;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.065);color:var(--text);align-items:center;justify-content:center;flex-direction:column;gap:4px;cursor:pointer}.nav-menu-toggle span{display:block;width:18px;height:2px;border-radius:2px;background:currentColor;transition:transform .2s,opacity .2s}.nav.mobile-open .nav-menu-toggle span:nth-child(1){transform:translateY(6px) rotate(45deg)}.nav.mobile-open .nav-menu-toggle span:nth-child(2){opacity:0}.nav.mobile-open .nav-menu-toggle span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}.nav-advertise-link{color:#8bd9ff!important;font-weight:800}.quick-access-link.advertise-link{border-color:rgba(246,213,139,.35);background:linear-gradient(145deg,rgba(246,213,139,.11),rgba(103,232,249,.06))}.advertise-icon{color:var(--gold);background:rgba(246,213,139,.08);border-color:rgba(246,213,139,.18)}
 @media(max-width:760px){.nav-menu-toggle{display:inline-flex}.nav{position:relative}.navlinks{display:none;position:absolute;z-index:20;top:65px;left:0;right:0;flex-direction:column;gap:4px;padding:10px;border:1px solid var(--line);border-radius:18px;background:rgba(8,13,27,.96);box-shadow:0 20px 50px rgba(0,0,0,.35);backdrop-filter:blur(18px)}.nav.mobile-open .navlinks{display:flex}.navlinks a{padding:12px 13px;border-radius:12px;font-size:13px}.navlinks a:hover,.navlinks a:focus{background:rgba(103,232,249,.08)}.nav-cta{margin-right:auto}.quick-access-link.advertise-link{grid-column:1/-1}}
 @media(max-width:400px){.nav-cta{display:none}}
+.commercial-home-cta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}.commercial-home-cta>strong{font-size:13px}.commercial-home-cta>span{color:#8fa0ba;font-size:10px;flex:1;min-width:180px}.commercial-home-cta .btn{margin-right:auto;white-space:nowrap}
 @media(max-width:760px){.province-rates{grid-template-columns:repeat(2,minmax(0,1fr))}.province-rate{padding:14px}.province-rate strong{font-size:17px}.nav{height:70px}.rate-shell{order:-1}.navlinks{display:none}.hero{grid-template-columns:1fr;padding:42px 0 30px;gap:35px}.hero-copy{text-align:center}.lead{margin:auto}.actions{justify-content:center}.hero-note{text-align:center}.rate-card{padding:22px}.grid,.features{grid-template-columns:1fr}.section{padding:38px 0}.download{padding:30px 20px}.footer{justify-content:center;text-align:center}.footer span{width:100%}}
 @media(max-width:760px){.quick-access{padding-top:0;margin-top:-12px}.quick-access-grid{gap:8px}.quick-access-link{padding:11px 10px;border-radius:15px}.quick-access-icon{width:36px;height:36px;flex-basis:36px;border-radius:10px}.quick-access-icon svg{width:20px;height:20px}.quick-access-copy strong{font-size:12.5px}.quick-access-copy small{font-size:9.5px}.quick-access-arrow{font-size:15px}.calc-breakdown{font-size:11px}}
 @media(max-width:380px){.province-rates{grid-template-columns:1fr}}
@@ -345,7 +346,7 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
 <header class="wrap nav">
  <a class="brand" href="#home" aria-label="دولاري الصفحة الرئيسية"><span class="logo"><img src="./branding/dolary-visual.png?v=brand" alt="شعار دولاري" onerror="this.onerror=null;this.src='./branding/dolary-master.svg?v=brand-20'"></span><span>DOLARY<small>دولاري</small></span></a>
  <button class="nav-menu-toggle" id="navMenuToggle" type="button" aria-label="فتح قائمة الموقع" aria-expanded="false" aria-controls="siteNavLinks"><span></span><span></span><span></span></button>
- <nav class="navlinks" id="siteNavLinks" aria-label="القائمة الرئيسية"><a href="#rate">سعر الصرف</a><a href="#provinces">المحافظات</a><a href="#convert">الحاسبة</a><a href="#price-history">سجل السعر</a><a href="#commercialAds">إعلانات محلية</a><a class="nav-advertise-link" href="#advertise">أعلن معنا</a><a href="#features">مميزاتنا</a></nav>
+ <nav class="navlinks" id="siteNavLinks" aria-label="القائمة الرئيسية"><a href="#rate">سعر الصرف</a><a href="#provinces">المحافظات</a><a href="#convert">الحاسبة</a><a href="#price-history">سجل السعر</a><a href="#commercialAds">إعلانات محلية</a><a class="nav-advertise-link" href="./advertise.html">أعلن معنا</a><a href="#features">مميزاتنا</a></nav>
  <a class="nav-cta" href="#download">تحميل التطبيق</a>
 </header>
 <main>
@@ -369,12 +370,13 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
  <div class="commercial-ad-shell">
   <div class="commercial-ad-kicker"><strong>إعلانات محلية داخل دولاري</strong><span class="commercial-ad-badge">إعلان مباشر</span></div>
   <div class="commercial-ad-list" id="commercialWebAdsList"><div class="commercial-ad-empty">جاري تحميل الإعلانات المحلية…</div></div>
+  <div class="commercial-home-cta"><strong>عندك محل أو نشاط تجاري؟</strong><span>خلّي إعلانك يظهر للمستخدمين المهتمين داخل دولاري.</span><a class="btn primary" href="./advertise.html">أعلن معنا الآن <span>←</span></a></div>
  </div>
 </section>
 
 <section class="wrap quick-access" aria-label="وصول سريع">
  <div class="quick-access-grid">
-  <a class="quick-access-link advertise-link" href="#advertise" aria-label="فتح قسم أعلن معنا"><span class="quick-access-icon advertise-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 8.5 12 5l8 3.5-8 3.5-8-3.5Z"></path><path d="M7 10.2V15c0 1.8 2.2 3.3 5 3.3s5-1.5 5-3.3v-4.8"></path><path d="M20 9v4"></path><circle cx="20" cy="15.5" r="1"></circle></svg></span><span class="quick-access-copy"><strong>أعلن معنا</strong><small>روّج لنشاطك داخل دولاري</small></span><span class="quick-access-arrow" aria-hidden="true">←</span></a>
+  <a class="quick-access-link advertise-link" href="./advertise.html" aria-label="فتح قسم أعلن معنا"><span class="quick-access-icon advertise-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 8.5 12 5l8 3.5-8 3.5-8-3.5Z"></path><path d="M7 10.2V15c0 1.8 2.2 3.3 5 3.3s5-1.5 5-3.3v-4.8"></path><path d="M20 9v4"></path><circle cx="20" cy="15.5" r="1"></circle></svg></span><span class="quick-access-copy"><strong>أعلن معنا</strong><small>روّج لنشاطك داخل دولاري</small></span><span class="quick-access-arrow" aria-hidden="true">←</span></a>
   <a class="quick-access-link" href="#convert" aria-label="فتح حاسبة التحويل">
    <span class="quick-access-icon calculator-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="5" y="2.8" width="14" height="18.4" rx="2.2"></rect><rect x="8" y="5.5" width="8" height="3.2" rx=".8"></rect><path d="M8 12h2M14 12h2M8 16h2M14 16h2M8 19h8"></path></svg></span>
    <span class="quick-access-copy"><strong>حاسبة التحويل</strong><small>حوّل الدولار والدينار بسرعة</small></span>
@@ -421,33 +423,6 @@ a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));m
  </div>
 </section>
 
-
-
-<section class="wrap commercial-plans-section" id="commercialPlans" aria-label="خطط الإعلان">
- <div class="commercial-ad-shell">
-  <div class="commercial-ad-kicker"><strong>خطط الإعلان داخل دولاري</strong><span class="commercial-ad-badge">الدفع عبر واتساب</span></div>
-  <div class="commercial-plans-list" id="commercialPlansList"><div class="commercial-ad-empty">جاري تحميل الخطط…</div></div>
- </div>
-</section>
-
-<section class="wrap commercial-join-section" id="advertise" aria-label="أعلن معنا">
- <div class="glass commercial-join-panel">
-  <div class="commercial-join-head"><div><h2>أعلن معنا داخل دولاري</h2><p>محلك أو نشاطك التجاري يكدر يظهر للمستخدمين المهتمين حسب المحافظة. ملابس، عطور، مطاعم، إلكترونيات، خدمات وغيرها.</p></div><span class="commercial-join-mark">للنشاطات التجارية</span></div>
-  <form id="commercialJoinForm" class="commercial-join-form" novalidate>
-   <div class="commercial-join-field"><label for="commercialJoinName">اسم النشاط التجاري *</label><input id="commercialJoinName" name="name" required maxlength="120" autocomplete="organization" placeholder="مثلاً: متجر..." /></div>
-   <div class="commercial-join-field"><label for="commercialJoinContact">اسم الشخص المسؤول *</label><input id="commercialJoinContact" name="contact_name" required maxlength="120" autocomplete="name" placeholder="الاسم" /></div>
-   <div class="commercial-join-field"><label for="commercialJoinType">نوع النشاط *</label><select id="commercialJoinType" name="type" required><option value="">جاري تحميل التصنيفات…</option></select></div>
-   <div class="commercial-join-field"><label for="commercialJoinProvince">المحافظة *</label><select id="commercialJoinProvince" name="province_slug" required></select></div>
-   <div class="commercial-join-field"><label for="commercialJoinPlan">خطة الإعلان *</label><select id="commercialJoinPlan" name="requested_plan_id" required><option value="">جاري تحميل الخطط…</option></select></div>
-   <div class="commercial-join-field"><label for="commercialJoinDistrict">القضاء / المنطقة</label><input id="commercialJoinDistrict" name="district" maxlength="120" placeholder="مثلاً: المنصور" /></div>
-   <div class="commercial-join-field"><label for="commercialJoinPhone">رقم الهاتف</label><input id="commercialJoinPhone" name="phone" maxlength="40" inputmode="tel" autocomplete="tel" placeholder="07..." /></div>
-   <div class="commercial-join-field"><label for="commercialJoinWhatsapp">رقم واتساب للتواصل والدفع *</label><input id="commercialJoinWhatsapp" name="whatsapp" maxlength="40" inputmode="tel" autocomplete="tel" required placeholder="07..." /></div>
-   <div class="commercial-join-field full"><label for="commercialJoinAddress">العنوان</label><input id="commercialJoinAddress" name="address" maxlength="300" placeholder="العنوان المختصر للنشاط" /></div>
-   <div class="commercial-join-actions"><button class="commercial-join-submit" type="submit">إرسال طلب الإعلان</button><span class="commercial-join-note">بعد إرسال الطلب نتواصل وياك على واتساب لإتمام الدفع والتفعيل.</span></div>
-   <div class="commercial-join-status" id="commercialJoinStatus" role="status" aria-live="polite"></div>
-  </form>
- </div>
-</section>
 
 <section class="wrap section" aria-label="إعلان">
  <div class="ad-slot" style="min-height:90px;border:0;background:transparent;padding:8px 0;">
