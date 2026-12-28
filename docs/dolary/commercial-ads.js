@@ -13,9 +13,9 @@
     {slug:'services',name_ar:'خدمات'},{slug:'other',name_ar:'أخرى'}
   ];
   var FALLBACK_PLANS=[
-    {id:'starter',name:'الخطة الأساسية',price_iqd:25000,billing_period:'monthly'},
-    {id:'featured',name:'الخطة المميزة',price_iqd:50000,billing_period:'monthly'},
-    {id:'premium',name:'الخطة الاحترافية',price_iqd:100000,billing_period:'monthly'}
+    {id:'plan-starter',name:'Starter',price_iqd:25000,billing_period:'monthly'},
+    {id:'plan-featured',name:'Featured',price_iqd:50000,billing_period:'monthly'},
+    {id:'plan-premium',name:'Premium',price_iqd:100000,billing_period:'monthly'}
   ];
   var labelMap={
     clothing:'ملابس وأزياء',perfume:'عطور',electronics:'إلكترونيات وموبايلات',
