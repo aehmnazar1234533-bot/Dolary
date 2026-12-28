@@ -15,9 +15,9 @@ test("PWA supports developer config and preview", () => {
 });
 
 test("PWA service worker caches the live PWA asset versions", () => {
-  assert.ok(indexHtml.includes("./pwa-app.js?v=65"));
+  assert.ok(indexHtml.includes("./pwa-app.js?v=68"));
   assert.ok(serviceWorker.includes("dolary-pwa-brand-27"));
-  assert.ok(serviceWorker.includes("./pwa-app.js?v=65"));
+  assert.ok(serviceWorker.includes("./pwa-app.js?v=68"));
   assert.ok(indexHtml.includes("./pwa-app.css?v=23"));
   assert.ok(indexHtml.includes("./calculator.js?v=4"));
   assert.ok(indexHtml.includes("./pwa-push-config.js?v=3"));
