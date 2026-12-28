@@ -55,7 +55,7 @@ test("commercial ads require an approved business", async () => {
 
 test("commercial admin workflow supports join approvals, campaign status and analytics", async () => {
   const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
-  assert.ok(source.includes("/api/v1/admin/join-requests/"));
+  assert.match(source, /join-requests.*status/);
   assert.match(source, /join_request_already_processed/);
   assert.match(source, /campaignStatus/);
   assert.match(source, /campaign_status_changed/);
