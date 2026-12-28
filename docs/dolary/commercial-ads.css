@@ -6,8 +6,8 @@
 .commercial-ad-card{display:flex;align-items:center;gap:12px;min-width:0;padding:12px;border:1px solid rgba(255,255,255,.09);border-radius:16px;background:rgba(4,12,28,.55);cursor:pointer;transition:transform .18s,border-color .18s,background .18s}
 .commercial-ad-card:hover{transform:translateY(-1px);border-color:rgba(103,200,255,.32);background:rgba(7,19,40,.72)}
 .commercial-ad-card:active{transform:scale(.99)}
-.commercial-ad-media{width:clamp(92px,18vw,180px);aspect-ratio:16/9;height:auto;flex:0 1 clamp(92px,18vw,180px);border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:rgba(103,200,255,.06)}
-.commercial-ad-media img{width:100%;height:100%;display:block;object-fit:contain}
+.commercial-ad-media{width:clamp(100px,26vw,240px);height:auto;min-width:0;flex:0 1 clamp(100px,26vw,240px);display:flex;align-items:center;justify-content:center;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:rgba(103,200,255,.06)}
+.commercial-ad-media img{display:block;width:100%;height:auto;max-height:180px;object-fit:contain}
 .commercial-ad-logo{width:48px;height:48px;flex:0 0 48px;border-radius:14px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,rgba(103,200,255,.14),rgba(129,140,248,.11));border:1px solid rgba(255,255,255,.08);color:#7bcfff;font-weight:900}
 .commercial-ad-logo img{width:100%;height:100%;object-fit:cover}
 .commercial-ad-copy{min-width:0;flex:1}
@@ -35,7 +35,7 @@
 .commercial-join-submit:disabled{opacity:.55;cursor:wait}
 .commercial-join-note{color:#73829a;font-size:9px;line-height:1.8}
 .commercial-join-status{grid-column:1/-1;min-height:18px;color:#8bd9ff;font-size:10px}
-@media(max-width:700px){.commercial-join-form{grid-template-columns:1fr}.commercial-join-head{display:block}.commercial-join-mark{display:inline-flex;margin-top:10px}.commercial-ad-card{align-items:flex-start}.commercial-ad-media{width:clamp(78px,24vw,120px);aspect-ratio:16/9;height:auto;flex:0 1 clamp(78px,24vw,120px)}.commercial-ad-cta{margin-top:2px}}
+@media(max-width:700px){.commercial-join-form{grid-template-columns:1fr}.commercial-join-head{display:block}.commercial-join-mark{display:inline-flex;margin-top:10px}.commercial-ad-card{align-items:flex-start}.commercial-ad-media{width:clamp(92px,30vw,140px);height:auto;flex:0 1 clamp(92px,30vw,140px)}.commercial-ad-cta{margin-top:2px}}
 @media(max-width:430px){.commercial-join-panel{padding:16px}.commercial-ad-logo{width:44px;height:44px;flex-basis:44px}.commercial-ad-card{gap:9px;padding:10px}.commercial-ad-cta{padding:8px 9px;font-size:9px}}
 
 .commercial-plans-section{padding:12px 0 6px}
