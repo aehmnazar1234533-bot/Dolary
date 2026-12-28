@@ -17,6 +17,16 @@ test("commercial migration contains required foundation tables", async () => {
 });
 
 
+test("commercial join requests require WhatsApp contact and a valid plan", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../migrations/0005_whatsapp_manual_ad_requests.sql", import.meta.url), "utf8");
+  assert.match(source, /requested_plan_id/);
+  assert.match(source, /whatsapp/);
+  assert.match(source, /payment_method: "whatsapp_manual"/);
+  assert.match(source, /'whatsapp'/);
+  assert.match(migration, /ADD COLUMN requested_plan_id/);
+});
+
 test("commercial categories exclude exchange-office specific types", async () => {
   const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
   assert.match(source, /clothing/);
