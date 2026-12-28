@@ -51,3 +51,11 @@ test("commercial admin workflow supports join approvals, campaign status and ana
   assert.match(source, /campaign_status_changed/);
   assert.ok(source.includes("/api/v1/admin/analytics"));
 });
+
+test("commercial ads include approved business context and public detail route", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /INNER JOIN businesses b/);
+  assert.match(source, /b\.status = 'approved'/);
+  assert.match(source, /business_name/);
+  assert.match(source, /business_slug/);
+});
