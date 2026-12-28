@@ -422,13 +422,13 @@
 
   function initPwaAds(){
     if(!document.getElementById('pwaApp'))return;
-    var home=makePwaSlot('pwaAdHome','pwaCommercialAdHome','home_top');
+    var home=makePwaSlot('pwaAdHome','pwaCommercialAdHome','home_middle');
     var fav=makePwaSlot('pwaAdFavorites','pwaCommercialAdFavorites','favorites');
     var select=document.getElementById('pwaProvinceSelect');
     if(select){
       select.addEventListener('change',function(){
         var province=select.value||'baghdad';
-        if(home)loadAdsInto(home.querySelector('.commercial-ad-list'),'home_top',province);
+        if(home)loadAdsInto(home.querySelector('.commercial-ad-list'),'home_middle',province);
         if(fav)loadAdsInto(fav.querySelector('.commercial-ad-list'),'favorites',province);
       });
     }
