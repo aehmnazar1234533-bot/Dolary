@@ -119,6 +119,8 @@ test("commercial campaign manager covers creation, targeting, publishing and ana
   assert.match(admin, /ad_image_too_large/);
   assert.match(admin, /unsupported_ad_image_type/);
   assert.match(admin, /subscription_required/);
+  assert.match(admin, /initialStatus/);
+  assert.match(admin, /campaignStartDate <= nowDate/);
 });
 
 test("commercial payment activation honors yearly billing periods", async () => {
