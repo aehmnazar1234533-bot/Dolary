@@ -2,8 +2,21 @@
   'use strict';
 
   var API='https://dolary.aehmnazar-1234533.workers.dev/api/v1';
+  var API_TIMEOUT_MS=8000;
   var CATEGORY_NAMES={};
   var provinceNames={};
+  var FALLBACK_CATEGORIES=[
+    {slug:'clothing',name_ar:'ملابس وأزياء'},{slug:'perfume',name_ar:'عطور'},
+    {slug:'electronics',name_ar:'إلكترونيات وموبايلات'},{slug:'restaurant',name_ar:'مطاعم وكافيهات'},
+    {slug:'beauty',name_ar:'تجميل وعناية'},{slug:'furniture',name_ar:'أثاث ومفروشات'},
+    {slug:'automotive',name_ar:'سيارات وخدمات سيارات'},{slug:'retail',name_ar:'متاجر وتجزئة'},
+    {slug:'services',name_ar:'خدمات'},{slug:'other',name_ar:'أخرى'}
+  ];
+  var FALLBACK_PLANS=[
+    {id:'starter',name:'الخطة الأساسية',price_iqd:25000,billing_period:'monthly'},
+    {id:'featured',name:'الخطة المميزة',price_iqd:50000,billing_period:'monthly'},
+    {id:'premium',name:'الخطة الاحترافية',price_iqd:100000,billing_period:'monthly'}
+  ];
   var labelMap={
     clothing:'ملابس وأزياء',perfume:'عطور',electronics:'إلكترونيات وموبايلات',
     restaurant:'مطاعم وكافيهات',beauty:'تجميل وعناية',furniture:'أثاث ومفروشات',
@@ -17,11 +30,19 @@
   }
 
   async function api(path,options){
-    var r=await fetch(API+path,Object.assign({cache:'no-store',credentials:'omit'},options||{}));
-    var data=null;
-    try{data=await r.json();}catch(_){}
-    if(!r.ok||!data||data.ok===false) throw new Error(data&&data.error?data.error:'commercial_request_failed');
-    return data;
+    var controller=new AbortController();
+    var timer=setTimeout(function(){controller.abort();},API_TIMEOUT_MS);
+    try{
+      var opts=Object.assign({cache:'no-store',credentials:'omit'},options||{});
+      opts.signal=controller.signal;
+      var r=await fetch(API+path,opts);
+      var data=null;
+      try{data=await r.json();}catch(_){}
+      if(!r.ok||!data||data.ok===false) throw new Error(data&&data.error?data.error:'commercial_request_failed');
+      return data;
+    }finally{
+      clearTimeout(timer);
+    }
   }
 
   function trackEvent(metric,entityId,province){
@@ -112,44 +133,49 @@
       CATEGORY_NAMES[item.slug]=item.name_ar||labelMap[item.slug]||item.slug;
       var opt=document.createElement('option');opt.value=item.slug;opt.textContent=item.name_ar||labelMap[item.slug]||item.slug;select.appendChild(opt);
     });
-    if(!categories.length){
-      Object.keys(labelMap).forEach(function(slug){var opt=document.createElement('option');opt.value=slug;opt.textContent=labelMap[slug];select.appendChild(opt);});
-    }
+    if(!categories.length) categories=FALLBACK_CATEGORIES.slice();
+  }
+
+  function renderPlans(select,plans){
+    if(!select)return;
+    select.replaceChildren();
+    var placeholder=document.createElement('option');
+    placeholder.value='';
+    placeholder.textContent='اختر خطة الإعلان';
+    placeholder.disabled=true;
+    placeholder.selected=true;
+    select.appendChild(placeholder);
+    (plans||[]).forEach(function(plan){
+      var opt=document.createElement('option');
+      opt.value=plan.id;
+      opt.textContent=plan.name+' — '+Number(plan.price_iqd||0).toLocaleString('en-US')+' د.ع / '+(plan.billing_period==='yearly'?'سنة':'شهر');
+      select.appendChild(opt);
+    });
+    if(!select.options.length)select.innerHTML='<option value="">لا توجد خطط متاحة حالياً</option>';
   }
 
   async function initPlans(){
     var select=document.getElementById('commercialJoinPlan');
     if(!select)return;
+    renderPlans(select,FALLBACK_PLANS);
     try{
       var data=await api('/plans');
-      select.replaceChildren();
-      var placeholder=document.createElement('option');
-      placeholder.value='';
-      placeholder.textContent='اختر خطة الإعلان';
-      placeholder.disabled=true;
-      placeholder.selected=true;
-      select.appendChild(placeholder);
-      (data.plans||[]).forEach(function(plan){
-        var opt=document.createElement('option');
-        opt.value=plan.id;
-        opt.textContent=plan.name+' — '+Number(plan.price_iqd||0).toLocaleString('en-US')+' د.ع / '+(plan.billing_period==='yearly'?'سنة':'شهر');
-        select.appendChild(opt);
-      });
-      if(!select.options.length){
-        select.innerHTML='<option value="">لا توجد خطط متاحة حالياً</option>';
-      }
+      renderPlans(select,(data.plans&&data.plans.length)?data.plans:FALLBACK_PLANS);
     }catch(_){
-      select.innerHTML='<option value="">تعذر تحميل الخطط</option>';
+      renderPlans(select,FALLBACK_PLANS);
     }
   }
 
   async function initJoinForm(){
     var form=document.getElementById('commercialJoinForm');if(!form)return;
     var typeSelect=document.getElementById('commercialJoinType'),province=document.getElementById('commercialJoinProvince'),planSelect=document.getElementById('commercialJoinPlan'),status=document.getElementById('commercialJoinStatus'),button=form.querySelector('button[type=submit]');
+    fillCategorySelect(typeSelect,FALLBACK_CATEGORIES);
     try{
       var cfg=await api('/config');
-      fillCategorySelect(typeSelect,cfg.business_categories||[]);
-    }catch(_){fillCategorySelect(typeSelect,Object.keys(labelMap).map(function(slug){return{slug:slug,name_ar:labelMap[slug]};}));}
+      fillCategorySelect(typeSelect,(cfg.business_categories&&cfg.business_categories.length)?cfg.business_categories:FALLBACK_CATEGORIES);
+    }catch(_){
+      fillCategorySelect(typeSelect,FALLBACK_CATEGORIES);
+    }
     var provinceSource=document.getElementById('provinceSelect');
     if(provinceSource&&province){
       function syncJoinProvinces(){
