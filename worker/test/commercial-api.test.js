@@ -229,3 +229,15 @@ test("advertiser page exposes persistent order follow-up", async () => {
   assert.match(order, /\/api\/v1\/orders\/status/);
   assert.match(order, /commercial_notifications|notifications/);
 });
+
+
+test("commercial plans persist configurable placement limits", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../migrations/0007_commercial_plan_limits.sql", import.meta.url), "utf8");
+  const admin = await readFile(new URL("../../docs/dolary/admin-commercial.js", import.meta.url), "utf8");
+  assert.match(source, /placement_limit/);
+  assert.match(source, /plan_placement_limit/);
+  assert.match(source, /placementLimit/);
+  assert.match(migration, /ALTER TABLE plans ADD COLUMN placement_limit/);
+  assert.match(admin, /placement_limit/);
+});
