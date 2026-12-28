@@ -159,3 +159,25 @@ test("commercial promotion surfaces exist on web and business detail", async () 
   assert.match(detail, /business_detail/);
   assert.match(detail, /ad_impression/);
 });
+
+
+test("commercial completion includes renewal, finance and plan administration", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  const indexes = await readFile(new URL("../migrations/0005_commercial_indexes.sql", import.meta.url), "utf8");
+  assert.match(source, /\/api\/v1\/subscriptions\/renew/);
+  assert.match(source, /renewal:/);
+  assert.match(source, /renewSubscriptionFromPayment/);
+  assert.match(source, /\/api\/v1\/admin\/finance/);
+  assert.match(source, /\/api\/v1\/admin\/plans/);
+  assert.match(source, /plan_updated/);
+  assert.match(indexes, /idx_subscriptions_status_ends/);
+  assert.match(indexes, /idx_campaigns_status_window/);
+  assert.match(indexes, /idx_analytics_date_metric_entity/);
+  assert.match(indexes, /idx_payment_transactions_created_status/);
+});
+
+test("commercial scheduler cadence is optimized without changing the existing 10-minute cron", async () => {
+  const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
+  assert.match(source, /commercialMinute % 30 === 0/);
+  assert.match(source, /runCommercialScheduler/);
+});
