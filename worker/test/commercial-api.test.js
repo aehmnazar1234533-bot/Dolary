@@ -105,6 +105,9 @@ test("commercial campaign manager covers creation, targeting, publishing and ana
   assert.match(dashboard, /campaignBusiness/);
   assert.match(dashboard, /campaignPlacement/);
   assert.match(dashboard, /campaignCreativeUrl/);
+  assert.match(dashboard, /toFixed\(2\)/);
+  assert.match(dashboard, /phone_click/);
+  assert.match(dashboard, /whatsapp_click/);
   assert.match(dashboard, /campaignCreativeFile/);
   assert.match(dashboard, /FormData/);
   assert.match(dashboard, /\/admin\/campaigns/);
