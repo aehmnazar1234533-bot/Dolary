@@ -1179,6 +1179,18 @@ export async function commercialApi(request, env, origin) {
       "UPDATE ad_campaigns SET status = ?, updated_at = ? WHERE id = ?"
     ).bind(status, now, campaignStatus[1]).run();
     if (!result.meta?.changes) return commercialJson({ ok: false, error: "campaign_not_found" }, 404, origin, env);
+    const campaignRow = await env.DOLARY_DB.prepare("SELECT business_id FROM ad_campaigns WHERE id = ? LIMIT 1").bind(campaignStatus[1]).first();
+    if (campaignRow?.business_id) {
+      const statusText = ({active:"تم نشر الحملة",paused:"تم إيقاف الحملة مؤقتاً",completed:"تم إنهاء الحملة",cancelled:"تم إلغاء الحملة",scheduled:"تمت جدولة الحملة",draft:"تم تحويل الحملة إلى مسودة"})[status] || "تم تحديث حالة الحملة";
+      await notifyBusiness(env, campaignRow.business_id, {
+        campaign_id: campaignStatus[1],
+        type: "campaign_status_changed",
+        title: statusText,
+        body: "تم تحديث حالة الحملة الإعلانية من لوحة إدارة دولاري.",
+        dedupe_key: "campaign-status:" + campaignStatus[1] + ":" + status + ":" + now.slice(0, 19),
+        created_at: now
+      });
+    }
     await audit(env, "admin", "campaign_status_changed", "campaign", campaignStatus[1], { status });
     return commercialJson({ ok: true, status }, 200, origin, env);
   }
