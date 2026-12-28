@@ -442,6 +442,14 @@ export async function commercialApi(request, env, origin) {
     if (!["draft", "scheduled", "active", "paused", "completed", "cancelled"].includes(status)) {
       return commercialJson({ ok: false, error: "invalid_campaign_status" }, 400, origin, env);
     }
+    if (status === "active") {
+      const eligibility = await env.DOLARY_DB.prepare(
+        "SELECT c.business_id, b.status AS business_status, EXISTS(SELECT 1 FROM subscriptions s WHERE s.business_id = c.business_id AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ?) AS has_active_subscription FROM ad_campaigns c INNER JOIN businesses b ON b.id = c.business_id WHERE c.id = ? LIMIT 1"
+      ).bind(new Date().toISOString(), new Date().toISOString(), campaignStatus[1]).first();
+      if (!eligibility) return commercialJson({ ok: false, error: "campaign_not_found" }, 404, origin, env);
+      if (eligibility.business_status !== "approved") return commercialJson({ ok: false, error: "business_not_approved" }, 400, origin, env);
+      if (!eligibility.has_active_subscription) return commercialJson({ ok: false, error: "subscription_required" }, 400, origin, env);
+    }
     const now = new Date().toISOString();
     const result = await env.DOLARY_DB.prepare(
       "UPDATE ad_campaigns SET status = ?, updated_at = ? WHERE id = ?"
