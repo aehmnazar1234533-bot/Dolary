@@ -260,7 +260,8 @@
     campaignFormWrap.classList.toggle('hidden', !open);
     if (open) {
       campaignForm.reset();
-      campaignFormStatus.textContent = 'اختر نشاطًا لديه اشتراك مفعّل ثم جهّز الحملة.';
+      Array.from(campaignPlacement.options).forEach((option, index) => { option.selected = index === 1; });
+      campaignFormStatus.textContent = 'اختر نشاطًا لديه اشتراك مفعّل ثم حدد أماكن الظهور.';
       campaignPreview.classList.add('hidden');
       if (campaignPreviewImg.dataset.objectUrl) {
         URL.revokeObjectURL(campaignPreviewImg.dataset.objectUrl);
