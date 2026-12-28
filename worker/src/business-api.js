@@ -4,6 +4,8 @@ const BUSINESS_STATUSES = new Set(["pending", "approved", "rejected", "suspended
 const AD_PLACEMENTS = new Set(["home_top", "home_middle", "province_top", "business_list", "business_detail", "favorites"]);
 const AD_PLATFORMS = new Set(["all", "web", "android"]);
 
+import { initZainCashPayment, inquireZainCashPayment, normalizeZainCashStatus, verifyZainCashWebhookToken, zainCashConfigured } from "./payment-gateway.js";
+
 function commercialJson(data, status = 200, origin = null, env = null) {
   const allowed = env?.APP_ORIGIN || "https://aehamtech.top";
   const cors = origin && origin === allowed ? origin : allowed;
@@ -209,6 +211,154 @@ export async function commercialApi(request, env, origin) {
     sql += " ORDER BY c.starts_at DESC LIMIT 20";
     const result = await env.DOLARY_DB.prepare(sql).bind(...params).all();
     return commercialJson({ ok: true, ads: result.results }, 200, origin, env);
+  }
+
+  if (path === "/api/v1/payments/init" && request.method === "POST") {
+    const data = await bodyJson(request);
+    const subscriptionId = text(data?.subscription_id, 120);
+    const customerPhone = text(data?.customer_phone, 40);
+    const language = ["ar", "en", "ku"].includes(String(data?.language || "")) ? String(data.language) : "ar";
+    if (!subscriptionId) return commercialJson({ ok: false, error: "subscription_id_required" }, 400, origin, env);
+
+    const subscription = await env.DOLARY_DB.prepare(
+      "SELECT s.id, s.business_id, s.status, b.status AS business_status, p.name AS plan_name, p.price_iqd, p.enabled AS plan_enabled FROM subscriptions s INNER JOIN businesses b ON b.id = s.business_id INNER JOIN plans p ON p.id = s.plan_id WHERE s.id = ? LIMIT 1"
+    ).bind(subscriptionId).first();
+    if (!subscription) return commercialJson({ ok: false, error: "subscription_not_found" }, 404, origin, env);
+    if (subscription.status !== "pending") return commercialJson({ ok: false, error: "subscription_not_pending" }, 409, origin, env);
+    if (subscription.business_status !== "approved") return commercialJson({ ok: false, error: "business_not_approved" }, 400, origin, env);
+    if (!subscription.plan_enabled) return commercialJson({ ok: false, error: "plan_unavailable" }, 400, origin, env);
+    if (!zainCashConfigured(env)) return commercialJson({ ok: false, error: "payment_provider_not_configured" }, 503, origin, env);
+
+    const existing = await env.DOLARY_DB.prepare(
+      "SELECT id, provider_transaction_id, payment_url, status FROM payment_transactions WHERE subscription_id = ? AND status IN ('pending','otp_sent') ORDER BY created_at DESC LIMIT 1"
+    ).bind(subscriptionId).first();
+    if (existing?.payment_url) {
+      return commercialJson({
+        ok: true,
+        provider: "zaincash",
+        transaction_id: existing.provider_transaction_id,
+        payment_url: existing.payment_url,
+        status: existing.status
+      }, 200, origin, env);
+    }
+
+    const paymentId = id("payment");
+    const externalReferenceId = crypto.randomUUID();
+    const orderId = subscriptionId;
+    const now = new Date().toISOString();
+    const successUrl = (env.APP_URL || "https://aehamtech.top/dolary/") + "?commercialPayment=success";
+    const failureUrl = (env.APP_URL || "https://aehamtech.top/dolary/") + "?commercialPayment=failure";
+
+    await env.DOLARY_DB.prepare(
+      "INSERT INTO payment_transactions (id, subscription_id, provider, external_reference_id, order_id, amount_iqd, currency, status, created_at, updated_at) VALUES (?, ?, 'zaincash', ?, ?, ?, 'IQD', 'pending', ?, ?)"
+    ).bind(paymentId, subscriptionId, externalReferenceId, orderId, subscription.price_iqd, now, now).run();
+
+    try {
+      const gateway = await initZainCashPayment(env, {
+        externalReferenceId,
+        orderId,
+        amountIqd: subscription.price_iqd,
+        successUrl,
+        failureUrl,
+        language,
+        serviceType: "subscription",
+        customerPhone
+      });
+      const normalized = normalizeZainCashStatus(gateway.status);
+      await env.DOLARY_DB.prepare(
+        "UPDATE payment_transactions SET provider_transaction_id = ?, payment_url = ?, status = ?, provider_status = ?, updated_at = ? WHERE id = ?"
+      ).bind(gateway.transactionId, gateway.redirectUrl, normalized, gateway.status, new Date().toISOString(), paymentId).run();
+      await env.DOLARY_DB.prepare(
+        "UPDATE subscriptions SET payment_method = 'zaincash', payment_reference = ?, updated_at = ? WHERE id = ?"
+      ).bind(externalReferenceId, new Date().toISOString(), subscriptionId).run();
+      return commercialJson({
+        ok: true,
+        provider: "zaincash",
+        transaction_id: gateway.transactionId,
+        payment_url: gateway.redirectUrl,
+        status: normalized,
+        amount_iqd: subscription.price_iqd,
+        plan_name: subscription.plan_name
+      }, 201, origin, env);
+    } catch (error) {
+      await env.DOLARY_DB.prepare(
+        "UPDATE payment_transactions SET status = 'failed', provider_status = ?, updated_at = ? WHERE id = ?"
+      ).bind(String(error?.message || "payment_init_failed").slice(0, 180), new Date().toISOString(), paymentId).run();
+      return commercialJson({ ok: false, error: String(error?.message || "payment_init_failed") }, 502, origin, env);
+    }
+  }
+
+  if (path === "/api/v1/payments/zaincash/inquiry" && request.method === "GET") {
+    const transactionId = text(url.searchParams.get("transaction_id"), 120);
+    if (!transactionId) return commercialJson({ ok: false, error: "transaction_id_required" }, 400, origin, env);
+    if (!zainCashConfigured(env)) return commercialJson({ ok: false, error: "payment_provider_not_configured" }, 503, origin, env);
+    const tx = await env.DOLARY_DB.prepare(
+      "SELECT id, subscription_id, provider_transaction_id FROM payment_transactions WHERE provider = 'zaincash' AND provider_transaction_id = ? LIMIT 1"
+    ).bind(transactionId).first();
+    if (!tx) return commercialJson({ ok: false, error: "payment_not_found" }, 404, origin, env);
+    try {
+      const payload = await inquireZainCashPayment(env, transactionId);
+      const rawStatus = payload?.status || payload?.data?.status || payload?.currentStatus || payload?.data?.currentStatus || "PENDING";
+      const status = normalizeZainCashStatus(rawStatus);
+      const now = new Date().toISOString();
+      await env.DOLARY_DB.prepare(
+        "UPDATE payment_transactions SET status = ?, provider_status = ?, updated_at = ?, completed_at = CASE WHEN ? = 'success' THEN COALESCE(completed_at, ?) ELSE completed_at END WHERE id = ?"
+      ).bind(status, String(rawStatus), now, status, now, tx.id).run();
+      if (status === "success") {
+        await env.DOLARY_DB.prepare(
+          "UPDATE subscriptions SET status = 'active', starts_at = COALESCE(starts_at, ?), ends_at = CASE WHEN ends_at IS NULL THEN datetime(?, '+1 month') ELSE ends_at END, paid_at = COALESCE(paid_at, ?), activated_at = COALESCE(activated_at, ?), updated_at = ? WHERE id = ? AND status = 'pending'"
+        ).bind(now, now, now, now, now, tx.subscription_id).run();
+      }
+      return commercialJson({ ok: true, status, provider_status: rawStatus, transaction: payload }, 200, origin, env);
+    } catch (error) {
+      return commercialJson({ ok: false, error: String(error?.message || "payment_inquiry_failed") }, 502, origin, env);
+    }
+  }
+
+  if (path === "/api/v1/payments/zaincash/webhook" && request.method === "POST") {
+    const body = await bodyJson(request);
+    const token = text(body?.webhook_token, 20000);
+    if (!token) return commercialJson({ ok: false, error: "webhook_token_required" }, 400, origin, env);
+    try {
+      const payload = await verifyZainCashWebhookToken(env, token);
+      const eventId = text(payload?.eventId, 160);
+      const data = payload?.data || {};
+      const providerTransactionId = text(data.transactionId, 120);
+      const externalReferenceId = text(data.merchantReferenceId, 120);
+      const rawStatus = text(data.currentStatus, 40) || "PENDING";
+      if (!eventId || !providerTransactionId || !externalReferenceId) {
+        return commercialJson({ ok: false, error: "invalid_webhook_payload" }, 400, origin, env);
+      }
+
+      const tx = await env.DOLARY_DB.prepare(
+        "SELECT * FROM payment_transactions WHERE provider = 'zaincash' AND external_reference_id = ? LIMIT 1"
+      ).bind(externalReferenceId).first();
+      if (!tx) return commercialJson({ ok: true, ignored: true }, 200, origin, env);
+
+      if (tx.last_webhook_event_id === eventId) {
+        return commercialJson({ ok: true, duplicate: true }, 200, origin, env);
+      }
+
+      const status = normalizeZainCashStatus(rawStatus);
+      const now = new Date().toISOString();
+      await env.DOLARY_DB.prepare(
+        "UPDATE payment_transactions SET provider_transaction_id = ?, status = ?, provider_status = ?, last_webhook_event_id = ?, updated_at = ?, completed_at = CASE WHEN ? = 'success' THEN COALESCE(completed_at, ?) ELSE completed_at END WHERE id = ?"
+      ).bind(providerTransactionId, status, rawStatus, eventId, now, status, now, tx.id).run();
+
+      if (status === "success") {
+        await env.DOLARY_DB.prepare(
+          "UPDATE subscriptions SET status = 'active', starts_at = COALESCE(starts_at, ?), ends_at = CASE WHEN ends_at IS NULL THEN datetime(?, '+1 month') ELSE ends_at END, paid_at = COALESCE(paid_at, ?), activated_at = COALESCE(activated_at, ?), updated_at = ? WHERE id = ? AND status = 'pending'"
+        ).bind(now, now, now, now, now, tx.subscription_id).run();
+      } else if (["failed", "expired", "refunded"].includes(status)) {
+        await env.DOLARY_DB.prepare(
+          "UPDATE subscriptions SET status = CASE WHEN status = 'active' AND ? = 'refunded' THEN 'past_due' ELSE status END, updated_at = ? WHERE id = ?"
+        ).bind(status, now, tx.subscription_id).run();
+      }
+
+      return commercialJson({ ok: true, status, event_id: eventId }, 200, origin, env);
+    } catch (error) {
+      return commercialJson({ ok: false, error: String(error?.message || "invalid_webhook") }, 401, origin, env);
+    }
   }
 
   if (path === "/api/v1/events" && request.method === "POST") {
