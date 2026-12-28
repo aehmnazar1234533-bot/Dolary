@@ -105,11 +105,16 @@ test("commercial campaign manager covers creation, targeting, publishing and ana
   assert.match(dashboard, /campaignBusiness/);
   assert.match(dashboard, /campaignPlacement/);
   assert.match(dashboard, /campaignCreativeUrl/);
+  assert.match(dashboard, /campaignCreativeFile/);
+  assert.match(dashboard, /FormData/);
   assert.match(dashboard, /\/admin\/campaigns/);
   assert.match(dashboard, /\/admin\/analytics/);
   assert.match(dashboard, /changeCampaignStatus/);
   assert.match(admin, /\/api\/v1\/admin\/campaigns/);
   assert.match(admin, /\/api\/v1\/admin\/analytics/);
+  assert.match(admin, /COMMERCIAL_AD_ASSETS/);
+  assert.match(admin, /ad_image_too_large/);
+  assert.match(admin, /unsupported_ad_image_type/);
   assert.match(admin, /subscription_required/);
 });
 
