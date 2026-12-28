@@ -15,3 +15,12 @@ test("commercial migration contains required foundation tables", async () => {
     assert.match(sql, new RegExp("CREATE TABLE IF NOT EXISTS " + table));
   }
 });
+
+
+test("commercial categories exclude exchange-office specific types", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /clothing/);
+  assert.match(source, /perfume/);
+  assert.match(source, /restaurant/);
+  assert.doesNotMatch(source, /new Set\(\["exchange", "gold"/);
+});
