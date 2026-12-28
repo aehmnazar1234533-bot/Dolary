@@ -183,7 +183,7 @@
   }
 
   function boot(){
-    initWebAds();initJoinForm();
+    initWebAds();initJoinForm();initPlans();
     if(document.getElementById('pwaApp'))initPwaAds();
     else{
       var observer=new MutationObserver(function(){
