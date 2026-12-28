@@ -139,7 +139,7 @@ async function renewSubscriptionFromPayment(env, subscriptionId, now) {
   const subscription = await env.DOLARY_DB.prepare(
     "SELECT s.id, s.business_id, s.status, s.ends_at, p.billing_period, p.name AS plan_name FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.id = ? LIMIT 1"
   ).bind(subscriptionId).first();
-  if (!subscription || !["active", "past_due"].includes(subscription.status)) return false;
+  if (!subscription || !["active", "past_due", "expired"].includes(subscription.status)) return false;
   const base = new Date(Math.max(Date.parse(subscription.ends_at || 0), Date.parse(now)));
   const end = new Date(base);
   if (subscription.billing_period === "yearly") end.setUTCFullYear(end.getUTCFullYear() + 1);
@@ -206,6 +206,16 @@ export async function runCommercialScheduler(env) {
   const nowDate = new Date();
   const now = nowDate.toISOString();
   const inThreeDays = new Date(nowDate.getTime() + 3 * 86400000).toISOString();
+
+  // Keep replay/notification tables bounded. This runs once per day.
+  if (nowDate.getUTCHours() === 3 && nowDate.getUTCMinutes() < 30) {
+    const eventCutoff = new Date(nowDate.getTime() - 3 * 86400000).toISOString();
+    const notificationCutoff = new Date(nowDate.getTime() - 180 * 86400000).toISOString();
+    await env.DOLARY_DB.batch([
+      env.DOLARY_DB.prepare("DELETE FROM analytics_event_dedup WHERE created_at < ?").bind(eventCutoff),
+      env.DOLARY_DB.prepare("DELETE FROM commercial_notifications WHERE created_at < ?").bind(notificationCutoff)
+    ]);
+  }
 
   const expiringSoon = await env.DOLARY_DB.prepare(
     "SELECT s.id, s.business_id, s.ends_at, p.name AS plan_name FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.status = 'active' AND s.ends_at > ? AND s.ends_at <= ?"
@@ -483,8 +493,15 @@ export async function commercialApi(request, env, origin) {
     ).bind(subscriptionId).first();
     if (!subscription) return commercialJson({ ok: false, error: "subscription_not_found" }, 404, origin, env);
     if (String(subscription.whatsapp || "") !== whatsapp) return commercialJson({ ok: false, error: "renewal_contact_mismatch" }, 403, origin, env);
-    if (!["active", "past_due"].includes(subscription.status)) return commercialJson({ ok: false, error: "subscription_not_renewable" }, 409, origin, env);
+    if (!["active", "past_due", "expired"].includes(subscription.status)) return commercialJson({ ok: false, error: "subscription_not_renewable" }, 409, origin, env);
     if (!subscription.plan_enabled) return commercialJson({ ok: false, error: "plan_unavailable" }, 400, origin, env);
+    await notifyCommercial(env, {
+      subscription_id: subscription.id,
+      type: "renewal_requested",
+      title: "تم تجهيز طلب التجديد",
+      body: "تم تسجيل طلب تجديد خطة " + subscription.plan_name + ". أكمل التواصل مع دولاري لإتمام الدفع.",
+      dedupe_key: "renewal-request:" + subscription.id + ":" + new Date().toISOString().slice(0, 10)
+    });
     return commercialJson({
       ok: true,
       subscription_id: subscription.id,
@@ -508,7 +525,7 @@ export async function commercialApi(request, env, origin) {
       "SELECT s.id, s.business_id, s.status, b.status AS business_status, p.name AS plan_name, p.price_iqd, p.enabled AS plan_enabled FROM subscriptions s INNER JOIN businesses b ON b.id = s.business_id INNER JOIN plans p ON p.id = s.plan_id WHERE s.id = ? LIMIT 1"
     ).bind(subscriptionId).first();
     if (!subscription) return commercialJson({ ok: false, error: "subscription_not_found" }, 404, origin, env);
-    if (renewal ? !["active", "past_due"].includes(subscription.status) : subscription.status !== "pending") return commercialJson({ ok: false, error: renewal ? "subscription_not_renewable" : "subscription_not_pending" }, 409, origin, env);
+    if (renewal ? !["active", "past_due", "expired"].includes(subscription.status) : subscription.status !== "pending") return commercialJson({ ok: false, error: renewal ? "subscription_not_renewable" : "subscription_not_pending" }, 409, origin, env);
     if (subscription.business_status !== "approved") return commercialJson({ ok: false, error: "business_not_approved" }, 400, origin, env);
     if (!subscription.plan_enabled) return commercialJson({ ok: false, error: "plan_unavailable" }, 400, origin, env);
     if (!zainCashConfigured(env)) return commercialJson({ ok: false, error: "payment_provider_not_configured" }, 503, origin, env);
