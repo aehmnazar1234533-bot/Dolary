@@ -24,3 +24,21 @@ test("commercial categories exclude exchange-office specific types", async () =>
   assert.match(source, /restaurant/);
   assert.doesNotMatch(source, /new Set\(\["exchange", "gold"/);
 });
+
+
+test("commercial API keeps analytics metrics bounded", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /ad_impression/);
+  assert.match(source, /ad_click/);
+  assert.match(source, /business_view/);
+  assert.match(source, /phone_click/);
+  assert.match(source, /whatsapp_click/);
+  assert.doesNotMatch(source, /if \(!metric \|\| !\/\^\[a-z0-9_\.\\-\]\+\$\/.test\(metric\)\)/);
+});
+
+test("commercial ads require an approved business", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /business_id_required/);
+  assert.match(source, /business_not_approved/);
+  assert.match(source, /target_district/);
+});
