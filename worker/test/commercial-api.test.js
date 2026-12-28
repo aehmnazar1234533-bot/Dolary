@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("commercial API source is versioned and isolated from push storage", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /\/api\/v1\/businesses/);
+  assert.match(source, /DOLARY_DB/);
+  assert.doesNotMatch(source, /PUSH_STORE/);
+});
+
+test("commercial migration contains required foundation tables", async () => {
+  const sql = await readFile(new URL("../migrations/0001_commercial_foundation.sql", import.meta.url), "utf8");
+  for (const table of ["businesses","business_join_requests","plans","ad_campaigns","subscriptions","analytics_daily","audit_log"]) {
+    assert.match(sql, new RegExp("CREATE TABLE IF NOT EXISTS " + table));
+  }
+});
