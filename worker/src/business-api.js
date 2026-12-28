@@ -737,6 +737,7 @@ export async function commercialApi(request, env, origin) {
         request_id: order.join_request_id,
         status: order.status,
         business_id: order.business_id,
+        subscription_id: order.subscription_id || null,
         business_name: order.business_name || order.request_name || null,
         business_slug: order.business_slug || null,
         province_slug: order.request_province || null,
