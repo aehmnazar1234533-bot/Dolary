@@ -123,13 +123,75 @@
   }
 
   function initWebAds(){
-    var section=document.getElementById('commercialWebAds');
+    var section=document.getElementById('commercialAds');
     var list=document.getElementById('commercialWebAdsList');
     if(!section||!list)return;
     var province=document.getElementById('provinceSelect');
     var current=function(){return province&&province.value?province.value:'baghdad';};
     loadAdsInto(list,'home_middle',current());
-    if(province)province.addEventListener('change',function(){loadAdsInto(list,'province_top',current());});
+
+    var provinceSection=document.getElementById('commercialProvinceAds');
+    if(!provinceSection){
+      provinceSection=document.createElement('section');
+      provinceSection.className='wrap commercial-ad-section';
+      provinceSection.id='commercialProvinceAds';
+      provinceSection.setAttribute('aria-label','إعلانات المحافظة');
+      provinceSection.innerHTML='<div class="commercial-ad-shell"><div class="commercial-ad-kicker"><strong>إعلانات هذه المحافظة</strong><span class="commercial-ad-badge">استهداف محلي</span></div><div class="commercial-ad-list" id="commercialProvinceAdsList"></div></div>';
+      section.insertAdjacentElement('afterend',provinceSection);
+    }
+    var provinceList=document.getElementById('commercialProvinceAdsList');
+    loadAdsInto(provinceList,'province_top',current());
+    if(province)province.addEventListener('change',function(){
+      var value=current();
+      loadAdsInto(list,'home_middle',value);
+      loadAdsInto(provinceList,'province_top',value);
+    });
+  }
+
+  function initBusinessDirectory(){
+    var root=document.getElementById('businessDirectoryList');
+    if(!root)return;
+    var province=document.getElementById('businessDirectoryProvince');
+    var type=document.getElementById('businessDirectoryType');
+    var status=document.getElementById('businessDirectoryStatus');
+    var adList=document.getElementById('businessDirectoryAds');
+    var names={};
+    function render(items){
+      root.replaceChildren();
+      if(!items.length){
+        var empty=document.createElement('div');empty.className='commercial-ad-empty';empty.textContent='لا توجد أنشطة تجارية متاحة حالياً.';root.appendChild(empty);return;
+      }
+      items.forEach(function(b){
+        var card=document.createElement('a');
+        card.href='./business.html?slug='+encodeURIComponent(b.slug);
+        card.className='business-directory-card';
+        card.innerHTML='<div class="business-directory-logo">'+(b.logo_url?'<img src="'+escUrl(b.logo_url)+'" alt="">':String(b.name||'د').slice(0,1))+'</div><div class="business-directory-copy"><strong></strong><small></small><span></span></div><b>عرض</b>';
+        card.querySelector('strong').textContent=b.name||'نشاط تجاري';
+        card.querySelector('small').textContent=categoryName(b.type)+' • '+String(b.province_slug||'').replace(/-/g,' ');
+        card.querySelector('span').textContent=b.district||b.address||'نشاط تجاري داخل دولاري';
+        card.addEventListener('click',function(){trackEvent('business_view',b.id,b.province_slug);},{passive:true});
+        root.appendChild(card);
+      });
+    }
+    async function load(){
+      var q='?';
+      if(province&&province.value)q+='province='+encodeURIComponent(province.value)+'&';
+      if(type&&type.value)q+='type='+encodeURIComponent(type.value)+'&';
+      status.textContent='جاري تحميل الأنشطة…';
+      try{
+        var data=await api('/businesses'+q);
+        render(data.businesses||[]);
+        status.textContent='تم تحديث دليل الأنشطة التجارية.';
+        if(adList)loadAdsInto(adList,'business_list',province&&province.value||'baghdad');
+      }catch(_){
+        root.replaceChildren();
+        var empty=document.createElement('div');empty.className='commercial-ad-empty';empty.textContent='تعذر تحميل دليل الأنشطة حالياً.';root.appendChild(empty);
+        status.textContent='تعذر الاتصال بدليل الأنشطة.';
+      }
+    }
+    if(province)province.addEventListener('change',load);
+    if(type)type.addEventListener('change',load);
+    load();
   }
 
   function fillCategorySelect(select,categories){
@@ -333,7 +395,7 @@
   }
 
   function boot(){
-    initWebAds();initJoinForm();initPlans();
+    initWebAds();initJoinForm();initPlans();initBusinessDirectory();
     if(document.getElementById('pwaApp'))initPwaAds();
     else{
       var observer=new MutationObserver(function(){

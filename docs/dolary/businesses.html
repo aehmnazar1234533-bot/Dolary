@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>دليل الأنشطة التجارية | دولاري</title>
+<meta name="description" content="اكتشف الأنشطة التجارية المعلنة داخل دولاري حسب المحافظة والنوع.">
+<meta name="theme-color" content="#080d1b">
+<link rel="stylesheet" href="./commercial-ads.css?v=2">
+<style>
+body{margin:0;min-height:100vh;background:#080d1b;color:#f4f7ff;font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif}
+.wrap{width:min(920px,calc(100% - 28px));margin:auto;padding:24px 0 50px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:9px;color:#fff;text-decoration:none;font-weight:900}.brand img{width:42px;height:42px}
+.back{color:#b8c5d8;text-decoration:none;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 12px;font-size:11px}
+.hero{padding:24px;border:1px solid rgba(255,255,255,.09);border-radius:24px;background:linear-gradient(145deg,rgba(103,200,255,.10),rgba(255,255,255,.035));margin-bottom:16px}
+.hero h1{margin:0 0 8px;font-size:26px}.hero p{margin:0;color:#91a1b9;font-size:11px;line-height:1.9}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.filters select{width:100%;box-sizing:border-box;background:#111a2b;color:#eef3fb;border:1px solid rgba(255,255,255,.1);border-radius:13px;padding:12px;font:inherit;font-size:11px}
+.status{text-align:center;color:#74839b;font-size:10px;margin:14px 0}
+.business-directory-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.business-directory-card{display:flex;align-items:center;gap:11px;padding:13px;text-decoration:none;color:inherit;border:1px solid rgba(255,255,255,.08);border-radius:18px;background:rgba(255,255,255,.035)}
+.business-directory-logo{width:52px;height:52px;flex:0 0 52px;border-radius:15px;display:grid;place-items:center;overflow:hidden;background:rgba(103,232,249,.08);color:#67e8f9;font-weight:900}
+.business-directory-logo img{width:100%;height:100%;object-fit:cover}
+.business-directory-copy{min-width:0;flex:1}.business-directory-copy strong{display:block;font-size:12px}.business-directory-copy small,.business-directory-copy span{display:block;color:#8392aa;font-size:9px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.business-directory-card>b{font-size:9px;color:#67e8f9}
+@media(max-width:650px){.business-directory-list{grid-template-columns:1fr}.filters{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="top">
+<a class="brand" href="./"><img src="./branding/dolary-master.svg?v=brand-20" alt=""><span>دولاري</span></a>
+<a class="back" href="./">رجوع</a>
+</header>
+<section class="hero">
+<h1>دليل الأنشطة التجارية</h1>
+<p>اكتشف الأنشطة المعلنة والموثقة داخل دولاري حسب المحافظة والنوع، وشاهد تفاصيل النشاط وتواصل معه مباشرة.</p>
+<div class="filters">
+<select id="businessDirectoryProvince" aria-label="المحافظة"><option value="">كل المحافظات</option><option value="baghdad">بغداد</option><option value="basra">البصرة</option><option value="mosul">الموصل</option><option value="erbil">أربيل</option><option value="slemani">السليمانية</option><option value="duhok">دهوك</option><option value="kirkuk">كركوك</option><option value="anbar">الأنبار</option><option value="diyala">ديالى</option><option value="saladin">صلاح الدين</option><option value="najaf">النجف</option><option value="karbala">كربلاء</option><option value="babylon">بابل</option><option value="wasit">واسط</option><option value="qadisiyah">القادسية</option><option value="maysan">ميسان</option><option value="dhi-qar">ذي قار</option><option value="muthanna">المثنى</option><option value="halabja">حلبجة</option></select>
+<select id="businessDirectoryType" aria-label="نوع النشاط"><option value="">كل الأنشطة</option><option value="clothing">ملابس وأزياء</option><option value="perfume">عطور</option><option value="electronics">إلكترونيات وموبايلات</option><option value="restaurant">مطاعم وكافيهات</option><option value="beauty">تجميل وعناية</option><option value="furniture">أثاث ومفروشات</option><option value="automotive">سيارات وخدمات سيارات</option><option value="retail">متاجر وتجزئة</option><option value="services">خدمات</option><option value="other">أخرى</option></select>
+</div>
+</section>
+<section class="commercial-ad-section" aria-label="إعلانات دليل الأنشطة"><div class="commercial-ad-shell"><div class="commercial-ad-kicker"><strong>إعلان تجاري</strong><span class="commercial-ad-badge">داخل دليل الأنشطة</span></div><div class="commercial-ad-list" id="businessDirectoryAds"></div></div></section>
+<div class="status" id="businessDirectoryStatus">جاري التحميل…</div>
+<section class="business-directory-list" id="businessDirectoryList"></section>
+</main>
+<script>
+(function(){
+  var src=document.getElementById('businessDirectoryProvince');
+  var source=document.getElementById('provinceSelect');
+  if(source&&src){
+    Array.prototype.slice.call(source.options).forEach(function(o){var n=o.cloneNode(true);src.appendChild(n);});
+  }
+})();
+</script>
+<script src="./commercial-ads.js?v=4" defer></script>
+</body>
+</html>
