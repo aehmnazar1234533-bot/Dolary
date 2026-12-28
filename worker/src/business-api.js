@@ -14,7 +14,7 @@ import { initZainCashPayment, inquireZainCashPayment, normalizeZainCashStatus, v
 
 function commercialJson(data, status = 200, origin = null, env = null) {
   const allowed = env?.APP_ORIGIN || "https://aehamtech.top";
-  const cors = origin && origin === allowed ? origin : allowed;
+  const cors = origin === "null" ? "*" : (origin && origin === allowed ? origin : allowed);
   return new Response(JSON.stringify(data), {
     status,
     headers: {
@@ -144,19 +144,6 @@ export async function commercialApi(request, env, origin) {
     return commercialJson({ ok: false, error: "commercial_storage_unavailable" }, 503, origin, env);
   }
 
-  if (request.method === "OPTIONS") {
-    return new Response(null, {
-      status: 204,
-      headers: {
-        "Access-Control-Allow-Origin": env.APP_ORIGIN || "https://aehamtech.top",
-        "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Accept, X-Dolary-Admin-Password",
-        "Access-Control-Max-Age": "86400",
-        "Vary": "Origin"
-      }
-    });
-  }
-
   const path = url.pathname.replace(/\/$/, "");
 
   if (path === "/api/v1/config" && request.method === "GET") {
@@ -191,20 +178,23 @@ export async function commercialApi(request, env, origin) {
   if (path === "/api/v1/businesses" && request.method === "GET") {
     const province = text(url.searchParams.get("province"), 80);
     const type = text(url.searchParams.get("type"), 30);
-    const params = ["approved"];
-    let sql = "SELECT * FROM businesses WHERE status = ?";
-    if (province) { sql += " AND province_slug = ?"; params.push(province); }
-    if (type && BUSINESS_TYPES.has(type)) { sql += " AND type = ?"; params.push(type); }
-    sql += " ORDER BY verified DESC, name ASC LIMIT 100";
+    const now = new Date().toISOString();
+    const params = [now, now, province];
+    let sql = "SELECT b.* FROM businesses b WHERE b.status = 'approved' AND EXISTS (SELECT 1 FROM subscriptions s WHERE s.business_id = b.id AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ?)";
+    if (province) { sql += " AND b.province_slug = ?"; }
+    else { params.pop(); }
+    if (type && BUSINESS_TYPES.has(type)) { sql += " AND b.type = ?"; params.push(type); }
+    sql += " ORDER BY b.verified DESC, b.name ASC LIMIT 100";
     const result = await env.DOLARY_DB.prepare(sql).bind(...params).all();
     return commercialJson({ ok: true, businesses: result.results.map(publicBusiness) }, 200, origin, env);
   }
 
   const detail = path.match(/^\/api\/v1\/businesses\/([^/]+)$/);
   if (detail && request.method === "GET") {
+    const now = new Date().toISOString();
     const result = await env.DOLARY_DB.prepare(
-      "SELECT * FROM businesses WHERE slug = ? AND status = 'approved' LIMIT 1"
-    ).bind(detail[1]).first();
+      "SELECT b.* FROM businesses b WHERE b.slug = ? AND b.status = 'approved' AND EXISTS (SELECT 1 FROM subscriptions s WHERE s.business_id = b.id AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ?) LIMIT 1"
+    ).bind(detail[1], now, now).first();
     if (!result) return commercialJson({ ok: false, error: "business_not_found" }, 404, origin, env);
     return commercialJson({ ok: true, business: publicBusiness(result) }, 200, origin, env);
   }
@@ -228,6 +218,13 @@ export async function commercialApi(request, env, origin) {
     ).bind(requestedPlanId).first();
     if (!plan || !plan.enabled) {
       return commercialJson({ ok: false, error: "plan_unavailable" }, 400, origin, env);
+    }
+
+    const duplicateRequest = await env.DOLARY_DB.prepare(
+      "SELECT id FROM business_join_requests WHERE status = 'pending' AND whatsapp = ? LIMIT 1"
+    ).bind(whatsapp).first();
+    if (duplicateRequest) {
+      return commercialJson({ ok: false, error: "duplicate_pending_request" }, 409, origin, env);
     }
 
     const requestId = id("join");
@@ -280,11 +277,11 @@ export async function commercialApi(request, env, origin) {
       return commercialJson({ ok: false, error: "invalid_platform" }, 400, origin, env);
     }
     const params = [now, now, now, now, platform];
-    let sql = "SELECT c.id, c.business_id, c.name, c.placement, c.creative_url, c.target_province_slug, c.target_district, c.target_platform, c.starts_at, c.ends_at, b.name AS business_name, b.slug AS business_slug, b.type AS business_type, b.logo_url AS business_logo_url, b.verified AS business_verified FROM ad_campaigns c INNER JOIN businesses b ON b.id = c.business_id AND b.status = 'approved' INNER JOIN subscriptions s ON s.business_id = b.id AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ? WHERE c.status = 'active' AND c.starts_at <= ? AND c.ends_at > ? AND (c.target_platform = 'all' OR c.target_platform = ?)";
+    let sql = "SELECT c.id, c.business_id, c.name, c.placement, c.creative_url, c.target_province_slug, c.target_district, c.target_platform, c.starts_at, c.ends_at, b.name AS business_name, b.slug AS business_slug, b.type AS business_type, b.logo_url AS business_logo_url, b.verified AS business_verified, p.name AS plan_name, p.slug AS plan_slug, p.sort_order AS plan_priority FROM ad_campaigns c INNER JOIN businesses b ON b.id = c.business_id AND b.status = 'approved' INNER JOIN subscriptions s ON s.business_id = b.id AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ? INNER JOIN plans p ON p.id = s.plan_id AND p.enabled = 1 WHERE c.status = 'active' AND c.starts_at <= ? AND c.ends_at > ? AND (c.target_platform = 'all' OR c.target_platform = ?)";
     if (placement && AD_PLACEMENTS.has(placement)) { sql += " AND c.placement = ?"; params.push(placement); }
     if (province) { sql += " AND (c.target_province_slug IS NULL OR c.target_province_slug = ?)"; params.push(province); }
     if (district) { sql += " AND (c.target_district IS NULL OR c.target_district = ?)"; params.push(district); }
-    sql += " ORDER BY c.starts_at DESC LIMIT 20";
+    sql += " ORDER BY p.sort_order DESC, CASE c.placement WHEN 'home_top' THEN 60 WHEN 'home_middle' THEN 50 WHEN 'province_top' THEN 40 WHEN 'favorites' THEN 30 WHEN 'business_list' THEN 20 WHEN 'business_detail' THEN 10 ELSE 0 END DESC, c.starts_at DESC LIMIT 20";
     const result = await env.DOLARY_DB.prepare(sql).bind(...params).all();
     return commercialJson({ ok: true, ads: result.results }, 200, origin, env);
   }
@@ -650,6 +647,11 @@ export async function commercialApi(request, env, origin) {
     await env.DOLARY_DB.prepare(
       "UPDATE subscriptions SET status = ?, starts_at = ?, ends_at = ?, payment_method = ?, payment_reference = ?, paid_at = ?, activated_at = ?, cancelled_at = ?, updated_at = ? WHERE id = ?"
     ).bind(status, startsAt, endsAt, paymentMethod, paymentReference, paidAt, activatedAt, cancelledAt, now, subscriptionStatus[1]).run();
+    if (status === "active") {
+      await env.DOLARY_DB.prepare(
+        "UPDATE businesses SET status = 'approved', updated_at = ? WHERE id = ?"
+      ).bind(now, subscription.business_id).run();
+    }
 
     await audit(env, "admin", "subscription_status_changed", "subscription", subscriptionStatus[1], {
       status,
@@ -739,31 +741,45 @@ export async function commercialApi(request, env, origin) {
     }
 
     const name = text(data?.name, 160);
-    const placement = text(data?.placement, 40);
     const startsAt = text(data?.starts_at, 40);
     const endsAt = text(data?.ends_at, 40);
-    if (!name || !AD_PLACEMENTS.has(placement) || !startsAt || !endsAt || new Date(endsAt) <= new Date(startsAt)) {
+    if (!name || !startsAt || !endsAt || new Date(endsAt) <= new Date(startsAt)) {
       return commercialJson({ ok: false, error: "invalid_campaign" }, 400, origin, env);
     }
 
-    const businessId = text(data?.business_id, 120);
-    if (!businessId) {
-      return commercialJson({ ok: false, error: "business_id_required" }, 400, origin, env);
+    let placements = [];
+    if (Array.isArray(data?.placements)) placements = data.placements;
+    else if (typeof data?.placements === "string") {
+      try { placements = JSON.parse(data.placements); } catch (_) { placements = data.placements.split(","); }
     }
+    if (!placements.length && data?.placement) placements = [data.placement];
+    placements = [...new Set(placements.map(value => text(value, 40)).filter(value => value && AD_PLACEMENTS.has(value)))];
+    if (!placements.length) return commercialJson({ ok: false, error: "placement_required" }, 400, origin, env);
+
+    const businessId = text(data?.business_id, 120);
+    if (!businessId) return commercialJson({ ok: false, error: "business_id_required" }, 400, origin, env);
 
     const now = new Date().toISOString();
+    const activeSubscription = await env.DOLARY_DB.prepare(
+      "SELECT s.id, p.slug AS plan_slug, p.sort_order AS plan_priority FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.business_id = ? AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ? AND p.enabled = 1 ORDER BY s.ends_at DESC LIMIT 1"
+    ).bind(businessId, now, now).first();
+    if (!activeSubscription) return commercialJson({ ok: false, error: "subscription_required" }, 400, origin, env);
+
+    const placementLimit = ({starter: 1, featured: 3, premium: 6})[activeSubscription.plan_slug] || 1;
+    if (placements.length > placementLimit) {
+      return commercialJson({
+        ok: false,
+        error: "plan_placement_limit",
+        max_placements: placementLimit,
+        plan: activeSubscription.plan_slug
+      }, 400, origin, env);
+    }
+
     const business = await env.DOLARY_DB.prepare(
       "SELECT id, status FROM businesses WHERE id = ? LIMIT 1"
     ).bind(businessId).first();
     if (!business || business.status !== "approved") {
       return commercialJson({ ok: false, error: "business_not_approved" }, 400, origin, env);
-    }
-
-    const activeSubscription = await env.DOLARY_DB.prepare(
-      "SELECT id FROM subscriptions WHERE business_id = ? AND status = 'active' AND starts_at <= ? AND ends_at > ? ORDER BY ends_at DESC LIMIT 1"
-    ).bind(businessId, now, now).first();
-    if (!activeSubscription) {
-      return commercialJson({ ok: false, error: "subscription_required" }, 400, origin, env);
     }
 
     let creativeUrl = text(data?.creative_url, 500);
@@ -781,29 +797,31 @@ export async function commercialApi(request, env, origin) {
         return commercialJson({ ok: false, error: "unsupported_ad_image_type" }, 400, origin, env);
       }
 
-      const campaignIdForAsset = crypto.randomUUID();
-      storedAssetKey = "ads/" + campaignIdForAsset + "." + extension;
+      const assetId = crypto.randomUUID();
+      storedAssetKey = "ads/" + assetId + "." + extension;
       const bytes = await creativeFile.arrayBuffer();
       await env.COMMERCIAL_AD_ASSETS.put(storedAssetKey, bytes, {
         expirationTtl: 60 * 60 * 24 * 400
       });
 
       const assetUrl = new URL(request.url);
-      assetUrl.pathname = "/api/v1/ad-assets/" + campaignIdForAsset + "." + extension;
+      assetUrl.pathname = "/api/v1/ad-assets/" + assetId + "." + extension;
       assetUrl.search = "";
       creativeUrl = assetUrl.toString();
     }
 
-    const campaignId = id("campaign");
+    const campaignIds = placements.map(() => id("campaign"));
     try {
-      await env.DOLARY_DB.prepare(
-        "INSERT INTO ad_campaigns (id, business_id, name, placement, creative_url, target_province_slug, target_district, target_platform, starts_at, ends_at, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-      ).bind(
-        campaignId, businessId, name, placement, creativeUrl,
-        text(data?.target_province_slug, 80), text(data?.target_district, 120),
-        AD_PLATFORMS.has(data?.target_platform) ? data.target_platform : "all",
-        startsAt, endsAt, "scheduled", now, now
-      ).run();
+      const statements = placements.map((placement, index) =>
+        env.DOLARY_DB.prepare(
+          "INSERT INTO ad_campaigns (id, business_id, name, placement, creative_url, target_province_slug, target_district, target_platform, starts_at, ends_at, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        ).bind(
+          campaignIds[index], businessId, name, placement, creativeUrl,
+          text(data?.target_province_slug, 80), text(data?.target_district, 120),
+          "all", startsAt, endsAt, "scheduled", now, now
+        )
+      );
+      await env.DOLARY_DB.batch(statements);
     } catch (error) {
       if (storedAssetKey && env.COMMERCIAL_AD_ASSETS) {
         try { await env.COMMERCIAL_AD_ASSETS.delete(storedAssetKey); } catch (_) {}
@@ -811,15 +829,23 @@ export async function commercialApi(request, env, origin) {
       throw error;
     }
 
-    await audit(env, "admin", "campaign_created", "campaign", campaignId, {
+    await audit(env, "admin", "campaign_created", "campaign", campaignIds[0], {
       has_creative_upload: Boolean(storedAssetKey),
-      creative_url: creativeUrl || null
+      creative_url: creativeUrl || null,
+      placements,
+      placement_count: placements.length,
+      plan: activeSubscription.plan_slug,
+      target_platform: "all"
     });
     return commercialJson({
       ok: true,
-      id: campaignId,
+      ids: campaignIds,
+      id: campaignIds[0],
       status: "scheduled",
-      creative_url: creativeUrl || null
+      creative_url: creativeUrl || null,
+      placement_count: placements.length,
+      target_platform: "all",
+      plan: activeSubscription.plan_slug
     }, 201, origin, env);
   }
 
