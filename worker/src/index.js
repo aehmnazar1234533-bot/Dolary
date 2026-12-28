@@ -1,3 +1,4 @@
+import { commercialApi } from "./business-api.js";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { publishSocialRate, socialPublishingEnabled, socialImageResponse } from "./social-publisher.js";
 import { runWatchdog, getWatchdogStatus } from "./watchdog.js";
@@ -627,6 +628,8 @@ async function putSharedRateSnapshot(env, data) {
 async function api(request, env) {
   const developerResponse = await developerRoutes(request, env);
   if (developerResponse) return developerResponse;
+  const commercialResponse = await commercialApi(request, env, request.headers.get("Origin"));
+  if (commercialResponse) return commercialResponse;
   const origin = request.headers.get("Origin");
   const expectedOrigin = env.APP_ORIGIN || "https://aehamtech.top";
   const requestUrl = new URL(request.url);
