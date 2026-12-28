@@ -204,7 +204,7 @@
     }
 
     container.dataset.state='ready';
-    container.style.display='';
+    container.style.display='block';
     selected.forEach(function(ad){ renderOne(container,ad,province); });
   }
 
