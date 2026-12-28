@@ -1,6 +1,5 @@
 import { commercialApi, runCommercialScheduler } from "./business-api.js";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
-import { publishSocialRate, socialPublishingEnabled, socialImageResponse } from "./social-publisher.js";
 import { runWatchdog, getWatchdogStatus } from "./watchdog.js";
 import { checkAdminPassword, createDevSession, verifyDevSession, destroyDevSession } from "./dev-auth.js";
 import { sanitizeDolaryConfig, configToJs, DEFAULT_DOLARY_CONFIG } from "./dev-config.js";
@@ -1258,8 +1257,7 @@ async function api(request, env) {
 
 async function checkRates(env) {
   const pushReady = Boolean(env.PUSH_STORE && env.VAPID_PRIVATE_KEY && env.VAPID_PUBLIC_KEY);
-  const socialReady = socialPublishingEnabled(env);
-  if (!pushReady && !socialReady) return;
+  if (!pushReady) return;
 
   let data;
   try {
@@ -1267,17 +1265,6 @@ async function checkRates(env) {
   } catch (primaryError) {
     console.warn("Scheduled primary market source unavailable; using GitHub rates cache:", primaryError?.message || primaryError);
     data = await fetchCachedMarketRates();
-  }
-
-  if (socialReady) {
-    const slug = env.SOCIAL_RATE_SLUG || "baghdad";
-    const city = data.cities.find(item => item && item.slug === slug);
-    const rate = city ? currentRate(city) : null;
-    if (Number.isFinite(rate)) {
-      await publishSocialRate(env, city, rate);
-    } else {
-      console.warn("Dolary social publishing skipped: canonical rate unavailable");
-    }
   }
 
   if (!pushReady) return;
@@ -1349,8 +1336,6 @@ async function checkRates(env) {
 
 export default {
   async fetch(request, env) {
-    const image = await socialImageResponse(request, env);
-    if (image) return image;
     return api(request, env);
   },
 
