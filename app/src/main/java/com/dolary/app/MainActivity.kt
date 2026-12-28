@@ -237,6 +237,90 @@ class MainActivity : AppCompatActivity() {
                 loadAdsWhenReady()
                 webView.evaluateJavascript("(function(){try{if(window.posthog&&window.posthog.register){window.posthog.register({platform:'android_app',app_name:'dolary'});}}catch(e){}})();", null)
                 webView.evaluateJavascript("(function(){try{var m=document.getElementById('provinceModal');if(m){m.classList.add('hidden');m.classList.remove('closing');m.style.pointerEvents='none';}}catch(e){}})();", null)
+                webView.evaluateJavascript("""
+                    (function(){
+                        try{
+                            if(window.__dolaryCommercialAndroidLoaded)return;
+                            window.__dolaryCommercialAndroidLoaded=true;
+                            var API='https://dolary.aehmnazar-1234533.workers.dev/api/v1';
+                            var provinceEl=document.getElementById('provinceSelect');
+                            var province=(provinceEl&&provinceEl.value)||'baghdad';
+                            var host=document.getElementById('commercialAds');
+                            var list=document.getElementById('commercialWebAdsList');
+                            if(!host||!list){
+                                var main=document.querySelector('main');
+                                if(!main)return;
+                                host=document.createElement('section');
+                                host.id='commercialAds';
+                                host.className='wrap commercial-ad-section';
+                                host.setAttribute('aria-label','إعلانات دولاري');
+                                host.innerHTML='<div class="commercial-ad-shell"><div class="commercial-ad-kicker"><strong>إعلانات محلية داخل دولاري</strong><span class="commercial-ad-badge">إعلان مباشر</span></div><div class="commercial-ad-list" id="commercialWebAdsList"></div></div>';
+                                var hero=main.querySelector('.hero-card,.hero');
+                                if(hero&&hero.parentNode)hero.insertAdjacentElement('afterend',host);else main.insertBefore(host,main.firstChild);
+                                list=host.querySelector('#commercialWebAdsList');
+                            }
+                            function safeUrl(v){
+                                var s=String(v||'').trim();
+                                return /^https?:\\/\\//i.test(s)?s:null;
+                            }
+                            function text(v){return String(v==null?'':v);}
+                            function track(id,metric){
+                                try{fetch(API+'/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({events:[{event_id:(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random()),metric:metric,entity_type:'campaign',entity_id:text(id),province_slug:province||null,value:1}]})});}catch(e){}
+                            }
+                            function openAd(url){
+                                if(!url)return;
+                                try{
+                                    if(window.AndroidBridge&&typeof window.AndroidBridge.openCommercialAd==='function'){
+                                        window.AndroidBridge.openCommercialAd(url);
+                                        return;
+                                    }
+                                }catch(e){}
+                                try{window.location.href=url;}catch(e){}
+                            }
+                            function render(ads){
+                                list.replaceChildren();
+                                (ads||[]).slice(0,3).forEach(function(ad){
+                                    var card=document.createElement('article');
+                                    card.className='commercial-ad-card';
+                                    card.setAttribute('data-commercial-campaign',text(ad.id));
+                                    var destination=safeUrl(ad.destination_url);
+                                    if(!destination&&ad.business_slug)destination='./business.html?slug='+encodeURIComponent(ad.business_slug);
+                                    if(ad.creative_url){
+                                        var media=document.createElement('div');media.className='commercial-ad-media';
+                                        var img=document.createElement('img');img.src=text(ad.creative_url);img.alt='صورة الإعلان';img.loading='lazy';img.referrerPolicy='no-referrer';
+                                        img.onerror=function(){media.remove();};
+                                        media.appendChild(img);card.appendChild(media);
+                                        media.addEventListener('click',function(){track(ad.id,'ad_click');openAd(destination);});
+                                        media.style.cursor=destination?'pointer':'default';
+                                    }
+                                    var copy=document.createElement('div');copy.className='commercial-ad-copy';
+                                    var title=document.createElement('strong');title.textContent=text(ad.business_name)||'إعلان تجاري';
+                                    var meta=document.createElement('small');meta.textContent=text(ad.business_type)||'نشاط تجاري';
+                                    var desc=document.createElement('span');desc.className='commercial-ad-desc';desc.textContent=text(ad.name)||'إعلان تجاري داخل دولاري';
+                                    copy.append(title,meta,desc);
+                                    var cta=document.createElement('button');cta.type='button';cta.className='commercial-ad-cta';cta.textContent='عرض';
+                                    cta.addEventListener('click',function(e){e.stopPropagation();track(ad.id,'ad_click');openAd(destination);});
+                                    card.append(copy,cta);
+                                    list.appendChild(card);
+                                    track(ad.id,'ad_impression');
+                                });
+                                if(!(ads&&ads.length)){
+                                    var empty=document.createElement('div');empty.className='commercial-ad-empty';empty.textContent='لا توجد إعلانات تجارية مميزة حالياً.';list.appendChild(empty);
+                                }
+                            }
+                            function load(){
+                                var p=(provinceEl&&provinceEl.value)||'baghdad';
+                                province=p;
+                                fetch(API+'/ads?placement=home_middle&platform=android&province='+encodeURIComponent(p),{cache:'no-store',credentials:'omit'})
+                                  .then(function(r){return r.json();})
+                                  .then(function(d){if(d&&d.ok!==false)render(d.ads||[]);})
+                                  .catch(function(){});
+                            }
+                            load();
+                            if(provinceEl)provinceEl.addEventListener('change',load);
+                        }catch(e){}
+                    })();
+                """.trimIndent(), null)
                 pushCachedDataToWebView()
 
                 // Android-only hardening for the daily-card share button.
@@ -1308,6 +1392,18 @@ class MainActivity : AppCompatActivity() {
         fun setPrivacyOptionsVisible(visible: Boolean) {
             runOnUiThread {
                 webView.evaluateJavascript("window.setPrivacyOptionsVisible && window.setPrivacyOptionsVisible($visible);", null)
+            }
+        }
+
+        @JavascriptInterface
+        fun openCommercialAd(url: String?) {
+            runOnUiThread {
+                try {
+                    val value = url?.trim().orEmpty()
+                    if (!value.startsWith("https://") && !value.startsWith("http://")) return@runOnUiThread
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(value)))
+                } catch (_: Exception) {
+                }
             }
         }
 
