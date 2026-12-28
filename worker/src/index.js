@@ -1,4 +1,4 @@
-import { commercialApi } from "./business-api.js";
+import { commercialApi, runCommercialScheduler } from "./business-api.js";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { publishSocialRate, socialPublishingEnabled, socialImageResponse } from "./social-publisher.js";
 import { runWatchdog, getWatchdogStatus } from "./watchdog.js";
@@ -1353,6 +1353,10 @@ export default {
     ctx.waitUntil((async () => {
       await checkRates(env).catch(error => {
         console.error("Dolary scheduled price check failed:", error && error.message ? error.message : "unknown");
+      });
+
+      await runCommercialScheduler(env).catch(error => {
+        console.error("Dolary commercial scheduler failed:", error && error.message ? error.message : "unknown");
       });
 
       // Watchdog is diagnostic/self-healing work; keep price checks and notifications
