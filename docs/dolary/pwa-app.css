@@ -45,7 +45,7 @@ html.pwa-mode #pwaApp{display:block!important}
 @keyframes pwaShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){
  .pwa-launch-splash,.pwa-launch-splash-inner,.pwa-launch-splash-logo,.pwa-launch-splash-name,.pwa-launch-splash-subtitle,.pwa-launch-orbit,.pwa-launch-orbit-inner,.pwa-launch-splash.is-exiting,.pwa-screen.active,.pwa-screen.is-leaving,#pwaHomeRates:empty::before,.pwa-nav-item:active{animation:none!important;transition:none!important;transform:none!important}
- .pwa-launch-splash.is-exiting{opacity:0}
+ .pwa-launch-splash-name,.pwa-launch-splash-subtitle{opacity:1;transform:none}.pwa-launch-splash.is-exiting{opacity:0}
 }
 @keyframes pwaBellPulse{0%,100%{transform:rotate(0)}10%{transform:rotate(8deg)}20%{transform:rotate(-7deg)}30%{transform:rotate(5deg)}40%{transform:rotate(0)}}
 .pwa-main{padding:14px 14px 8px;position:relative}.pwa-screen{display:none;will-change:opacity,transform}.pwa-screen.active{display:block;animation:pwaScreenEnter .36s cubic-bezier(.22,.8,.24,1) both}.pwa-screen.is-leaving{display:block;position:absolute;inset:0;width:100%;z-index:2;pointer-events:none;animation:pwaScreenLeave .30s cubic-bezier(.4,0,.7,1) both}@keyframes pwaScreenEnter{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:translate3d(0,0,0)}}@keyframes pwaScreenLeave{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(0,-5px,0)}}
