@@ -31,7 +31,7 @@
 
   function escUrl(value){
     var s=String(value||'').trim();
-    if(!/^https?:\\/\\//i.test(s)) return null;
+    if(!/^https?:\/\//i.test(s)) return null;
     return s;
   }
 
