@@ -1,4 +1,5 @@
 const BUSINESS_TYPES = new Set(["clothing", "perfume", "electronics", "restaurant", "beauty", "furniture", "automotive", "retail", "services", "other"]);
+const EVENT_METRICS = new Set(["ad_impression", "ad_click", "business_view", "phone_click", "whatsapp_click", "campaign_view", "campaign_click"]);
 const BUSINESS_STATUSES = new Set(["pending", "approved", "rejected", "suspended"]);
 const AD_PLACEMENTS = new Set(["home_top", "home_middle", "province_top", "business_list", "business_detail", "favorites"]);
 const AD_PLATFORMS = new Set(["all", "web", "android"]);
@@ -119,6 +120,9 @@ export async function commercialApi(request, env, origin) {
   const path = url.pathname.replace(/\/$/, "");
 
   if (path === "/api/v1/config" && request.method === "GET") {
+    const categories = await env.DOLARY_DB.prepare(
+      "SELECT slug, name_ar FROM business_categories WHERE enabled = 1 ORDER BY sort_order ASC, slug ASC"
+    ).all();
     return commercialJson({
       ok: true,
       api_version: "v1",
@@ -131,7 +135,8 @@ export async function commercialApi(request, env, origin) {
         analytics: true
       },
       placements: [...AD_PLACEMENTS],
-      business_types: [...BUSINESS_TYPES]
+      business_types: categories.results?.map(row => row.slug) || [...BUSINESS_TYPES],
+      business_categories: categories.results || []
     }, 200, origin, env);
   }
 
@@ -215,10 +220,10 @@ export async function commercialApi(request, env, origin) {
     const statements = [];
     for (const event of events) {
       const metric = text(event?.metric, 60);
-      if (!metric || !/^[a-z0-9_.-]+$/.test(metric)) continue;
-      const entityType = text(event?.entity_type, 40);
-      const entityId = text(event?.entity_id, 120);
-      const province = text(event?.province_slug, 80);
+      if (!metric || !EVENT_METRICS.has(metric)) continue;
+      const entityType = text(event?.entity_type, 40) || "";
+      const entityId = text(event?.entity_id, 120) || "";
+      const province = text(event?.province_slug, 80) || "";
       const value = Math.min(Math.max(int(event?.value, 1), 1), 100);
       statements.push(
         env.DOLARY_DB.prepare(
@@ -275,12 +280,21 @@ export async function commercialApi(request, env, origin) {
     if (!name || !AD_PLACEMENTS.has(placement) || !startsAt || !endsAt || new Date(endsAt) <= new Date(startsAt)) {
       return commercialJson({ ok: false, error: "invalid_campaign" }, 400, origin, env);
     }
+    const businessId = text(data.business_id, 120);
+    if (businessId) {
+      const business = await env.DOLARY_DB.prepare(
+        "SELECT id, status FROM businesses WHERE id = ? LIMIT 1"
+      ).bind(businessId).first();
+      if (!business || business.status !== "approved") {
+        return commercialJson({ ok: false, error: "business_not_approved" }, 400, origin, env);
+      }
+    }
     const campaignId = id("campaign");
     const now = new Date().toISOString();
     await env.DOLARY_DB.prepare(
       "INSERT INTO ad_campaigns (id, business_id, name, placement, creative_url, target_province_slug, target_district, target_platform, starts_at, ends_at, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     ).bind(
-      campaignId, text(data.business_id, 120), name, placement, text(data.creative_url, 500),
+      campaignId, businessId, name, placement, text(data.creative_url, 500),
       text(data.target_province_slug, 80), text(data.target_district, 120),
       AD_PLATFORMS.has(data.target_platform) ? data.target_platform : "all",
       startsAt, endsAt, "scheduled", now, now
