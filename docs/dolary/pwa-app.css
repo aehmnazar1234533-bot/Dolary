@@ -520,7 +520,7 @@ html.pwa-mode body{background:var(--bg)!important;color:var(--text)!important}
 #pwaApp{background:var(--bg);color:var(--text);max-width:520px;min-height:100svh;font-family:system-ui,"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif}
 #pwaApp .pwa-main{padding:calc(64px + env(safe-area-inset-top) + 12px) 16px calc(88px + env(safe-area-inset-bottom))}
 #pwaApp .pwa-screen,#pwaApp .screen{display:none}
-#pwaApp .pwa-screen.active,#pwaApp .screen.active{display:block}
+#pwaApp .pwa-screen.active,#pwaApp .screen.active{display:block;animation:none!important;transform:none!important;transition:none!important}
 #pwaApp .pwa-screen.active .hero-card,
 #pwaApp .pwa-screen.active .stats-row,
 #pwaApp .pwa-screen.active .section-head,
@@ -528,7 +528,7 @@ html.pwa-mode body{background:var(--bg)!important;color:var(--text)!important}
 #pwaApp .pwa-screen.active .page-title,
 #pwaApp .pwa-screen.active .settings-card,
 #pwaApp .pwa-screen.active .daily-share-section{
-  animation:motion-surface-in .34s cubic-bezier(.22,.8,.2,1) both;
+  animation:none!important;
 }
 #pwaApp .pwa-topbar{
    width:min(520px,100%);height:calc(64px + env(safe-area-inset-top));background:var(--surface);display:flex;align-items:center;justify-content:space-between;
@@ -782,21 +782,20 @@ html.pwa-mode body{background:var(--bg)!important;color:var(--text)!important}
   scroll-margin-top:calc(76px + env(safe-area-inset-top));
 }
 
-#pwaApp #pwaCalculatorScreen.active,#pwaApp #pwaCalculatorScreen.active.is-entering,#pwaApp #pwaCalculatorScreen.is-leaving{animation:none!important;transition:none!important;transform:none!important}
-
 #pwaApp .pwa-screen.is-leaving{
-  display:block!important;
-  position:absolute;
-  inset:0;
-  width:100%;
-  z-index:2;
-  pointer-events:none;
-  animation:pwaScreenLeave .30s cubic-bezier(.4,0,.7,1) both;
+  display:none!important;
+  position:static!important;
+  pointer-events:none!important;
+  animation:none!important;
+  transform:none!important;
+  transition:none!important;
 }
 
 #pwaApp .pwa-screen.active.is-entering{
   display:block!important;
-  animation:pwaScreenEnter .36s cubic-bezier(.22,.8,.24,1) both;
+  animation:none!important;
+  transform:none!important;
+  transition:none!important;
 }
 
 /* Final PWA navigation: viewport-anchored and isolated from website nav CSS. */
