@@ -17,6 +17,12 @@
     {id:'plan-featured',name:'Featured',price_iqd:50000,billing_period:'monthly'},
     {id:'plan-premium',name:'Premium',price_iqd:100000,billing_period:'monthly'}
   ];
+  var PLAN_NAMES={starter:'الأساسية',featured:'المميزة',premium:'الاحترافية'};
+  function planName(plan){
+    var id=String(plan&&plan.id||'').replace(/^plan-/,'');
+    return PLAN_NAMES[id]||String(plan&&plan.name||'خطة إعلان');
+  }
+
   var labelMap={
     clothing:'ملابس وأزياء',perfume:'عطور',electronics:'إلكترونيات وموبايلات',
     restaurant:'مطاعم وكافيهات',beauty:'تجميل وعناية',furniture:'أثاث ومفروشات',
@@ -154,7 +160,7 @@
     (plans||[]).forEach(function(plan){
       var opt=document.createElement('option');
       opt.value=plan.id;
-      opt.textContent=plan.name+' — '+Number(plan.price_iqd||0).toLocaleString('en-US')+' د.ع / '+(plan.billing_period==='yearly'?'سنة':'شهر');
+      opt.textContent=planName(plan)+' — '+Number(plan.price_iqd||0).toLocaleString('en-US')+' د.ع / '+(plan.billing_period==='yearly'?'سنة':'شهر');
       select.appendChild(opt);
     });
     if(!select.options.length)select.innerHTML='<option value="">لا توجد خطط متاحة حالياً</option>';
@@ -171,7 +177,7 @@
       var head=document.createElement('div');
       head.className='commercial-plan-head';
       var name=document.createElement('strong');
-      name.textContent=plan.name||'خطة إعلان';
+      name.textContent=planName(plan);
       var price=document.createElement('b');
       price.textContent=Number(plan.price_iqd||0).toLocaleString('en-US')+' د.ع / '+(plan.billing_period==='yearly'?'سنة':'شهر');
       head.append(name,price);
