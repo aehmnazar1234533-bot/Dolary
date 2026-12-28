@@ -51,9 +51,15 @@
     }
   }
 
+  function eventId(){return (crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));}
   function trackEvent(metric,entityId,province){
     api('/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-      events:[{metric:metric,entity_type:'campaign',entity_id:String(entityId||''),province_slug:String(province||'')||null,value:1}]
+      events:[{event_id:eventId(),metric:metric,entity_type:'campaign',entity_id:String(entityId||''),province_slug:String(province||'')||null,value:1}]
+    })}).catch(function(){});
+  }
+  function trackBusiness(metric,entityId,province){
+    api('/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      events:[{event_id:eventId(),metric:metric,entity_type:'business',entity_id:String(entityId||''),province_slug:String(province||'')||null,value:1}]
     })}).catch(function(){});
   }
 
@@ -169,7 +175,7 @@
         card.querySelector('strong').textContent=b.name||'نشاط تجاري';
         card.querySelector('small').textContent=categoryName(b.type)+' • '+String(b.province_slug||'').replace(/-/g,' ');
         card.querySelector('span').textContent=b.district||b.address||'نشاط تجاري داخل دولاري';
-        card.addEventListener('click',function(){trackEvent('business_view',b.id,b.province_slug);},{passive:true});
+        card.addEventListener('click',function(){trackBusiness('business_view',b.id,b.province_slug);},{passive:true});
         root.appendChild(card);
       });
     }
