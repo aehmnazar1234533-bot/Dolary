@@ -330,7 +330,6 @@ class MainActivity : AppCompatActivity() {
                     })();
                 """.trimIndent(), null)
                 loadCommercialAds()
-                                loadCommercialAds()
                 pushCachedDataToWebView()
 
                 // Android-only hardening for the daily-card share button.
@@ -475,9 +474,13 @@ class MainActivity : AppCompatActivity() {
             if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@evaluateJavascript
             val province = (rawProvince ?: "\"baghdad\"")
                 .trim()
-                .removePrefix("\"")
-                .removeSuffix("\"")
-                .replace("\\"", "\"")
+                .let { value ->
+                    if (value.length >= 2 && value.first() == '"' && value.last() == '"') {
+                        value.substring(1, value.length - 1)
+                    } else {
+                        value
+                    }
+                }
                 .ifBlank { "baghdad" }
 
             commercialExecutor.execute {
