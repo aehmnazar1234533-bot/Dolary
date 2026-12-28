@@ -17,7 +17,7 @@ window.addEventListener('load',function(){window.dolaryTrack('$pageview',{page:'
 <meta name="theme-color" content="#080d1b">
 <link rel="stylesheet" href="./pwa-app.css?v=27">
 <link rel="stylesheet" href="./site-enhancements.css?v=2">
-<link rel="stylesheet" href="./commercial-ads.css?v=4">
+<link rel="stylesheet" href="./commercial-ads.css?v=5">
 <script>
 (function(){
   try{
@@ -1114,7 +1114,52 @@ document.getElementById("shareDailyCard").addEventListener("click",async()=>{
 })();
 </script>
 <script src="./pwa-app.js?v=68" defer></script>
-<script src="./commercial-ads.js?v=5" defer></script>
+<script src="./commercial-ads.js?v=6" defer></script>
+<script>
+(function(){
+  var fired=false;
+  function fallbackCommercialAds(){
+    if(fired)return;
+    var list=document.getElementById('commercialWebAdsList');
+    if(!list||list.children.length)return;
+    fired=true;
+    var provinceEl=document.getElementById('provinceSelect');
+    var province=provinceEl&&provinceEl.value?provinceEl.value:'baghdad';
+    var api='https://dolary.aehmnazar-1234533.workers.dev/api/v1/ads?placement=home_middle&platform=web&province='+encodeURIComponent(province);
+    fetch(api,{cache:'no-store',credentials:'omit'})
+      .then(function(r){return r.json().then(function(d){if(!r.ok||!d||d.ok===false)throw new Error('ads_failed');return d;});})
+      .then(function(d){
+        var ads=Array.isArray(d.ads)?d.ads.slice(0,3):[];
+        if(!ads.length)return;
+        list.replaceChildren();
+        ads.forEach(function(ad){
+          var card=document.createElement('article');
+          card.className='commercial-ad-card';
+          card.setAttribute('data-commercial-campaign',ad.id||'');
+          var destination=(ad.destination_url&&/^https?:\/\//i.test(ad.destination_url))?ad.destination_url:
+            (ad.business_slug?'./business.html?slug='+encodeURIComponent(ad.business_slug):'');
+          var media=ad.creative_url?document.createElement(destination?'a':'div'):null;
+          if(media){
+            media.className='commercial-ad-media';
+            if(destination){media.href=destination;media.target='_blank';media.rel='noopener noreferrer';}
+            var img=document.createElement('img');img.src=ad.creative_url;img.alt='صورة الإعلان';img.loading='lazy';img.referrerPolicy='no-referrer';media.appendChild(img);card.appendChild(media);
+          }
+          var logo=document.createElement('div');logo.className='commercial-ad-logo';logo.textContent=String(ad.business_name||'د').slice(0,1);
+          var copy=document.createElement('div');copy.className='commercial-ad-copy';
+          var strong=document.createElement('strong');strong.textContent=ad.business_name||'إعلان تجاري';
+          var small=document.createElement('small');small.textContent=ad.business_type||'نشاط تجاري';
+          var desc=document.createElement('span');desc.className='commercial-ad-desc';desc.textContent=ad.name||'إعلان تجاري داخل دولاري';
+          copy.append(strong,small,desc);
+          var cta=document.createElement(destination?'a':'span');cta.className='commercial-ad-cta';cta.textContent='عرض';
+          if(destination){cta.href=destination;cta.target='_blank';cta.rel='noopener noreferrer';}
+          card.append(logo,copy,cta);
+          list.appendChild(card);
+        });
+      }).catch(function(){});
+  }
+  window.addEventListener('load',function(){setTimeout(fallbackCommercialAds,1800);});
+})();
+</script>
 <script src="./calculator.js?v=4" defer></script>
 
 <script src="./pwa-push-config.js?v=3" defer></script>
