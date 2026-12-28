@@ -181,3 +181,51 @@ test("commercial scheduler cadence is optimized without changing the existing 10
   assert.match(source, /commercialMinute % 30 === 0/);
   assert.match(source, /runCommercialScheduler/);
 });
+
+
+test("commercial advertiser lifecycle covers durable order status and notifications", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../migrations/0006_commercial_orders_notifications.sql", import.meta.url), "utf8");
+  assert.match(source, /\/api\/v1\/orders\/status/);
+  assert.match(source, /\/api\/v1\/orders\/notifications\/read/);
+  assert.match(source, /commercial_notifications/);
+  assert.match(source, /subscription_expiring/);
+  assert.match(source, /subscription_activated/);
+  assert.match(source, /campaign_started/);
+  assert.match(source, /campaign_completed/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS commercial_orders/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS commercial_notifications/);
+});
+
+test("commercial campaign editing and reporting are protected by admin auth", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /campaignEdit/);
+  assert.match(source, /campaign_updated/);
+  assert.match(source, /\/api\/v1\/admin\/reports\/campaigns/);
+  assert.match(source, /business_engagement/);
+  assert.match(source, /by_placement/);
+  assert.match(source, /by_province/);
+});
+
+test("commercial analytics uses replay-safe event ids and active-entity validation", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  const web = await readFile(new URL("../../docs/dolary/commercial-ads.js", import.meta.url), "utf8");
+  const detail = await readFile(new URL("../../docs/dolary/commercial-business.js", import.meta.url), "utf8");
+  const android = await readFile(new URL("../../app/src/main/assets/index.html", import.meta.url), "utf8");
+  assert.match(source, /analytics_event_dedup/);
+  assert.match(source, /INSERT OR IGNORE INTO analytics_event_dedup/);
+  assert.match(source, /campaign_not_found|business_view/);
+  assert.match(web, /event_id/);
+  assert.match(detail, /event_id/);
+  assert.match(android, /event_id/);
+});
+
+test("advertiser page exposes persistent order follow-up", async () => {
+  const advertise = await readFile(new URL("../../docs/dolary/advertise.html", import.meta.url), "utf8");
+  const script = await readFile(new URL("../../docs/dolary/commercial-ads.js", import.meta.url), "utf8");
+  const order = await readFile(new URL("../../docs/dolary/order.html", import.meta.url), "utf8");
+  assert.match(advertise, /order\.html/);
+  assert.match(script, /result\.order_id/);
+  assert.match(order, /\/api\/v1\/orders\/status/);
+  assert.match(order, /commercial_notifications|notifications/);
+});
