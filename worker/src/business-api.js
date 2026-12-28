@@ -364,6 +364,8 @@ export async function commercialApi(request, env, origin) {
     const province = text(url.searchParams.get("province"), 80);
     const type = text(url.searchParams.get("type"), 30);
     const now = new Date().toISOString();
+    const nowDate = new Date(now);
+    const initialStatus = campaignStartDate <= nowDate ? "active" : "scheduled";
     const params = [now, now, province];
     let sql = "SELECT b.* FROM businesses b WHERE b.status = 'approved' AND EXISTS (SELECT 1 FROM subscriptions s WHERE s.business_id = b.id AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ?)";
     if (province) { sql += " AND b.province_slug = ?"; }
@@ -1370,7 +1372,9 @@ export async function commercialApi(request, env, origin) {
     const name = text(data?.name, 160);
     const startsAt = text(data?.starts_at, 40);
     const endsAt = text(data?.ends_at, 40);
-    if (!name || !startsAt || !endsAt || new Date(endsAt) <= new Date(startsAt)) {
+    const campaignStartDate = new Date(startsAt);
+    const campaignEndDate = new Date(endsAt);
+    if (!name || !startsAt || !endsAt || !Number.isFinite(campaignStartDate.getTime()) || !Number.isFinite(campaignEndDate.getTime()) || campaignEndDate <= campaignStartDate) {
       return commercialJson({ ok: false, error: "invalid_campaign" }, 400, origin, env);
     }
 
@@ -1453,7 +1457,7 @@ export async function commercialApi(request, env, origin) {
         ).bind(
           campaignIds[index], businessId, name, placement, creativeUrl,
           text(data?.target_province_slug, 80), text(data?.target_district, 120),
-          "all", startsAt, endsAt, "scheduled", now, now
+          "all", startsAt, endsAt, initialStatus, now, now
         )
       );
       await env.DOLARY_DB.batch(statements);
@@ -1470,13 +1474,14 @@ export async function commercialApi(request, env, origin) {
       placements,
       placement_count: placements.length,
       plan: activeSubscription.plan_slug,
-      target_platform: "all"
+      target_platform: "all",
+      status: initialStatus
     });
     return commercialJson({
       ok: true,
       ids: campaignIds,
       id: campaignIds[0],
-      status: "scheduled",
+      status: initialStatus,
       creative_url: creativeUrl || null,
       placement_count: placements.length,
       target_platform: "all",
