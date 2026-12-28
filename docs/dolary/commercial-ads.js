@@ -62,6 +62,12 @@
   }
   function makeCard(ad,province){
     var card=document.createElement('article');card.className='commercial-ad-card';card.setAttribute('data-commercial-campaign',ad.id);
+    if(ad.creative_url){
+      var media=document.createElement('div');media.className='commercial-ad-media';
+      var img=document.createElement('img');img.src=escUrl(ad.creative_url)||'';img.alt='صورة الإعلان';img.loading='lazy';img.referrerPolicy='no-referrer';
+      img.onerror=function(){media.remove();};
+      media.appendChild(img);card.appendChild(media);
+    }
     var copy=document.createElement('div');copy.className='commercial-ad-copy';
     var title=document.createElement('strong');title.textContent=ad.business_name||'إعلان تجاري';
     var meta=document.createElement('small');meta.textContent=categoryName(ad.business_type)+(ad.target_district?' • '+ad.target_district:'');
