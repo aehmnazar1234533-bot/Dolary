@@ -536,9 +536,15 @@ export async function commercialApi(request, env, origin) {
       ).bind(subscriptionId, businessId, requestedPlan.id, now, now).run();
     }
 
-    await env.DOLARY_DB.prepare(
-      "UPDATE business_join_requests SET status = ?, business_id = ?, updated_at = ? WHERE id = ?"
-    ).bind(status, businessId, now, joinApproval[1]).run();
+    if (status === "rejected") {
+      await env.DOLARY_DB.prepare(
+        "DELETE FROM business_join_requests WHERE id = ? AND status = 'pending'"
+      ).bind(joinApproval[1]).run();
+    } else {
+      await env.DOLARY_DB.prepare(
+        "UPDATE business_join_requests SET status = ?, business_id = ?, updated_at = ? WHERE id = ?"
+      ).bind(status, businessId, now, joinApproval[1]).run();
+    }
     await audit(env, "admin", "join_request_status_changed", "business_join_request", joinApproval[1], {
       status, business_id: businessId, subscription_id: subscriptionId, payment_method: "whatsapp"
     });
