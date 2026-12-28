@@ -358,14 +358,25 @@
     return Number.isFinite(date.getTime()) ? date.toLocaleString('ar-IQ', {dateStyle: 'short', timeStyle: 'short'}) : '—';
   }
 
-  function renderCampaignSummary(campaigns, analytics) {
-    const impressions = analytics.filter((row) => row.metric === 'ad_impression').reduce((sum, row) => sum + Number(row.value || 0), 0);
-    const clicks = analytics.filter((row) => row.metric === 'ad_click').reduce((sum, row) => sum + Number(row.value || 0), 0);
+    function renderCampaignSummary(campaigns, analytics) {
+    const total = {impressions: 0, clicks: 0, views: 0, phones: 0, whatsapp: 0};
+    analytics.forEach((row) => {
+      const value = Number(row.value || 0);
+      if (row.metric === 'ad_impression') total.impressions += value;
+      if (row.metric === 'ad_click') total.clicks += value;
+      if (row.metric === 'business_view') total.views += value;
+      if (row.metric === 'phone_click') total.phones += value;
+      if (row.metric === 'whatsapp_click') total.whatsapp += value;
+    });
     const active = campaigns.filter((row) => row.status === 'active').length;
+    const ctr = total.impressions > 0 ? (total.clicks / total.impressions) * 100 : 0;
     campaignSummary.innerHTML =
       '<div class="commercial-stat"><span>إجمالي الحملات</span><b>' + campaigns.length + '</b></div>' +
       '<div class="commercial-stat"><span>حملات منشورة</span><b>' + active + '</b></div>' +
-      '<div class="commercial-stat"><span>المشاهدات • النقرات</span><b>' + impressions.toLocaleString('en-US') + ' • ' + clicks.toLocaleString('en-US') + '</b></div>';
+      '<div class="commercial-stat"><span>المشاهدات</span><b>' + total.impressions.toLocaleString('en-US') + '</b></div>' +
+      '<div class="commercial-stat"><span>CTR</span><b>' + ctr.toFixed(2) + '%</b></div>' +
+      '<div class="commercial-stat"><span>فتح النشاط</span><b>' + total.views.toLocaleString('en-US') + '</b></div>' +
+      '<div class="commercial-stat"><span>الهاتف • واتساب</span><b>' + total.phones.toLocaleString('en-US') + ' • ' + total.whatsapp.toLocaleString('en-US') + '</b></div>';
   }
 
   function stateLabel(status) {
@@ -380,9 +391,13 @@
     analytics.forEach((row) => {
       const id = String(row.entity_id || '');
       if (!id) return;
-      const current = metricMap.get(id) || {impressions: 0, clicks: 0};
-      if (row.metric === 'ad_impression') current.impressions += Number(row.value || 0);
-      if (row.metric === 'ad_click') current.clicks += Number(row.value || 0);
+      const current = metricMap.get(id) || {impressions: 0, clicks: 0, views: 0, phones: 0, whatsapp: 0};
+      const value = Number(row.value || 0);
+      if (row.metric === 'ad_impression') current.impressions += value;
+      if (row.metric === 'ad_click') current.clicks += value;
+      if (row.metric === 'business_view') current.views += value;
+      if (row.metric === 'phone_click') current.phones += value;
+      if (row.metric === 'whatsapp_click') current.whatsapp += value;
       metricMap.set(id, current);
     });
 
@@ -393,7 +408,7 @@
 
     campaigns.forEach((campaign) => {
       const business = businessMap.get(String(campaign.business_id));
-      const metrics = metricMap.get(String(campaign.id)) || {impressions: 0, clicks: 0};
+      const metrics = metricMap.get(String(campaign.id)) || {impressions: 0, clicks: 0, views: 0, phones: 0, whatsapp: 0};
       const item = document.createElement('article');
       item.className = 'commercial-item';
 
@@ -450,13 +465,20 @@
 
       const metricsEl = document.createElement('div');
       metricsEl.className = 'campaign-metrics';
-      const imp = document.createElement('span');
-      imp.className = 'campaign-metric';
-      imp.innerHTML = 'مشاهدات <b>' + metrics.impressions.toLocaleString('en-US') + '</b>';
-      const clicks = document.createElement('span');
-      clicks.className = 'campaign-metric';
-      clicks.innerHTML = 'نقرات <b>' + metrics.clicks.toLocaleString('en-US') + '</b>';
-      metricsEl.append(imp, clicks);
+      const ctr = metrics.impressions > 0 ? (metrics.clicks / metrics.impressions) * 100 : 0;
+      [
+        ['مشاهدات', metrics.impressions.toLocaleString('en-US')],
+        ['نقرات', metrics.clicks.toLocaleString('en-US')],
+        ['CTR', ctr.toFixed(2) + '%'],
+        ['فتح النشاط', metrics.views.toLocaleString('en-US')],
+        ['الهاتف', metrics.phones.toLocaleString('en-US')],
+        ['واتساب', metrics.whatsapp.toLocaleString('en-US')]
+      ].forEach(([label, value]) => {
+        const el = document.createElement('span');
+        el.className = 'campaign-metric';
+        el.innerHTML = label + ' <b>' + value + '</b>';
+        metricsEl.append(el);
+      });
       item.append(metricsEl);
 
       const actions = document.createElement('div');
