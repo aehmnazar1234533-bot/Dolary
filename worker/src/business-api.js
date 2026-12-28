@@ -756,6 +756,55 @@ export async function commercialApi(request, env, origin) {
     return commercialJson({ ok: true, status }, 200, origin, env);
   }
 
+  if (path === "/api/v1/admin/plans" && request.method === "GET") {
+    if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
+    const result = await env.DOLARY_DB.prepare(
+      "SELECT id, slug, name, price_iqd, billing_period, features_json, enabled, sort_order, created_at, updated_at FROM plans ORDER BY sort_order ASC, price_iqd ASC"
+    ).all();
+    return commercialJson({ ok: true, plans: result.results.map(publicPlan) }, 200, origin, env);
+  }
+
+  const adminPlan = path.match(/^\/api\/v1\/admin\/plans\/([^/]+)$/);
+  if (adminPlan && request.method === "PATCH") {
+    if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
+    const data = await bodyJson(request);
+    const current = await env.DOLARY_DB.prepare("SELECT * FROM plans WHERE id = ? LIMIT 1").bind(adminPlan[1]).first();
+    if (!current) return commercialJson({ ok: false, error: "plan_not_found" }, 404, origin, env);
+    const price = data?.price_iqd == null ? current.price_iqd : int(data.price_iqd, -1);
+    const name = data?.name == null ? current.name : text(data.name, 120);
+    const billing = data?.billing_period == null ? current.billing_period : text(data.billing_period, 20);
+    const enabled = data?.enabled == null ? current.enabled : (data.enabled ? 1 : 0);
+    const sortOrder = data?.sort_order == null ? current.sort_order : int(data.sort_order, current.sort_order);
+    let features = current.features_json;
+    if (Array.isArray(data?.features)) features = JSON.stringify(data.features.map(value => text(value, 300)).filter(Boolean).slice(0, 20));
+    if (!name || price < 0 || !["monthly", "yearly"].includes(billing)) {
+      return commercialJson({ ok: false, error: "invalid_plan" }, 400, origin, env);
+    }
+    const now = new Date().toISOString();
+    await env.DOLARY_DB.prepare(
+      "UPDATE plans SET name = ?, price_iqd = ?, billing_period = ?, features_json = ?, enabled = ?, sort_order = ?, updated_at = ? WHERE id = ?"
+    ).bind(name, price, billing, features, enabled, sortOrder, now, adminPlan[1]).run();
+    await audit(env, "admin", "plan_updated", "plan", adminPlan[1], { price_iqd: price, billing_period: billing, enabled: Boolean(enabled) });
+    const updated = await env.DOLARY_DB.prepare("SELECT * FROM plans WHERE id = ? LIMIT 1").bind(adminPlan[1]).first();
+    return commercialJson({ ok: true, plan: publicPlan(updated) }, 200, origin, env);
+  }
+
+  if (path === "/api/v1/admin/finance" && request.method === "GET") {
+    if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
+    const days = Math.min(Math.max(int(url.searchParams.get("days"), 30), 1), 365);
+    const since = new Date(Date.now() - days * 86400000).toISOString();
+    const summary = await env.DOLARY_DB.prepare(
+      "SELECT COUNT(*) AS transactions, COALESCE(SUM(CASE WHEN status = 'success' THEN amount_iqd ELSE 0 END), 0) AS revenue_iqd, COALESCE(SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END), 0) AS successful_payments, COALESCE(SUM(CASE WHEN status IN ('pending','otp_sent') THEN 1 ELSE 0 END), 0) AS pending_payments, COALESCE(SUM(CASE WHEN status IN ('failed','expired','cancelled') THEN 1 ELSE 0 END), 0) AS failed_payments FROM payment_transactions WHERE created_at >= ?"
+    ).bind(since).first();
+    const byPlan = await env.DOLARY_DB.prepare(
+      "SELECT p.id, p.slug, p.name, COUNT(t.id) AS payments, COALESCE(SUM(CASE WHEN t.status = 'success' THEN t.amount_iqd ELSE 0 END), 0) AS revenue_iqd FROM payment_transactions t INNER JOIN subscriptions s ON s.id = t.subscription_id INNER JOIN plans p ON p.id = s.plan_id WHERE t.created_at >= ? GROUP BY p.id, p.slug, p.name ORDER BY revenue_iqd DESC"
+    ).bind(since).all();
+    const byProvider = await env.DOLARY_DB.prepare(
+      "SELECT provider, COUNT(*) AS transactions, COALESCE(SUM(CASE WHEN status = 'success' THEN amount_iqd ELSE 0 END), 0) AS revenue_iqd FROM payment_transactions WHERE created_at >= ? GROUP BY provider ORDER BY revenue_iqd DESC"
+    ).bind(since).all();
+    return commercialJson({ ok: true, days, summary, by_plan: byPlan.results, by_provider: byProvider.results }, 200, origin, env);
+  }
+
   if (path === "/api/v1/admin/analytics" && request.method === "GET") {
     if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
     const metric = text(url.searchParams.get("metric"), 60);
