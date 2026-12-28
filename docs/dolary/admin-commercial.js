@@ -262,6 +262,10 @@
       campaignForm.reset();
       campaignFormStatus.textContent = 'اختر نشاطًا لديه اشتراك مفعّل ثم جهّز الحملة.';
       campaignPreview.classList.add('hidden');
+      if (campaignPreviewImg.dataset.objectUrl) {
+        URL.revokeObjectURL(campaignPreviewImg.dataset.objectUrl);
+        delete campaignPreviewImg.dataset.objectUrl;
+      }
       setDefaultCampaignDates();
       populateCampaignBusinesses(window.__dolaryCommercialBusinesses || [], window.__dolaryCommercialSubscriptions || []);
     }
@@ -292,6 +296,34 @@
   }
 
   function updateCampaignPreview() {
+    const file = campaignCreativeFile && campaignCreativeFile.files ? campaignCreativeFile.files[0] : null;
+    if (campaignPreviewImg.dataset.objectUrl) {
+      URL.revokeObjectURL(campaignPreviewImg.dataset.objectUrl);
+      delete campaignPreviewImg.dataset.objectUrl;
+    }
+
+    if (file) {
+      const allowed = new Set(['image/jpeg', 'image/png', 'image/webp']);
+      if (!allowed.has(file.type)) {
+        campaignPreview.classList.add('hidden');
+        campaignPreviewImg.removeAttribute('src');
+        campaignFormStatus.textContent = 'الصورة لازم تكون JPG أو PNG أو WebP.';
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        campaignPreview.classList.add('hidden');
+        campaignPreviewImg.removeAttribute('src');
+        campaignFormStatus.textContent = 'حجم الصورة لازم يكون 5MB أو أقل.';
+        return;
+      }
+      const objectUrl = URL.createObjectURL(file);
+      campaignPreviewImg.dataset.objectUrl = objectUrl;
+      campaignPreviewImg.onload = () => campaignPreview.classList.remove('hidden');
+      campaignPreviewImg.onerror = () => campaignPreview.classList.add('hidden');
+      campaignPreviewImg.src = objectUrl;
+      return;
+    }
+
     const url = String(campaignCreativeUrl.value || '').trim();
     if (!/^https?:\/\/.+/i.test(url)) {
       campaignPreview.classList.add('hidden');
@@ -470,6 +502,8 @@
     event.preventDefault();
     const startsAt = toIso(campaignStarts.value);
     const endsAt = toIso(campaignEnds.value);
+    const file = campaignCreativeFile && campaignCreativeFile.files ? campaignCreativeFile.files[0] : null;
+
     if (!campaignBusiness.value || !campaignName.value.trim() || !startsAt || !endsAt) {
       campaignFormStatus.textContent = 'كمّل بيانات الإعلان والتواريخ أولاً.';
       return;
@@ -478,26 +512,40 @@
       campaignFormStatus.textContent = 'تاريخ النهاية لازم يكون بعد تاريخ البداية.';
       return;
     }
+    if (file) {
+      if (!new Set(['image/jpeg', 'image/png', 'image/webp']).has(file.type)) {
+        campaignFormStatus.textContent = 'الصورة لازم تكون JPG أو PNG أو WebP.';
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        campaignFormStatus.textContent = 'حجم الصورة لازم يكون 5MB أو أقل.';
+        return;
+      }
+    }
 
-    campaignFormStatus.textContent = 'جارٍ حفظ وجدولة الإعلان…';
+    campaignFormStatus.textContent = file ? 'جارٍ رفع الصورة وإنشاء الحملة…' : 'جارٍ حفظ وجدولة الإعلان…';
     const button = campaignForm.querySelector('button[type="submit"]');
     button.disabled = true;
 
     try {
+      const body = new FormData();
+      body.append('business_id', campaignBusiness.value);
+      body.append('name', campaignName.value.trim());
+      body.append('placement', campaignPlacement.value);
+      body.append('target_province_slug', campaignProvince.value || '');
+      body.append('target_district', campaignDistrict.value.trim() || '');
+      body.append('target_platform', campaignPlatform.value);
+      body.append('starts_at', startsAt);
+      body.append('ends_at', endsAt);
+      if (file) {
+        body.append('creative_file', file, file.name);
+      } else if (campaignCreativeUrl.value.trim()) {
+        body.append('creative_url', campaignCreativeUrl.value.trim());
+      }
+
       const result = await api('/admin/campaigns', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          business_id: campaignBusiness.value,
-          name: campaignName.value.trim(),
-          placement: campaignPlacement.value,
-          creative_url: campaignCreativeUrl.value.trim() || null,
-          target_province_slug: campaignProvince.value || null,
-          target_district: campaignDistrict.value.trim() || null,
-          target_platform: campaignPlatform.value,
-          starts_at: startsAt,
-          ends_at: endsAt
-        })
+        body
       });
 
       campaignFormStatus.textContent = 'تم إنشاء الحملة. الحالة الآن: مجدول. اضغط «نشر الآن» بعد التأكد من التصميم.';
@@ -607,6 +655,7 @@
   if (campaignCancel) campaignCancel.addEventListener('click', () => toggleCampaignForm(false));
   if (campaignForm) campaignForm.addEventListener('submit', createCampaign);
   if (campaignCreativeUrl) campaignCreativeUrl.addEventListener('input', updateCampaignPreview);
+  if (campaignCreativeFile) campaignCreativeFile.addEventListener('change', updateCampaignPreview);
 
   passwordEl.addEventListener('input', () => { loaded = false; });
   passwordEl.addEventListener('change', () => {

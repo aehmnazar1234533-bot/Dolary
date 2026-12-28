@@ -948,7 +948,17 @@ async function api(request, env) {
           <option value="baghdad">بغداد</option><option value="basra">البصرة</option><option value="mosul">الموصل</option><option value="erbil">أربيل</option><option value="slemani">السليمانية</option><option value="duhok">دهوك</option><option value="kirkuk">كركوك</option><option value="anbar">الأنبار</option><option value="diyala">ديالى</option><option value="saladin">صلاح الدين</option><option value="najaf">النجف</option><option value="karbala">كربلاء</option><option value="babylon">بابل</option><option value="wasit">واسط</option><option value="qadisiyah">القادسية</option><option value="maysan">ميسان</option><option value="dhi-qar">ذي قار</option><option value="muthanna">المثنى</option><option value="halabja">حلبجة</option>
         </select></div>
         <div><label for="campaignDistrict">القضاء / المنطقة</label><input id="campaignDistrict" maxlength="120" placeholder="اختياري"></div>
-        <div class="campaign-span"><label for="campaignCreativeUrl">رابط صورة الإعلان</label><input id="campaignCreativeUrl" type="url" maxlength="500" placeholder="https://.../ad.jpg"><div id="campaignPreview" class="campaign-preview hidden"><img id="campaignPreviewImg" alt="معاينة الإعلان"></div><small class="campaign-help">يفضل صورة أفقية واضحة. إذا تركتها فارغة يظهر الإعلان بتصميم النشاط الافتراضي.</small></div>
+        <div class="campaign-span">
+          <label for="campaignCreativeFile">صورة الإعلان</label>
+          <input id="campaignCreativeFile" type="file" accept="image/jpeg,image/png,image/webp">
+          <div id="campaignPreview" class="campaign-preview hidden"><img id="campaignPreviewImg" alt="معاينة الإعلان"></div>
+          <small class="campaign-help">ارفع JPG أو PNG أو WebP بحد أقصى 5MB. يمكنك أيضًا استخدام رابط صورة مباشر كبديل.</small>
+        </div>
+        <div class="campaign-span">
+          <label for="campaignCreativeUrl">رابط صورة بديل</label>
+          <input id="campaignCreativeUrl" type="url" maxlength="500" placeholder="https://.../ad.jpg">
+          <small class="campaign-help">إذا اخترت صورة من الجهاز، تكون هي المعتمدة وتسبق الرابط.</small>
+        </div>
         <div><label for="campaignStarts">تاريخ البداية *</label><input id="campaignStarts" type="datetime-local" required></div>
         <div><label for="campaignEnds">تاريخ النهاية *</label><input id="campaignEnds" type="datetime-local" required></div>
       </div>

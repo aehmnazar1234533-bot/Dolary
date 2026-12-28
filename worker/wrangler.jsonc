@@ -31,6 +31,10 @@
     {
       "binding": "PUSH_STORE",
       "id": "7cec9d4d08734279ad5ec94ee5b5967e"
+    },
+    {
+      "binding": "COMMERCIAL_AD_ASSETS",
+      "id": "666d38acbaee499fac91574837a95db1"
     }
   ],
   "observability": {
