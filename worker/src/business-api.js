@@ -56,6 +56,22 @@ function adminAuthorized(request, env) {
   return Boolean(env.ADMIN_PASSWORD && password === env.ADMIN_PASSWORD);
 }
 
+async function activateSubscriptionFromPayment(env, subscriptionId, now) {
+  const subscription = await env.DOLARY_DB.prepare(
+    "SELECT s.id, s.status, p.billing_period FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.id = ? LIMIT 1"
+  ).bind(subscriptionId).first();
+  if (!subscription || subscription.status !== "pending") return false;
+
+  const end = new Date(now);
+  if (subscription.billing_period === "yearly") end.setUTCFullYear(end.getUTCFullYear() + 1);
+  else end.setUTCMonth(end.getUTCMonth() + 1);
+
+  await env.DOLARY_DB.prepare(
+    "UPDATE subscriptions SET status = 'active', starts_at = COALESCE(starts_at, ?), ends_at = COALESCE(ends_at, ?), paid_at = COALESCE(paid_at, ?), activated_at = COALESCE(activated_at, ?), updated_at = ? WHERE id = ? AND status = 'pending'"
+  ).bind(now, end.toISOString(), now, now, now, subscriptionId).run();
+  return true;
+}
+
 async function audit(env, actor, action, entityType, entityId, metadata = {}) {
   await env.DOLARY_DB.prepare(
     "INSERT INTO audit_log (id, actor, action, entity_type, entity_id, metadata_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
@@ -305,9 +321,7 @@ export async function commercialApi(request, env, origin) {
         "UPDATE payment_transactions SET status = ?, provider_status = ?, updated_at = ?, completed_at = CASE WHEN ? = 'success' THEN COALESCE(completed_at, ?) ELSE completed_at END WHERE id = ?"
       ).bind(status, String(rawStatus), now, status, now, tx.id).run();
       if (status === "success") {
-        await env.DOLARY_DB.prepare(
-          "UPDATE subscriptions SET status = 'active', starts_at = COALESCE(starts_at, ?), ends_at = CASE WHEN ends_at IS NULL THEN datetime(?, '+1 month') ELSE ends_at END, paid_at = COALESCE(paid_at, ?), activated_at = COALESCE(activated_at, ?), updated_at = ? WHERE id = ? AND status = 'pending'"
-        ).bind(now, now, now, now, now, tx.subscription_id).run();
+        await activateSubscriptionFromPayment(env, tx.subscription_id, now);
       }
       return commercialJson({ ok: true, status, provider_status: rawStatus, transaction: payload }, 200, origin, env);
     } catch (error) {
@@ -346,9 +360,7 @@ export async function commercialApi(request, env, origin) {
       ).bind(providerTransactionId, status, rawStatus, eventId, now, status, now, tx.id).run();
 
       if (status === "success") {
-        await env.DOLARY_DB.prepare(
-          "UPDATE subscriptions SET status = 'active', starts_at = COALESCE(starts_at, ?), ends_at = CASE WHEN ends_at IS NULL THEN datetime(?, '+1 month') ELSE ends_at END, paid_at = COALESCE(paid_at, ?), activated_at = COALESCE(activated_at, ?), updated_at = ? WHERE id = ? AND status = 'pending'"
-        ).bind(now, now, now, now, now, tx.subscription_id).run();
+        await activateSubscriptionFromPayment(env, tx.subscription_id, now);
       } else if (["failed", "expired", "refunded"].includes(status)) {
         await env.DOLARY_DB.prepare(
           "UPDATE subscriptions SET status = CASE WHEN status = 'active' AND ? = 'refunded' THEN 'past_due' ELSE status END, updated_at = ? WHERE id = ?"
