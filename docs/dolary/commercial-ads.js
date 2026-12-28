@@ -183,12 +183,38 @@
       head.append(name,price);
       var features=document.createElement('div');
       features.className='commercial-plan-features';
-      var feature=document.createElement('span');
-      feature.textContent='إعلان تجاري داخل دولاري';
-      features.appendChild(feature);
-      var targeting=document.createElement('span');
-      targeting.textContent='استهداف حسب المحافظة';
-      features.appendChild(targeting);
+      var planId=String(plan&&plan.id||'').replace(/^plan-/,'');
+      var featureMap={
+        starter:[
+          'يظهر على موقع دولاري + تطبيق دولاري',
+          'ظهور حسب المحافظة',
+          'عرض اسم النشاط ونوعه',
+          'صورة الإعلان',
+          'إحصائيات المشاهدات والنقرات'
+        ],
+        featured:[
+          'يظهر على موقع دولاري + تطبيق دولاري',
+          'أولوية ظهور أعلى',
+          'استهداف المحافظة والمنطقة',
+          'ظهور في أكثر من موضع',
+          'صورة الإعلان',
+          'إحصائيات متقدمة للمشاهدات والنقرات'
+        ],
+        premium:[
+          'يظهر على موقع دولاري + تطبيق دولاري',
+          'أولوية ظهور قصوى',
+          'استهداف دقيق للمحافظة والمنطقة',
+          'ظهور في أبرز مواضع الإعلانات',
+          'صورة إعلان مميزة',
+          'تقارير متقدمة للحملة',
+          'أولوية بالتفعيل والإدارة'
+        ]
+      };
+      (featureMap[planId]||featureMap.starter).forEach(function(text){
+        var feature=document.createElement('span');
+        feature.textContent=text;
+        features.appendChild(feature);
+      });
       var note=document.createElement('small');
       note.textContent='الدفع والتفعيل يتمان يدوياً عبر واتساب بعد مراجعة الطلب.';
       card.append(head,features,note);
