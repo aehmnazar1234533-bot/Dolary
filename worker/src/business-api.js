@@ -651,22 +651,44 @@ export async function commercialApi(request, env, origin) {
     }
     const now = new Date();
     const date = now.toISOString().slice(0, 10);
-    const statements = [];
+    let accepted = 0;
+
     for (const event of events) {
       const metric = text(event?.metric, 60);
       if (!metric || !EVENT_METRICS.has(metric)) continue;
       const entityType = text(event?.entity_type, 40) || "";
       const entityId = text(event?.entity_id, 120) || "";
       const province = text(event?.province_slug, 80) || "";
-      const value = Math.min(Math.max(int(event?.value, 1), 1), 100);
-      statements.push(
-        env.DOLARY_DB.prepare(
-          "INSERT INTO analytics_daily (event_date, metric, entity_type, entity_id, province_slug, value, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(event_date, metric, entity_type, entity_id, province_slug) DO UPDATE SET value = value + excluded.value, updated_at = excluded.updated_at"
-        ).bind(date, metric, entityType, entityId, province, value, now.toISOString())
-      );
+      const eventId = text(event?.event_id, 160) || ("legacy:" + crypto.randomUUID());
+      const value = Math.min(Math.max(int(event?.value, 1), 1), 5);
+      if (!entityId) continue;
+
+      let valid = false;
+      if (["ad_impression", "ad_click", "campaign_view", "campaign_click"].includes(metric) && entityType === "campaign") {
+        const campaign = await env.DOLARY_DB.prepare(
+          "SELECT c.id FROM ad_campaigns c INNER JOIN businesses b ON b.id = c.business_id AND b.status = 'approved' WHERE c.id = ? AND c.status = 'active' AND c.starts_at <= ? AND c.ends_at > ? AND EXISTS (SELECT 1 FROM subscriptions s WHERE s.business_id = c.business_id AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ?) LIMIT 1"
+        ).bind(entityId, now.toISOString(), now.toISOString(), now.toISOString(), now.toISOString()).first();
+        valid = Boolean(campaign);
+      } else if (["business_view", "phone_click", "whatsapp_click"].includes(metric) && entityType === "business") {
+        const business = await env.DOLARY_DB.prepare(
+          "SELECT b.id FROM businesses b WHERE b.id = ? AND b.status = 'approved' AND EXISTS (SELECT 1 FROM subscriptions s WHERE s.business_id = b.id AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ?) LIMIT 1"
+        ).bind(entityId, now.toISOString(), now.toISOString()).first();
+        valid = Boolean(business);
+      }
+      if (!valid) continue;
+
+      const dedup = await env.DOLARY_DB.prepare(
+        "INSERT OR IGNORE INTO analytics_event_dedup (event_id, metric, entity_type, entity_id, created_at) VALUES (?, ?, ?, ?, ?)"
+      ).bind(eventId, metric, entityType, entityId, now.toISOString()).run();
+      if (!dedup.meta?.changes) continue;
+
+      await env.DOLARY_DB.prepare(
+        "INSERT INTO analytics_daily (event_date, metric, entity_type, entity_id, province_slug, value, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(event_date, metric, entity_type, entity_id, province_slug) DO UPDATE SET value = value + excluded.value, updated_at = excluded.updated_at"
+      ).bind(date, metric, entityType, entityId, province, value, now.toISOString()).run();
+      accepted += 1;
     }
-    if (statements.length) await env.DOLARY_DB.batch(statements);
-    return commercialJson({ ok: true, accepted: statements.length }, 202, origin, env);
+
+    return commercialJson({ ok: true, accepted }, 202, origin, env);
   }
 
   if (path === "/api/v1/admin/businesses" && request.method === "GET") {
