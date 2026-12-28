@@ -120,9 +120,18 @@
     }catch(_){fillCategorySelect(typeSelect,Object.keys(labelMap).map(function(slug){return{slug:slug,name_ar:labelMap[slug]};}));}
     var provinceSource=document.getElementById('provinceSelect');
     if(provinceSource&&province){
-      Array.prototype.slice.call(provinceSource.options).forEach(function(opt){var clone=opt.cloneNode(true);province.appendChild(clone);});
-      if(province.options.length)province.value=provinceSource.value||province.options[0].value;
+      function syncJoinProvinces(){
+        var current=provinceSource.value||'baghdad';
+        province.replaceChildren();
+        Array.prototype.slice.call(provinceSource.options).forEach(function(opt){province.appendChild(opt.cloneNode(true));});
+        if(province.options.length)province.value=Array.prototype.some.call(province.options,function(opt){return opt.value===current;})?current:province.options[0].value;
+      }
+      syncJoinProvinces();
       provinceSource.addEventListener('change',function(){province.value=provinceSource.value;});
+      if('MutationObserver' in window){
+        var po=new MutationObserver(syncJoinProvinces);
+        po.observe(provinceSource,{childList:true});
+      }
     }
     form.addEventListener('submit',async function(e){
       e.preventDefault();
