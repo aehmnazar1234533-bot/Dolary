@@ -1,4 +1,4 @@
-const BUSINESS_TYPES = new Set(["exchange", "gold", "electronics", "other"]);
+const BUSINESS_TYPES = new Set(["clothing", "perfume", "electronics", "restaurant", "beauty", "furniture", "automotive", "retail", "services", "other"]);
 const BUSINESS_STATUSES = new Set(["pending", "approved", "rejected", "suspended"]);
 const AD_PLACEMENTS = new Set(["home_top", "home_middle", "province_top", "business_list", "business_detail", "favorites"]);
 const AD_PLATFORMS = new Set(["all", "web", "android"]);
@@ -195,10 +195,8 @@ export async function commercialApi(request, env, origin) {
     if (platform !== "all" && !AD_PLATFORMS.has(platform)) {
       return commercialJson({ ok: false, error: "invalid_platform" }, 400, origin, env);
     }
-    const params = [now, now, now, platform, platform];
-    let sql = "SELECT id, business_id, name, placement, creative_url, target_province_slug, target_district, target_platform, starts_at, ends_at FROM ad_campaigns WHERE status = 'active' AND starts_at <= ? AND ends_at > ? AND (target_platform = 'all' OR target_platform = ?) AND (target_platform = 'all' OR target_platform = ?)";
-    params[3] = platform;
-    params[4] = platform;
+    const params = [now, now, platform];
+    let sql = "SELECT id, business_id, name, placement, creative_url, target_province_slug, target_district, target_platform, starts_at, ends_at FROM ad_campaigns WHERE status = 'active' AND starts_at <= ? AND ends_at > ? AND (target_platform = 'all' OR target_platform = ?)";
     if (placement && AD_PLACEMENTS.has(placement)) { sql += " AND placement = ?"; params.push(placement); }
     if (province) { sql += " AND (target_province_slug IS NULL OR target_province_slug = ?)"; params.push(province); }
     sql += " ORDER BY starts_at DESC LIMIT 20";
