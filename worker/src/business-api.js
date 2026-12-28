@@ -1244,6 +1244,61 @@ export async function commercialApi(request, env, origin) {
     return commercialJson({ ok: true, days, summary, by_plan: byPlan.results, by_provider: byProvider.results }, 200, origin, env);
   }
 
+  if (path === "/api/v1/admin/reports/campaigns" && request.method === "GET") {
+    if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
+    const days = Math.min(Math.max(int(url.searchParams.get("days"), 30), 1), 365);
+    const since = new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10);
+    const businessId = text(url.searchParams.get("business_id"), 120);
+    const province = text(url.searchParams.get("province"), 80);
+    const campaignId = text(url.searchParams.get("campaign_id"), 120);
+
+    const campaignParams = [since];
+    let campaignSql = "SELECT c.id, c.business_id, b.name AS business_name, b.province_slug, c.name, c.placement, c.target_province_slug, c.target_district, c.starts_at, c.ends_at, c.status, COALESCE(SUM(CASE WHEN a.metric = 'ad_impression' THEN a.value ELSE 0 END),0) AS impressions, COALESCE(SUM(CASE WHEN a.metric = 'ad_click' THEN a.value ELSE 0 END),0) AS clicks FROM ad_campaigns c INNER JOIN businesses b ON b.id = c.business_id LEFT JOIN analytics_daily a ON a.entity_type = 'campaign' AND a.entity_id = c.id AND a.event_date >= ? WHERE 1 = 1";
+    if (businessId) { campaignSql += " AND c.business_id = ?"; campaignParams.push(businessId); }
+    if (province) { campaignSql += " AND (b.province_slug = ? OR c.target_province_slug = ?)"; campaignParams.push(province, province); }
+    if (campaignId) { campaignSql += " AND c.id = ?"; campaignParams.push(campaignId); }
+    campaignSql += " GROUP BY c.id, c.business_id, b.name, b.province_slug, c.name, c.placement, c.target_province_slug, c.target_district, c.starts_at, c.ends_at, c.status ORDER BY impressions DESC LIMIT 500";
+    const campaignRows = await env.DOLARY_DB.prepare(campaignSql).bind(...campaignParams).all();
+
+    const campaigns = (campaignRows.results || []).map(row => ({
+      ...row,
+      ctr: Number(row.impressions) > 0 ? Number((Number(row.clicks) / Number(row.impressions) * 100).toFixed(2)) : 0
+    }));
+
+    const businessParams = [since];
+    let businessSql = "SELECT b.id, b.name, b.province_slug, COALESCE(SUM(CASE WHEN a.metric = 'business_view' THEN a.value ELSE 0 END),0) AS business_views, COALESCE(SUM(CASE WHEN a.metric = 'phone_click' THEN a.value ELSE 0 END),0) AS phone_clicks, COALESCE(SUM(CASE WHEN a.metric = 'whatsapp_click' THEN a.value ELSE 0 END),0) AS whatsapp_clicks FROM businesses b LEFT JOIN analytics_daily a ON a.entity_type = 'business' AND a.entity_id = b.id AND a.event_date >= ? WHERE 1 = 1";
+    if (businessId) { businessSql += " AND b.id = ?"; businessParams.push(businessId); }
+    if (province) { businessSql += " AND b.province_slug = ?"; businessParams.push(province); }
+    businessSql += " GROUP BY b.id, b.name, b.province_slug ORDER BY business_views DESC LIMIT 200";
+    const businessRows = await env.DOLARY_DB.prepare(businessSql).bind(...businessParams).all();
+
+    const placementRows = await env.DOLARY_DB.prepare(
+      "SELECT c.placement, COALESCE(SUM(CASE WHEN a.metric = 'ad_impression' THEN a.value ELSE 0 END),0) AS impressions, COALESCE(SUM(CASE WHEN a.metric = 'ad_click' THEN a.value ELSE 0 END),0) AS clicks FROM ad_campaigns c LEFT JOIN analytics_daily a ON a.entity_type = 'campaign' AND a.entity_id = c.id AND a.event_date >= ? GROUP BY c.placement ORDER BY impressions DESC LIMIT 20"
+    ).bind(since).all();
+
+    const provinceRows = await env.DOLARY_DB.prepare(
+      "SELECT province_slug, COALESCE(SUM(CASE WHEN metric = 'ad_impression' THEN value ELSE 0 END),0) AS impressions, COALESCE(SUM(CASE WHEN metric = 'ad_click' THEN value ELSE 0 END),0) AS clicks FROM analytics_daily WHERE event_date >= ? AND entity_type = 'campaign' GROUP BY province_slug ORDER BY impressions DESC LIMIT 20"
+    ).bind(since).all();
+
+    const totals = campaigns.reduce((acc, row) => {
+      acc.impressions += Number(row.impressions || 0);
+      acc.clicks += Number(row.clicks || 0);
+      return acc;
+    }, { impressions: 0, clicks: 0 });
+    totals.ctr = totals.impressions > 0 ? Number((totals.clicks / totals.impressions * 100).toFixed(2)) : 0;
+
+    return commercialJson({
+      ok: true,
+      days,
+      since,
+      totals,
+      campaigns,
+      business_engagement: businessRows.results || [],
+      by_placement: placementRows.results || [],
+      by_province: provinceRows.results || []
+    }, 200, origin, env);
+  }
+
   if (path === "/api/v1/admin/analytics" && request.method === "GET") {
     if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
     const metric = text(url.searchParams.get("metric"), 60);
