@@ -726,7 +726,7 @@
       const [requestsData, subscriptionsData, businessesData, campaignsData, analyticsData, financeData, plansData, reportData] = await Promise.all([
         api('/admin/join-requests'),
         api('/admin/subscriptions'),
-        api('/admin/businesses?status=approved'),
+        api('/admin/businesses'),
         api('/admin/campaigns'),
         api('/admin/analytics'),
         api('/admin/finance?days=30'),
