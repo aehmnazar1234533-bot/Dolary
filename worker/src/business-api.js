@@ -271,6 +271,89 @@ export async function commercialApi(request, env, origin) {
     return commercialJson({ ok: true, status }, 200, origin, env);
   }
 
+  const joinApproval = path.match(/^\\/api\\/v1\\/admin\\/join-requests\\/([^/]+)\\/status$/);
+  if (joinApproval && request.method === "PATCH") {
+    if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
+    const data = await bodyJson(request);
+    const status = text(data?.status, 30);
+    if (!["approved", "rejected"].includes(status)) {
+      return commercialJson({ ok: false, error: "invalid_join_status" }, 400, origin, env);
+    }
+    const joinRequest = await env.DOLARY_DB.prepare(
+      "SELECT * FROM business_join_requests WHERE id = ? LIMIT 1"
+    ).bind(joinApproval[1]).first();
+    if (!joinRequest) return commercialJson({ ok: false, error: "join_request_not_found" }, 404, origin, env);
+    if (joinRequest.status !== "pending") {
+      return commercialJson({ ok: false, error: "join_request_already_processed" }, 409, origin, env);
+    }
+
+    const now = new Date().toISOString();
+    let businessId = null;
+    let slug = null;
+    if (status === "approved") {
+      businessId = id("business");
+      slug = (slugify(joinRequest.name) || businessId) + "-" + crypto.randomUUID().slice(0, 8);
+      await env.DOLARY_DB.prepare(
+        "INSERT INTO businesses (id, slug, name, type, province_slug, district, address, phone, whatsapp, verified, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'approved', ?, ?)"
+      ).bind(
+        businessId, slug, joinRequest.name, joinRequest.type, joinRequest.province_slug,
+        joinRequest.district, joinRequest.address, joinRequest.phone, joinRequest.whatsapp, now, now
+      ).run();
+    }
+
+    await env.DOLARY_DB.prepare(
+      "UPDATE business_join_requests SET status = ?, business_id = ?, updated_at = ? WHERE id = ?"
+    ).bind(status, businessId, now, joinApproval[1]).run();
+    await audit(env, "admin", "join_request_status_changed", "business_join_request", joinApproval[1], {
+      status, business_id: businessId
+    });
+    return commercialJson({ ok: true, status, business_id: businessId, slug }, 200, origin, env);
+  }
+
+  if (path === "/api/v1/admin/campaigns" && request.method === "GET") {
+    if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
+    const status = text(url.searchParams.get("status"), 30);
+    const params = [];
+    let sql = "SELECT * FROM ad_campaigns";
+    if (status && ["draft", "scheduled", "active", "paused", "completed", "cancelled"].includes(status)) {
+      sql += " WHERE status = ?";
+      params.push(status);
+    }
+    sql += " ORDER BY created_at DESC LIMIT 200";
+    const result = await env.DOLARY_DB.prepare(sql).bind(...params).all();
+    return commercialJson({ ok: true, campaigns: result.results }, 200, origin, env);
+  }
+
+  const campaignStatus = path.match(/^\\/api\\/v1\\/admin\\/campaigns\\/([^/]+)\\/status$/);
+  if (campaignStatus && request.method === "PATCH") {
+    if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
+    const data = await bodyJson(request);
+    const status = text(data?.status, 30);
+    if (!["draft", "scheduled", "active", "paused", "completed", "cancelled"].includes(status)) {
+      return commercialJson({ ok: false, error: "invalid_campaign_status" }, 400, origin, env);
+    }
+    const now = new Date().toISOString();
+    const result = await env.DOLARY_DB.prepare(
+      "UPDATE ad_campaigns SET status = ?, updated_at = ? WHERE id = ?"
+    ).bind(status, now, campaignStatus[1]).run();
+    if (!result.meta?.changes) return commercialJson({ ok: false, error: "campaign_not_found" }, 404, origin, env);
+    await audit(env, "admin", "campaign_status_changed", "campaign", campaignStatus[1], { status });
+    return commercialJson({ ok: true, status }, 200, origin, env);
+  }
+
+  if (path === "/api/v1/admin/analytics" && request.method === "GET") {
+    if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
+    const metric = text(url.searchParams.get("metric"), 60);
+    const province = text(url.searchParams.get("province"), 80);
+    const params = [];
+    let sql = "SELECT event_date, metric, entity_type, entity_id, province_slug, value FROM analytics_daily WHERE 1 = 1";
+    if (metric && EVENT_METRICS.has(metric)) { sql += " AND metric = ?"; params.push(metric); }
+    if (province) { sql += " AND province_slug = ?"; params.push(province); }
+    sql += " ORDER BY event_date DESC LIMIT 500";
+    const result = await env.DOLARY_DB.prepare(sql).bind(...params).all();
+    return commercialJson({ ok: true, analytics: result.results }, 200, origin, env);
+  }
+
   const campaign = path.match(/^\/api\/v1\/admin\/campaigns(?:\/([^/]+))?$/);
   if (campaign && request.method === "POST") {
     if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
