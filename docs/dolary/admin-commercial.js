@@ -120,7 +120,7 @@
 
       const badge = document.createElement('span');
       badge.className = 'commercial-badge';
-      badge.textContent = request.status || 'pending';
+      badge.textContent = ({pending:'قيد المراجعة',approved:'تمت الموافقة',rejected:'مرفوض'})[request.status] || request.status || 'قيد المراجعة';
 
       head.append(left, badge);
       item.append(head);
@@ -191,7 +191,7 @@
 
       const badge = document.createElement('span');
       badge.className = 'commercial-badge';
-      badge.textContent = subscription.status;
+      badge.textContent = ({pending:'بانتظار الدفع',active:'فعّال',past_due:'متأخر',cancelled:'ملغى',expired:'منتهي'})[subscription.status] || subscription.status;
 
       head.append(title, badge);
       item.append(head);
@@ -351,7 +351,7 @@
     province_top: 'صفحة المحافظة', favorites: 'المفضلة', business_list: 'قائمة الأنشطة',
     business_detail: 'صفحة النشاط'
   };
-  const PLATFORM_NAMES = {all: 'الكل', web: 'الويب', android: 'Android'};
+  const PLATFORM_NAMES = {all: 'الموقع + التطبيق', web: 'الموقع', android: 'التطبيق'};
 
   function formatDate(value) {
     const date = new Date(value);
@@ -526,8 +526,12 @@
     const endsAt = toIso(campaignEnds.value);
     const file = campaignCreativeFile && campaignCreativeFile.files ? campaignCreativeFile.files[0] : null;
 
-    if (!campaignBusiness.value || !campaignName.value.trim() || !startsAt || !endsAt) {
-      campaignFormStatus.textContent = 'كمّل بيانات الإعلان والتواريخ أولاً.';
+    const selectedPlacements = Array.from(campaignPlacement.options)
+      .filter((option) => option.selected)
+      .map((option) => option.value)
+      .filter(Boolean);
+    if (!campaignBusiness.value || !campaignName.value.trim() || !startsAt || !endsAt || !selectedPlacements.length) {
+      campaignFormStatus.textContent = 'كمّل بيانات الإعلان واختر مكان ظهور واحد على الأقل.';
       return;
     }
     if (new Date(endsAt) <= new Date(startsAt)) {
@@ -553,10 +557,10 @@
       const body = new FormData();
       body.append('business_id', campaignBusiness.value);
       body.append('name', campaignName.value.trim());
-      body.append('placement', campaignPlacement.value);
+      body.append('placements', JSON.stringify(selectedPlacements));
       body.append('target_province_slug', campaignProvince.value || '');
       body.append('target_district', campaignDistrict.value.trim() || '');
-      body.append('target_platform', campaignPlatform.value);
+      body.append('target_platform', 'all');
       body.append('starts_at', startsAt);
       body.append('ends_at', endsAt);
       if (file) {
@@ -570,14 +574,22 @@
         body
       });
 
-      campaignFormStatus.textContent = 'تم إنشاء الحملة. الحالة الآن: مجدول. اضغط «نشر الآن» بعد التأكد من التصميم.';
+      const createdCount = Number(result && result.placement_count || selectedPlacements.length || 1);
+      campaignFormStatus.textContent = 'تم إنشاء ' + createdCount + ' مواضع إعلانية. الحالة الآن: مجدول.';
       toggleCampaignForm(false);
       await loadCommercial();
-      if (result && result.id) {
-        commercialStatus.textContent = 'تم إنشاء الحملة بنجاح.';
+      if (result && result.ids) {
+        commercialStatus.textContent = 'تم إنشاء الحملة و' + result.ids.length + ' مواضع ظهور بنجاح.';
       }
     } catch (error) {
-      campaignFormStatus.textContent = 'فشل إنشاء الحملة: ' + error.message;
+      const messages = {
+        plan_placement_limit: 'الخطة الحالية لا تسمح بهذا العدد من مواضع الظهور.',
+        subscription_required: 'لا يوجد اشتراك مفعّل لهذا النشاط.',
+        business_not_approved: 'النشاط غير معتمد حالياً.',
+        invalid_campaign: 'بيانات الحملة غير صحيحة.',
+        placement_required: 'اختر مكان ظهور واحد على الأقل.'
+      };
+      campaignFormStatus.textContent = 'فشل إنشاء الحملة: ' + (messages[error.message] || error.message);
     } finally {
       button.disabled = false;
     }
