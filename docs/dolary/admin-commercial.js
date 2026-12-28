@@ -21,6 +21,7 @@
   const campaignProvince = document.getElementById('campaignProvince');
   const campaignDistrict = document.getElementById('campaignDistrict');
   const campaignCreativeUrl = document.getElementById('campaignCreativeUrl');
+  const campaignCreativeFile = document.getElementById('campaignCreativeFile');
   const campaignStarts = document.getElementById('campaignStarts');
   const campaignEnds = document.getElementById('campaignEnds');
   const campaignPreview = document.getElementById('campaignPreview');
@@ -34,6 +35,10 @@
   const API = '/api/v1';
   let loaded = false;
   let busy = false;
+  let editingCampaignId = null;
+  const managementPanel = document.createElement('section');
+  managementPanel.className = 'commercial-management-live';
+  commercialPanel.appendChild(managementPanel);
 
   function money(value) {
     return Number(value || 0).toLocaleString('en-US') + ' د.ع';
@@ -259,6 +264,7 @@
   function toggleCampaignForm(open) {
     campaignFormWrap.classList.toggle('hidden', !open);
     if (open) {
+      editingCampaignId = null;
       campaignForm.reset();
       Array.from(campaignPlacement.options).forEach((option, index) => { option.selected = index === 1; });
       campaignFormStatus.textContent = 'اختر نشاطًا لديه اشتراك مفعّل ثم حدد أماكن الظهور.';
@@ -270,6 +276,25 @@
       setDefaultCampaignDates();
       populateCampaignBusinesses(window.__dolaryCommercialBusinesses || [], window.__dolaryCommercialSubscriptions || []);
     }
+  }
+
+  function openCampaignEditor(campaign) {
+    editingCampaignId = campaign.id;
+    campaignFormWrap.classList.remove('hidden');
+    populateCampaignBusinesses(window.__dolaryCommercialBusinesses || [], window.__dolaryCommercialSubscriptions || []);
+    campaignBusiness.value = campaign.business_id || '';
+    campaignName.value = campaign.name || '';
+    campaignProvince.value = campaign.target_province_slug || '';
+    campaignDistrict.value = campaign.target_district || '';
+    campaignCreativeUrl.value = campaign.creative_url || '';
+    campaignStarts.value = campaign.starts_at ? new Date(campaign.starts_at).toISOString().slice(0,16) : '';
+    campaignEnds.value = campaign.ends_at ? new Date(campaign.ends_at).toISOString().slice(0,16) : '';
+    Array.from(campaignPlacement.options).forEach((option) => { option.selected = option.value === campaign.placement; });
+    campaignFormStatus.textContent = 'تعديل الحملة: ' + (campaign.name || 'إعلان تجاري') + ' — احفظ التغييرات حتى تُطبّق.';
+    campaignPreview.classList.add('hidden');
+    if (campaignCreativeFile) campaignCreativeFile.value = '';
+    updateCampaignPreview();
+    campaignForm.scrollIntoView({behavior:'smooth',block:'start'});
   }
 
   function populateCampaignBusinesses(businesses, subscriptions) {
@@ -499,6 +524,7 @@
       }
 
       if (['scheduled','paused','active','draft'].includes(campaign.status)) {
+        actions.append(makeButton('تعديل', 'commercial-btn', () => openCampaignEditor(campaign)));
         actions.append(makeButton('إلغاء', 'commercial-btn secondary', () => changeCampaignStatus(campaign.id, 'cancelled')));
       }
 
@@ -526,11 +552,7 @@
     const startsAt = toIso(campaignStarts.value);
     const endsAt = toIso(campaignEnds.value);
     const file = campaignCreativeFile && campaignCreativeFile.files ? campaignCreativeFile.files[0] : null;
-
-    const selectedPlacements = Array.from(campaignPlacement.options)
-      .filter((option) => option.selected)
-      .map((option) => option.value)
-      .filter(Boolean);
+    const selectedPlacements = Array.from(campaignPlacement.options).filter((option) => option.selected).map((option) => option.value).filter(Boolean);
     if (!campaignBusiness.value || !campaignName.value.trim() || !startsAt || !endsAt || !selectedPlacements.length) {
       campaignFormStatus.textContent = 'كمّل بيانات الإعلان واختر مكان ظهور واحد على الأقل.';
       return;
@@ -550,47 +572,49 @@
       }
     }
 
-    campaignFormStatus.textContent = file ? 'جارٍ رفع الصورة وإنشاء الحملة…' : 'جارٍ حفظ وجدولة الإعلان…';
+    const editing = Boolean(editingCampaignId);
+    campaignFormStatus.textContent = file ? (editing ? 'جارٍ رفع الصورة وتحديث الحملة…' : 'جارٍ رفع الصورة وإنشاء الحملة…') : (editing ? 'جارٍ تحديث الحملة…' : 'جارٍ حفظ وجدولة الإعلان…');
     const button = campaignForm.querySelector('button[type="submit"]');
     button.disabled = true;
 
     try {
       const body = new FormData();
-      body.append('business_id', campaignBusiness.value);
       body.append('name', campaignName.value.trim());
-      body.append('placements', JSON.stringify(selectedPlacements));
       body.append('target_province_slug', campaignProvince.value || '');
       body.append('target_district', campaignDistrict.value.trim() || '');
       body.append('target_platform', 'all');
       body.append('starts_at', startsAt);
       body.append('ends_at', endsAt);
-      if (file) {
-        body.append('creative_file', file, file.name);
-      } else if (campaignCreativeUrl.value.trim()) {
-        body.append('creative_url', campaignCreativeUrl.value.trim());
+      if (editing) {
+        body.append('placement', selectedPlacements[0]);
+        if (file) body.append('creative_file', file, file.name);
+        else body.append('creative_url', campaignCreativeUrl.value.trim());
+        await api('/admin/campaigns/' + encodeURIComponent(editingCampaignId), {method:'PATCH',body});
+        campaignFormStatus.textContent = 'تم تحديث الحملة بنجاح.';
+      } else {
+        body.append('business_id', campaignBusiness.value);
+        body.append('placements', JSON.stringify(selectedPlacements));
+        if (file) body.append('creative_file', file, file.name);
+        else if (campaignCreativeUrl.value.trim()) body.append('creative_url', campaignCreativeUrl.value.trim());
+        const result = await api('/admin/campaigns', {method:'POST',body});
+        const createdCount = Number(result && result.placement_count || selectedPlacements.length || 1);
+        campaignFormStatus.textContent = 'تم إنشاء ' + createdCount + ' مواضع إعلانية. الحالة الآن: مجدول.';
       }
-
-      const result = await api('/admin/campaigns', {
-        method: 'POST',
-        body
-      });
-
-      const createdCount = Number(result && result.placement_count || selectedPlacements.length || 1);
-      campaignFormStatus.textContent = 'تم إنشاء ' + createdCount + ' مواضع إعلانية. الحالة الآن: مجدول.';
       toggleCampaignForm(false);
       await loadCommercial();
-      if (result && result.ids) {
-        commercialStatus.textContent = 'تم إنشاء الحملة و' + result.ids.length + ' مواضع ظهور بنجاح.';
-      }
+      commercialStatus.textContent = editing ? 'تم تحديث الحملة بنجاح.' : 'تم إنشاء الحملة و' + selectedPlacements.length + ' مواضع ظهور بنجاح.';
     } catch (error) {
       const messages = {
         plan_placement_limit: 'الخطة الحالية لا تسمح بهذا العدد من مواضع الظهور.',
         subscription_required: 'لا يوجد اشتراك مفعّل لهذا النشاط.',
         business_not_approved: 'النشاط غير معتمد حالياً.',
         invalid_campaign: 'بيانات الحملة غير صحيحة.',
+        campaign_not_editable: 'الحملة المنتهية أو الملغاة لا يمكن تعديلها.',
+        campaign_end_in_past: 'تاريخ نهاية الحملة يجب أن يكون في المستقبل.',
+        invalid_creative_url: 'رابط صورة الإعلان غير صالح.',
         placement_required: 'اختر مكان ظهور واحد على الأقل.'
       };
-      campaignFormStatus.textContent = 'فشل إنشاء الحملة: ' + (messages[error.message] || error.message);
+      campaignFormStatus.textContent = (editing ? 'فشل تحديث الحملة: ' : 'فشل إنشاء الحملة: ') + (messages[error.message] || error.message);
     } finally {
       button.disabled = false;
     }
@@ -628,6 +652,45 @@
     }
   }
 
+  function renderCommercialManagement(finance, plans, report) {
+    managementPanel.replaceChildren();
+    const style = document.createElement('style');
+    style.textContent = '.commercial-management-live{margin-top:16px}.commercial-live-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.commercial-live-card{padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(255,255,255,.035)}.commercial-live-card h3{margin:0 0 8px;font-size:14px}.commercial-live-card .small{display:block;margin-top:4px}.commercial-live-plan{display:grid;grid-template-columns:1fr 110px 100px auto;gap:8px;align-items:center;margin-top:8px}.commercial-live-plan input,.commercial-live-plan select,.commercial-live-plan textarea{min-width:0}.commercial-live-report{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.commercial-live-report .commercial-stat{padding:11px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08)}.commercial-live-report span{display:block;font-size:10px;color:#8d99ad}.commercial-live-report b{display:block;margin-top:4px}.commercial-live-columns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.commercial-live-list{margin:0;padding:0;list-style:none}.commercial-live-list li{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:11px}.commercial-live-list li:last-child{border-bottom:0}@media(max-width:800px){.commercial-live-grid,.commercial-live-columns,.commercial-live-report{grid-template-columns:1fr}.commercial-live-plan{grid-template-columns:1fr 1fr}}';
+    managementPanel.appendChild(style);
+
+    const financeCard = document.createElement('section'); financeCard.className='commercial-live-card';
+    financeCard.innerHTML='<h3>المالية — آخر 30 يوم</h3>';
+    const financeGrid=document.createElement('div'); financeGrid.className='commercial-live-report';
+    const summary=finance.summary||{};
+    [['الإيرادات',money(summary.revenue_iqd)],['المدفوعات الناجحة',summary.successful_payments||0],['قيد الانتظار',summary.pending_payments||0],['الفاشلة',summary.failed_payments||0]].forEach(([k,v])=>{
+      const x=document.createElement('div');x.className='commercial-stat';const s=document.createElement('span');s.textContent=k;const b=document.createElement('b');b.textContent=v;x.append(s,b);financeGrid.appendChild(x);
+    });
+    financeCard.appendChild(financeGrid);
+    if((finance.by_plan||[]).length){const small=document.createElement('div');small.className='small';small.textContent=(finance.by_plan||[]).map(p=>p.name+': '+money(p.revenue_iqd)).join(' • ');financeCard.appendChild(small);}
+
+    const planCard=document.createElement('section');planCard.className='commercial-live-card';
+    const ph=document.createElement('h3');ph.textContent='إدارة الخطط';planCard.appendChild(ph);
+    (plans||[]).forEach(plan=>{
+      const row=document.createElement('div');row.className='commercial-live-plan';
+      const name=document.createElement('input');name.value=plan.name||'';name.setAttribute('aria-label','اسم الخطة');
+      const price=document.createElement('input');price.type='number';price.min='0';price.value=plan.price_iqd||0;
+      const billing=document.createElement('select');[['monthly','شهري'],['yearly','سنوي']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;o.selected=plan.billing_period===v;billing.appendChild(o);});
+      const enabled=document.createElement('button');enabled.className=plan.enabled?'commercial-btn':'commercial-btn secondary';enabled.textContent=plan.enabled?'مفعّلة':'متوقفة';
+      enabled.addEventListener('click',async()=>{enabled.disabled=true;try{await api('/admin/plans/'+encodeURIComponent(plan.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.value.trim(),price_iqd:Number(price.value),billing_period:billing.value,enabled:!plan.enabled})});await loadCommercial();}catch(e){commercialStatus.textContent='فشل تحديث الخطة: '+e.message;}finally{enabled.disabled=false;}});
+      const save=makeButton('حفظ','commercial-btn',async()=>{save.disabled=true;try{await api('/admin/plans/'+encodeURIComponent(plan.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.value.trim(),price_iqd:Number(price.value),billing_period:billing.value,enabled:Boolean(plan.enabled)})});await loadCommercial();}catch(e){commercialStatus.textContent='فشل حفظ الخطة: '+e.message;}finally{save.disabled=false;}});
+      row.append(name,price,billing,enabled,save);planCard.appendChild(row);
+    });
+
+    const reportCard=document.createElement('section');reportCard.className='commercial-live-card';
+    const rh=document.createElement('h3');rh.textContent='التقرير الاحترافي — آخر 30 يوم';reportCard.appendChild(rh);
+    const rg=document.createElement('div');rg.className='commercial-live-report';
+    [['الظهور',report.totals?.impressions||0],['النقرات',report.totals?.clicks||0],['CTR',(report.totals?.ctr||0)+'%'],['الحملات',report.campaigns?.length||0]].forEach(([k,v])=>{const x=document.createElement('div');x.className='commercial-stat';const s=document.createElement('span');s.textContent=k;const b=document.createElement('b');b.textContent=typeof v==='number'?v.toLocaleString('en-US'):v;x.append(s,b);rg.appendChild(x);});reportCard.appendChild(rg);
+    const cols=document.createElement('div');cols.className='commercial-live-columns';
+    [['أفضل المواضع',report.by_placement||[], 'placement'],['أفضل المحافظات',report.by_province||[],'province_slug']].forEach(([title,rows,key])=>{const box=document.createElement('div');const h=document.createElement('div');h.className='small';h.textContent=title;const ul=document.createElement('ul');ul.className='commercial-live-list';rows.slice(0,5).forEach(row=>{const li=document.createElement('li');li.textContent=(row[key]||'—')+' • '+Number(row.impressions||0).toLocaleString('en-US')+' ظهور • '+Number(row.clicks||0).toLocaleString('en-US')+' نقرة';ul.appendChild(li);});box.append(h,ul);cols.appendChild(box);});reportCard.appendChild(cols);
+
+    const wrapper=document.createElement('div');wrapper.className='commercial-live-grid';wrapper.append(financeCard,planCard,reportCard);managementPanel.appendChild(wrapper);
+  }
+
   async function loadCommercial() {
     const password = passwordEl.value.trim();
 
@@ -642,12 +705,15 @@
     commercialStatus.textContent = 'جاري تحميل الإعلانات التجارية…';
 
     try {
-      const [requestsData, subscriptionsData, businessesData, campaignsData, analyticsData] = await Promise.all([
+      const [requestsData, subscriptionsData, businessesData, campaignsData, analyticsData, financeData, plansData, reportData] = await Promise.all([
         api('/admin/join-requests'),
         api('/admin/subscriptions'),
         api('/admin/businesses?status=approved'),
         api('/admin/campaigns'),
-        api('/admin/analytics')
+        api('/admin/analytics'),
+        api('/admin/finance?days=30'),
+        api('/admin/plans'),
+        api('/admin/reports/campaigns?days=30')
       ]);
 
       const requests = requestsData.requests || [];
@@ -655,6 +721,9 @@
       const businesses = businessesData.businesses || [];
       const campaigns = campaignsData.campaigns || [];
       const analytics = analyticsData.analytics || [];
+      const finance = financeData || {};
+      const plans = plansData.plans || [];
+      const report = reportData || {};
       window.__dolaryCommercialBusinesses = businesses;
       window.__dolaryCommercialSubscriptions = subscriptions;
 
@@ -672,6 +741,7 @@
       populateCampaignBusinesses(businesses, subscriptions);
       renderCampaignSummary(campaigns, analytics);
       renderCampaigns(campaigns, businesses, analytics);
+      renderCommercialManagement(finance, plans, report);
 
       commercialStatus.textContent = 'تم تحديث قسم الإعلانات التجارية.';
       loaded = true;
