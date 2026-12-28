@@ -89,6 +89,16 @@ test("commercial campaign activation requires an active subscription", async () 
   assert.match(source, /has_active_subscription/);
 });
 
+test("commercial dashboard supports WhatsApp contact and manual activation", async () => {
+  const dashboard = await readFile(new URL("../../docs/dolary/commercial-admin.html", import.meta.url), "utf8");
+  const ads = await readFile(new URL("../../docs/dolary/commercial-ads.js", import.meta.url), "utf8");
+  assert.match(dashboard, /X-Dolary-Admin-Password/);
+  assert.match(dashboard, /wa.me/);
+  assert.match(dashboard, /payment_method:'whatsapp'/);
+  assert.match(ads, /function initPlans/);
+  assert.match(ads, /requested_plan_id/);
+});
+
 test("commercial payment activation honors yearly billing periods", async () => {
   const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
   assert.match(source, /billing_period === "yearly"/);
