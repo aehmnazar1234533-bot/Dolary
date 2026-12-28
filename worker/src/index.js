@@ -959,6 +959,11 @@ async function api(request, env) {
           <input id="campaignCreativeUrl" type="url" maxlength="500" placeholder="https://.../ad.jpg">
           <small class="campaign-help">إذا اخترت صورة من الجهاز، تكون هي المعتمدة وتسبق الرابط.</small>
         </div>
+        <div class="campaign-span">
+          <label for="campaignDestinationUrl">رابط الوجهة عند الضغط على الإعلان</label>
+          <input id="campaignDestinationUrl" type="url" maxlength="2000" placeholder="https://example.com/خصم-اليوم">
+          <small class="campaign-help">الصورة وزر «عرض» يفتحان هذا الرابط. اتركه فارغًا للرجوع لصفحة النشاط داخل دولاري.</small>
+        </div>
         <div><label for="campaignStarts">تاريخ البداية *</label><input id="campaignStarts" type="datetime-local" required></div>
         <div><label for="campaignEnds">تاريخ النهاية *</label><input id="campaignEnds" type="datetime-local" required></div>
       </div>
@@ -1077,7 +1082,7 @@ async function api(request, env) {
           finally{send.disabled=false;send.textContent="إرسال الإشعار للجميع"}
         });
       })();
-    </script><script src="https://aehamtech.top/dolary/admin-commercial.js?v=4"></script></body></html>`, {headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
+    </script><script src="https://aehamtech.top/dolary/admin-commercial.js?v=5"></script></body></html>`, {headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
   }
 
   if (url.pathname === "/api/broadcast-form" && request.method === "POST") {
