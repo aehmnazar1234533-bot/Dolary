@@ -78,6 +78,21 @@ async function activateSubscriptionFromPayment(env, subscriptionId, now) {
   return true;
 }
 
+async function renewSubscriptionFromPayment(env, subscriptionId, now) {
+  const subscription = await env.DOLARY_DB.prepare(
+    "SELECT s.id, s.status, s.ends_at, p.billing_period FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.id = ? LIMIT 1"
+  ).bind(subscriptionId).first();
+  if (!subscription || !["active", "past_due"].includes(subscription.status)) return false;
+  const base = new Date(Math.max(Date.parse(subscription.ends_at || 0), Date.parse(now)));
+  const end = new Date(base);
+  if (subscription.billing_period === "yearly") end.setUTCFullYear(end.getUTCFullYear() + 1);
+  else end.setUTCMonth(end.getUTCMonth() + 1);
+  await env.DOLARY_DB.prepare(
+    "UPDATE subscriptions SET status = 'active', starts_at = COALESCE(starts_at, ?), ends_at = ?, paid_at = ?, activated_at = COALESCE(activated_at, ?), cancelled_at = NULL, updated_at = ? WHERE id = ? AND status IN ('active','past_due')"
+  ).bind(now, end.toISOString(), now, now, now, subscriptionId).run();
+  return true;
+}
+
 async function audit(env, actor, action, entityType, entityId, metadata = {}) {
   await env.DOLARY_DB.prepare(
     "INSERT INTO audit_log (id, actor, action, entity_type, entity_id, metadata_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
@@ -340,9 +355,33 @@ export async function commercialApi(request, env, origin) {
     return commercialJson({ ok: true, ads: result.results }, 200, origin, env);
   }
 
+  if (path === "/api/v1/subscriptions/renew" && request.method === "POST") {
+    const data = await bodyJson(request);
+    const subscriptionId = text(data?.subscription_id, 120);
+    const whatsapp = text(data?.whatsapp, 40);
+    if (!subscriptionId || !whatsapp) return commercialJson({ ok: false, error: "subscription_and_whatsapp_required" }, 400, origin, env);
+    const subscription = await env.DOLARY_DB.prepare(
+      "SELECT s.id, s.status, s.ends_at, b.status AS business_status, b.whatsapp, p.name AS plan_name, p.price_iqd, p.enabled AS plan_enabled FROM subscriptions s INNER JOIN businesses b ON b.id = s.business_id INNER JOIN plans p ON p.id = s.plan_id WHERE s.id = ? LIMIT 1"
+    ).bind(subscriptionId).first();
+    if (!subscription) return commercialJson({ ok: false, error: "subscription_not_found" }, 404, origin, env);
+    if (String(subscription.whatsapp || "") !== whatsapp) return commercialJson({ ok: false, error: "renewal_contact_mismatch" }, 403, origin, env);
+    if (!["active", "past_due"].includes(subscription.status)) return commercialJson({ ok: false, error: "subscription_not_renewable" }, 409, origin, env);
+    if (!subscription.plan_enabled) return commercialJson({ ok: false, error: "plan_unavailable" }, 400, origin, env);
+    return commercialJson({
+      ok: true,
+      subscription_id: subscription.id,
+      status: subscription.status,
+      ends_at: subscription.ends_at,
+      plan_name: subscription.plan_name,
+      amount_iqd: subscription.price_iqd,
+      payment: { endpoint: "/api/v1/payments/init", renewal: true }
+    }, 200, origin, env);
+  }
+
   if (path === "/api/v1/payments/init" && request.method === "POST") {
     const data = await bodyJson(request);
     const subscriptionId = text(data?.subscription_id, 120);
+    const renewal = Boolean(data?.renewal);
     const customerPhone = text(data?.customer_phone, 40);
     const language = ["ar", "en", "ku"].includes(String(data?.language || "")) ? String(data.language) : "ar";
     if (!subscriptionId) return commercialJson({ ok: false, error: "subscription_id_required" }, 400, origin, env);
@@ -351,7 +390,7 @@ export async function commercialApi(request, env, origin) {
       "SELECT s.id, s.business_id, s.status, b.status AS business_status, p.name AS plan_name, p.price_iqd, p.enabled AS plan_enabled FROM subscriptions s INNER JOIN businesses b ON b.id = s.business_id INNER JOIN plans p ON p.id = s.plan_id WHERE s.id = ? LIMIT 1"
     ).bind(subscriptionId).first();
     if (!subscription) return commercialJson({ ok: false, error: "subscription_not_found" }, 404, origin, env);
-    if (subscription.status !== "pending") return commercialJson({ ok: false, error: "subscription_not_pending" }, 409, origin, env);
+    if (renewal ? !["active", "past_due"].includes(subscription.status) : subscription.status !== "pending") return commercialJson({ ok: false, error: renewal ? "subscription_not_renewable" : "subscription_not_pending" }, 409, origin, env);
     if (subscription.business_status !== "approved") return commercialJson({ ok: false, error: "business_not_approved" }, 400, origin, env);
     if (!subscription.plan_enabled) return commercialJson({ ok: false, error: "plan_unavailable" }, 400, origin, env);
     if (!zainCashConfigured(env)) return commercialJson({ ok: false, error: "payment_provider_not_configured" }, 503, origin, env);
@@ -371,7 +410,7 @@ export async function commercialApi(request, env, origin) {
 
     const paymentId = id("payment");
     const externalReferenceId = crypto.randomUUID();
-    const orderId = subscriptionId;
+    const orderId = renewal ? "renewal:" + subscriptionId + ":" + crypto.randomUUID() : subscriptionId;
     const now = new Date().toISOString();
     const successUrl = (env.APP_URL || "https://aehamtech.top/dolary/") + "?commercialPayment=success";
     const failureUrl = (env.APP_URL || "https://aehamtech.top/dolary/") + "?commercialPayment=failure";
@@ -420,19 +459,21 @@ export async function commercialApi(request, env, origin) {
     if (!transactionId) return commercialJson({ ok: false, error: "transaction_id_required" }, 400, origin, env);
     if (!zainCashConfigured(env)) return commercialJson({ ok: false, error: "payment_provider_not_configured" }, 503, origin, env);
     const tx = await env.DOLARY_DB.prepare(
-      "SELECT id, subscription_id, provider_transaction_id FROM payment_transactions WHERE provider = 'zaincash' AND provider_transaction_id = ? LIMIT 1"
+      "SELECT id, subscription_id, provider_transaction_id, order_id, status FROM payment_transactions WHERE provider = 'zaincash' AND provider_transaction_id = ? LIMIT 1"
     ).bind(transactionId).first();
     if (!tx) return commercialJson({ ok: false, error: "payment_not_found" }, 404, origin, env);
     try {
       const payload = await inquireZainCashPayment(env, transactionId);
       const rawStatus = payload?.status || payload?.data?.status || payload?.currentStatus || payload?.data?.currentStatus || "PENDING";
       const status = normalizeZainCashStatus(rawStatus);
+      const wasSuccess = tx.status === "success";
       const now = new Date().toISOString();
       await env.DOLARY_DB.prepare(
         "UPDATE payment_transactions SET status = ?, provider_status = ?, updated_at = ?, completed_at = CASE WHEN ? = 'success' THEN COALESCE(completed_at, ?) ELSE completed_at END WHERE id = ?"
       ).bind(status, String(rawStatus), now, status, now, tx.id).run();
-      if (status === "success") {
-        await activateSubscriptionFromPayment(env, tx.subscription_id, now);
+      if (status === "success" && !wasSuccess) {
+        if (String(tx.order_id || "").startsWith("renewal:")) await renewSubscriptionFromPayment(env, tx.subscription_id, now);
+        else await activateSubscriptionFromPayment(env, tx.subscription_id, now);
       }
       return commercialJson({ ok: true, status, provider_status: rawStatus, transaction: payload }, 200, origin, env);
     } catch (error) {
@@ -470,8 +511,9 @@ export async function commercialApi(request, env, origin) {
         "UPDATE payment_transactions SET provider_transaction_id = ?, status = ?, provider_status = ?, last_webhook_event_id = ?, updated_at = ?, completed_at = CASE WHEN ? = 'success' THEN COALESCE(completed_at, ?) ELSE completed_at END WHERE id = ?"
       ).bind(providerTransactionId, status, rawStatus, eventId, now, status, now, tx.id).run();
 
-      if (status === "success") {
-        await activateSubscriptionFromPayment(env, tx.subscription_id, now);
+      if (status === "success" && tx.status !== "success") {
+        if (String(tx.order_id || "").startsWith("renewal:")) await renewSubscriptionFromPayment(env, tx.subscription_id, now);
+        else await activateSubscriptionFromPayment(env, tx.subscription_id, now);
       } else if (["failed", "expired", "refunded"].includes(status)) {
         await env.DOLARY_DB.prepare(
           "UPDATE subscriptions SET status = CASE WHEN status = 'active' AND ? = 'refunded' THEN 'past_due' ELSE status END, updated_at = ? WHERE id = ?"
