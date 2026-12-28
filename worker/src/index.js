@@ -906,11 +906,39 @@ async function api(request, env) {
       label{display:block;font-weight:700;margin:14px 0 7px}input,textarea{width:100%;border:1px solid #343440;background:#101016;color:#fff;border-radius:14px;padding:13px;font:inherit;outline:none}textarea{min-height:130px;resize:vertical}
       button{width:100%;border:0;border-radius:14px;padding:14px;margin-top:18px;background:#fff;color:#111;font-weight:800;font-size:16px;cursor:pointer}.status{margin-top:16px;padding:12px;border-radius:12px;background:#101016;color:#bfc0ca;white-space:pre-wrap}
       .hint{font-size:12px;color:#888995;margin-top:12px;line-height:1.6}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:16px 0}.stat{background:#101016;border:1px solid #292934;border-radius:14px;padding:12px}.stat b{display:block;font-size:22px;margin-top:4px}.stat span{font-size:12px;color:#9999a5}.row{display:flex;gap:10px}.row button{flex:1}.test{background:#27365f;color:#fff}.history{margin-top:12px;font-size:12px;color:#bfc0ca;white-space:pre-wrap}
+      .admin-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 12px}.admin-tab{width:100%;margin:0;background:#101016;color:#9fa6b8;border:1px solid #2c2d37}.admin-tab.active{background:#fff;color:#111;border-color:#fff}.admin-panel.hidden{display:none!important}
+      .commercial-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:16px 0}.commercial-title{font-size:22px;font-weight:800}.commercial-sub{font-size:12px;color:#8f909e;margin-top:5px;line-height:1.6}.commercial-actions{display:flex;gap:8px;flex-wrap:wrap}.commercial-btn{display:inline-flex;align-items:center;justify-content:center;width:auto;margin:0;padding:10px 13px;border-radius:12px;background:#fff;color:#111;text-decoration:none;font-weight:800;font-size:13px}.commercial-btn.secondary{background:#27365f;color:#fff}
+      .commercial-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.commercial-stat{background:#101016;border:1px solid #292934;border-radius:14px;padding:12px}.commercial-stat b{display:block;font-size:22px;margin-top:4px}.commercial-stat span{font-size:12px;color:#9999a5}
+      .commercial-status{margin:12px 0;padding:12px;border-radius:12px;background:#101016;color:#bfc0ca;white-space:pre-wrap}.commercial-block{margin-top:14px;border-top:1px solid #292934;padding-top:14px}.commercial-block-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}.commercial-block-head b{font-size:16px}.commercial-block-head small{display:block;color:#888995;font-size:11px;margin-top:4px}
+      .commercial-item{background:#101016;border:1px solid #292934;border-radius:16px;padding:12px;margin-top:9px}.commercial-item-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.commercial-item-title{font-weight:800}.commercial-badge{padding:4px 8px;border-radius:999px;background:#22232b;color:#c7c9d3;font-size:11px}.commercial-meta{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}.commercial-meta>div{background:#15161d;border-radius:11px;padding:8px}.commercial-meta span{display:block;font-size:10px;color:#7f8290}.commercial-meta b{display:block;font-size:12px;margin-top:3px;word-break:break-word}.commercial-row{display:flex;gap:8px;flex-wrap:wrap}.commercial-row button,.commercial-row a{width:auto;margin:0;font-size:12px;padding:9px 11px}.commercial-empty{padding:14px;border-radius:12px;background:#101016;color:#8f909e;font-size:12px}
+      @media(max-width:480px){.commercial-stats{grid-template-columns:1fr}.commercial-head{align-items:flex-start;flex-direction:column}.commercial-actions{width:100%}.commercial-btn{flex:1}.commercial-meta{grid-template-columns:1fr}}
     </style></head><body><main class="card"><div class="brand">دولاري</div><div class="sub">لوحة الإشعار العام — Android + iPhone</div>
+    <div class="admin-tabs" role="tablist" aria-label="أقسام لوحة دولاري">
+      <button type="button" class="admin-tab active" id="tabNotifications" role="tab" aria-selected="true" aria-controls="notificationsPanel">الإشعارات</button>
+      <button type="button" class="admin-tab" id="tabCommercial" role="tab" aria-selected="false" aria-controls="commercialPanel">الإعلانات التجارية</button>
+    </div>
+    <section id="notificationsPanel" class="admin-panel" role="tabpanel" aria-labelledby="tabNotifications">
     <form id="broadcastForm" method="POST" action="/api/broadcast-form"><input id="broadcastId" name="broadcastId" type="hidden" value=""><label>كلمة مرور الإدارة</label><input id="p" name="password" type="password" autocomplete="current-password" placeholder="كلمة مرور الإدارة" required>
     <label>عنوان الإشعار</label><input id="t" name="title" maxlength="120" placeholder="مثلاً: تنبيه مهم" required>
     <label>نص الإشعار</label><textarea id="b" name="body" maxlength="1000" placeholder="اكتب الرسالة التي تريد إرسالها للمستخدمين..." required></textarea>
-    <div class="stats"><div class="stat"><span>أجهزة PWA المسجلة</span><b id="webCount">—</b></div><div class="stat"><span>أجهزة Android المسجلة</span><b id="androidCount">—</b></div><div class="stat"><span>آخر إرسال ناجح</span><b id="lastSent">—</b></div><div class="stat"><span>آخر فشل</span><b id="lastFailed">—</b></div></div><div class="row"><button id="send" type="submit">إرسال الإشعار للجميع</button><button id="test" type="button" class="test">إرسال تجريبي</button></div><button id="refreshStats" type="button" class="test" style="margin-top:10px">تحديث إحصائيات الأجهزة</button><div id="s" class="status">جاهز للإرسال.</div><div id="history" class="history">نسخة لوحة الإشعارات: 28-11-2026 — اكتب كلمة المرور لقراءة حالة الأجهزة.</div><div style="margin-top:12px;text-align:center"><a href="https://aehamtech.top/dolary/commercial-admin.html" style="color:#6ee7f9;font-weight:800;text-decoration:none">فتح لوحة الإعلانات التجارية ←</a></div>
+    <div class="stats"><div class="stat"><span>أجهزة PWA المسجلة</span><b id="webCount">—</b></div><div class="stat"><span>أجهزة Android المسجلة</span><b id="androidCount">—</b></div><div class="stat"><span>آخر إرسال ناجح</span><b id="lastSent">—</b></div><div class="stat"><span>آخر فشل</span><b id="lastFailed">—</b></div></div><div class="row"><button id="send" type="submit">إرسال الإشعار للجميع</button><button id="test" type="button" class="test">إرسال تجريبي</button></div><button id="refreshStats" type="button" class="test" style="margin-top:10px">تحديث إحصائيات الأجهزة</button><div id="s" class="status">جاهز للإرسال.</div><div id="history" class="history">نسخة لوحة الإشعارات: 28-11-2026 — اكتب كلمة المرور لقراءة حالة الأجهزة.</div></section>
+    <section id="commercialPanel" class="admin-panel hidden" role="tabpanel" aria-labelledby="tabCommercial">
+      <div class="commercial-head"><div><div class="commercial-title">الإعلانات التجارية</div><div class="commercial-sub">طلبات الإعلان والدفع اليدوي عبر واتساب — من نفس لوحة دولاري.</div></div><div class="commercial-actions"><button id="commercialRefresh" type="button" class="commercial-btn secondary">تحديث</button><a class="commercial-btn" href="https://aehamtech.top/dolary/advertise.html" target="_blank" rel="noopener noreferrer">صفحة أعلن معنا ↗</a></div></div>
+      <div class="commercial-stats">
+        <div class="commercial-stat"><span>طلبات قيد المراجعة</span><b id="commercialPendingRequests">—</b></div>
+        <div class="commercial-stat"><span>اشتراكات بانتظار الدفع</span><b id="commercialPendingSubscriptions">—</b></div>
+        <div class="commercial-stat"><span>اشتراكات مفعّلة</span><b id="commercialActiveSubscriptions">—</b></div>
+      </div>
+      <div id="commercialStatus" class="commercial-status">افتح قسم الإعلانات لتحميل البيانات.</div>
+      <div class="commercial-block">
+        <div class="commercial-block-head"><div><b>طلبات الإعلان</b><small>رقم واتساب يظهر هنا للتواصل والدفع.</small></div></div>
+        <div id="commercialRequests"></div>
+      </div>
+      <div class="commercial-block">
+        <div class="commercial-block-head"><div><b>الاشتراكات</b><small>بعد استلام الدفع، فعّل الاشتراك من هنا.</small></div></div>
+        <div id="commercialSubscriptions"></div>
+      </div>
+    </section>
     <div class="hint">المفتاح لا يُحفظ في الصفحة. الإرسال يتم عبر Worker آمن باستخدام Secret.</div>
     </main><script>
       (() => {
@@ -1015,300 +1043,114 @@ async function api(request, env) {
           finally{send.disabled=false;send.textContent="إرسال الإشعار للجميع"}
         });
       })();
-    </script></body></html>`, {headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
-  }
+    </script><script>
+      (() => {
+        const passwordEl=document.getElementById("p");
+        const tabNotifications=document.getElementById("tabNotifications");
+        const tabCommercial=document.getElementById("tabCommercial");
+        const notificationsPanel=document.getElementById("notificationsPanel");
+        const commercialPanel=document.getElementById("commercialPanel");
+        const commercialStatus=document.getElementById("commercialStatus");
+        const commercialRequests=document.getElementById("commercialRequests");
+        const commercialSubscriptions=document.getElementById("commercialSubscriptions");
+        const refresh=document.getElementById("commercialRefresh");
+        if(!passwordEl||!tabNotifications||!tabCommercial||!notificationsPanel||!commercialPanel)return;
+        const API="https://dolary.aehmnazar-1234533.workers.dev/api/v1";
+        let loaded=false,busy=false;
 
-  if (url.pathname === "/api/broadcast-form" && request.method === "POST") {
-    let form;
-    try { form = await request.formData(); } catch (_) { return new Response("بيانات غير صالحة", {status:400, headers:{"Content-Type":"text/plain; charset=utf-8"}}); }
-    const password = String(form.get("password") || "");
-    const title = String(form.get("title") || "");
-    const body = String(form.get("body") || "");
-    const broadcastId = cleanBroadcastId(form.get("broadcastId")) || newBroadcastId();
-    const internal = new Request(new URL("/api/broadcast", request.url), {
-      method:"POST",
-      headers:{"Content-Type":"application/json","X-Dolary-Admin-Password":password},
-      body:JSON.stringify({title,body,broadcastId})
-    });
-    const result = await api(internal, env);
-    const data = await result.text();
-    let parsed = {};
-    try { parsed = JSON.parse(data); } catch (_) {}
-    const msg = result.ok && parsed.ok
-      ? "تم الإرسال بنجاح"
-      : "فشل الإرسال: "+(parsed.error || result.status);
-    const detail = result.ok && parsed.ok
-      ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0;text-align:right"><div style="background:#22232b;padding:14px;border-radius:14px"><small>Android</small><br><b style="font-size:24px">'+(parsed.androidSent ?? 0)+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>iPhone / Web Push</small><br><b style="font-size:24px">'+(parsed.webSent ?? 0)+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>الفاشلة</small><br><b style="font-size:24px">'+(parsed.failed ?? 0)+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>المحذوفة</small><br><b style="font-size:24px">'+((parsed.androidRemoved ?? 0)+(parsed.webRemoved ?? 0))+'</b></div></div>'
-        +(parsed.failureDetails?.length ? '<div style="margin-top:16px;text-align:right;background:#111217;padding:14px;border-radius:14px"><b>تفاصيل الفشل</b><pre style="white-space:pre-wrap;font-size:12px;direction:ltr;text-align:left;max-height:260px;overflow:auto">'+parsed.failureDetails.map(x=>String(x.kind)+' | HTTP '+String(x.status ?? '-')+' | '+String(x.detail || '')).join('\\n')+'</pre></div>' : '')
-      : "";
-    return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>دولاري</title><body dir="rtl" style="font-family:system-ui;background:#0b0b0f;color:white;display:grid;place-items:center;min-height:100vh;margin:0;padding:20px"><div style="background:#17171d;padding:28px;border-radius:20px;text-align:center;max-width:520px;width:100%"><h2>'+msg+'</h2>'+detail+'<p><a href="/admin" style="color:white">العودة للوحة الإشعار</a></p></div></body>', {status:200,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
-  }
-
-  if (url.pathname === "/api/broadcast" && request.method === "POST") {
-    const suppliedPassword = request.headers.get("X-Dolary-Admin-Password") || "";
-    if (!env.ADMIN_PASSWORD || suppliedPassword !== env.ADMIN_PASSWORD) {
-      return json({ ok: false, error: "broadcast_not_authorized" }, 401, origin, env);
-    }
-
-    let body;
-    try { body = await request.json(); }
-    catch (_) { return json({ ok: false, error: "invalid_json" }, 400, origin, env); }
-
-    const title = String(body && body.title || "").trim().slice(0, 120);
-    const message = String(body && (body.body ?? body.message) || "").trim().slice(0, 1000);
-    if (!title || !message) return json({ ok: false, error: "title_and_body_required" }, 400, origin, env);
-
-    const requestedBroadcastId =
-      cleanBroadcastId(body && (body.broadcastId ?? body.notificationId)) || newBroadcastId();
-    const broadcastKey = BROADCAST_PREFIX + requestedBroadcastId;
-    let broadcastRecord = await env.PUSH_STORE.get(broadcastKey, "json");
-    if (!broadcastRecord) {
-      broadcastRecord = {
-        id: requestedBroadcastId,
-        title,
-        body: message,
-        url: (env.APP_URL || "https://aehamtech.top/dolary/") + "?pwa-notifications=1#pwa-notifications",
-        createdAt: new Date().toISOString()
-      };
-      await env.PUSH_STORE.put(broadcastKey, JSON.stringify(broadcastRecord));
-    }
-    const notification = {
-      title: broadcastRecord.title,
-      body: broadcastRecord.body,
-      url: broadcastRecord.url,
-      id: broadcastRecord.id,
-      broadcastId: broadcastRecord.id
-    };
-
-    const webListed = await env.PUSH_STORE.list({ prefix: SUB_PREFIX, limit: MAX_LIST_SIZE });
-    const androidListed = await env.PUSH_STORE.list({ prefix: ANDROID_PREFIX, limit: MAX_ANDROID_LIST_SIZE });
-    let webSent = 0, webRemoved = 0, androidSent = 0, androidRemoved = 0, failed = 0;
-    const failureDetails = [];
-    async function recordFailure(kind, key, result, error = null) {
-      let detail = error ? String(error?.message || error || "unknown_error").slice(0, 300) : "";
-      if (!error) {
-        try { detail = (await result.text()).slice(0, 300); } catch (_) { detail = "no_response_body"; }
-      }
-      failureDetails.push({ kind, key, status: result?.status ?? null, detail });
-    }
-
-    for (const item of webListed.keys) {
-      const key = item.name;
-      const record = await env.PUSH_STORE.get(key, "json");
-      if (!record || !record.subscription) continue;
-      try {
-        const deliveryMarker = deliveryKey(notification.broadcastId, key);
-        if (await env.PUSH_STORE.get(deliveryMarker)) continue;
-        const result = await deliver(record.subscription, notification, env);
-        if (result.status === 404 || result.status === 410) {
-          await env.PUSH_STORE.delete(key);
-          webRemoved++;
-        } else if (result.ok) {
-          await env.PUSH_STORE.put(deliveryMarker, JSON.stringify({
-            broadcastId: notification.broadcastId,
-            recipient: key,
-            deliveredAt: new Date().toISOString()
-          }));
-          webSent++;
-        } else {
-          failed++;
-          await recordFailure("web", key, result);
+        function setTab(tab){
+          const commercial=tab==="commercial";
+          tabNotifications.classList.toggle("active",!commercial);
+          tabCommercial.classList.toggle("active",commercial);
+          tabNotifications.setAttribute("aria-selected",String(!commercial));
+          tabCommercial.setAttribute("aria-selected",String(commercial));
+          notificationsPanel.classList.toggle("hidden",commercial);
+          commercialPanel.classList.toggle("hidden",!commercial);
+          if(commercial&&!loaded)loadCommercial();
         }
-      } catch (error) {
-        failed++;
-        await recordFailure("web", key, null, error);
-      }
-    }
+        tabNotifications.addEventListener("click",()=>setTab("notifications"));
+        tabCommercial.addEventListener("click",()=>setTab("commercial"));
+        refresh&&refresh.addEventListener("click",()=>loadCommercial());
 
-    if (env.FCM_SERVICE_ACCOUNT_JSON && androidListed.keys.length) {
-      try {
-        const auth = await fcmAccessToken(env);
-        for (let i = 0; i < androidListed.keys.length; i += 20) {
-          const batch = androidListed.keys.slice(i, i + 20);
-          const results = await Promise.all(batch.map(async (item) => {
-            const key = item.name;
-            const record = await env.PUSH_STORE.get(key, "json");
-            if (!record || !record.token) return { skipped: true };
-            try {
-              const deliveryMarker = deliveryKey(notification.broadcastId, key);
-              if (await env.PUSH_STORE.get(deliveryMarker)) return { skipped: true };
-              const result = await deliverFcm(record.token, notification, env, auth);
-              if (result.status === 404 || result.status === 400) {
-                await env.PUSH_STORE.delete(key);
-                return { removed: true };
-              }
-              if (result.ok) {
-                await env.PUSH_STORE.put(deliveryMarker, JSON.stringify({
-                  broadcastId: notification.broadcastId,
-                  recipient: key,
-                  deliveredAt: new Date().toISOString()
-                }));
-                return { sent: true };
-              }
-              return { failed: true, status: null, detail: "unknown_failure" };
-            } catch (error) {
-              return { failed: true, status: null, detail: String(error?.message || error || "unknown_error").slice(0, 300) };
+        function money(v){return Number(v||0).toLocaleString("en-US")+" د.ع";}
+        function esc(v){return String(v==null?"":v);}
+        function waNumber(v){let s=String(v||"").replace(/[^0-9]/g,"");if(s.startsWith("964"))return s;if(s.startsWith("0"))return "964"+s.slice(1);return s;}
+        function waLink(v,name,plan){
+          const n=waNumber(v);if(!n)return "#";
+          const msg="هلا بيك، بخصوص إعلان "+(name||"نشاطك التجاري")+" داخل دولاري.\nالخطة المطلوبة: "+(plan||"غير محددة")+"\nنكمل إجراءات الدفع والتفعيل هنا.";
+          return "https://wa.me/"+n+"?text="+encodeURIComponent(msg);
+        }
+        async function api(path,options){
+          const opts=Object.assign({cache:"no-store",credentials:"omit",headers:{}},options||{});
+          opts.headers=Object.assign({},opts.headers,{"X-Dolary-Admin-Password":passwordEl.value.trim()});
+          const r=await fetch(API+path,opts);
+          const d=await r.json().catch(()=>({}));
+          if(!r.ok||!d||d.ok===false)throw new Error(d.error||("HTTP "+r.status));
+          return d;
+        }
+        function btn(label,cls,fn){const b=document.createElement("button");b.type="button";b.className=cls||"";b.textContent=label;b.addEventListener("click",fn);return b;}
+        function renderRequests(rows){
+          commercialRequests.replaceChildren();
+          if(!rows.length){commercialRequests.innerHTML='<div class="commercial-empty">لا توجد طلبات إعلان حالياً.</div>';return;}
+          rows.forEach(r=>{
+            const item=document.createElement("article");item.className="commercial-item";
+            item.innerHTML='<div class="commercial-item-head"><div><div class="commercial-item-title">'+esc(r.name||"نشاط تجاري")+'</div><div class="small">'+esc(r.requested_plan_name||"خطة غير محددة")+" • "+esc(r.province_slug||"")+'</div></div><span class="commercial-badge">'+esc(r.status||"pending")+"</span></div>";
+            const meta=document.createElement("div");meta.className="commercial-meta";
+            [["اسم المسؤول",r.contact_name],["واتساب",r.whatsapp||"—"],["الهاتف",r.phone||"—"],["الخطة",(r.requested_plan_name||"—")+" — "+money(r.requested_plan_price_iqd)]].forEach(p=>{const d=document.createElement("div");d.innerHTML="<span>"+esc(p[0])+"</span><b>"+esc(p[1])+"</b>";meta.append(d);});
+            item.append(meta);
+            const row=document.createElement("div");row.className="commercial-row";
+            if(r.whatsapp){const a=document.createElement("a");a.className="commercial-btn";a.target="_blank";a.rel="noopener noreferrer";a.href=waLink(r.whatsapp,r.name,r.requested_plan_name);a.textContent="فتح واتساب";row.append(a);}
+            if(r.status==="pending"){
+              row.append(btn("موافقة وتحضير الاشتراك","commercial-btn",()=>changeJoin(r.id,"approved")));
+              row.append(btn("رفض","commercial-btn secondary",()=>changeJoin(r.id,"rejected")));
             }
-          }));
-          for (const result of results) {
-            if (result.sent) androidSent++;
-            else if (result.removed) androidRemoved++;
-            else if (result.failed) {
-              failed++;
-              failureDetails.push({
-                kind: "android",
-                key: batch[results.indexOf(result)]?.name || "android",
-                status: result.status ?? null,
-                detail: result.detail || "failed"
-              });
-            }
-          }
+            item.append(row);commercialRequests.append(item);
+          });
         }
-      } catch (_) {
-        failed += androidListed.keys.length;
-      }
-    }
-
-    broadcastRecord.completedAt = new Date().toISOString();
-    broadcastRecord.webSent = webSent;
-    broadcastRecord.androidSent = androidSent;
-    broadcastRecord.webRemoved = webRemoved;
-    broadcastRecord.failed = failed;
-    broadcastRecord.failureDetails = failureDetails.slice(0, 20);
-    await env.PUSH_STORE.put(broadcastKey, JSON.stringify(broadcastRecord));
-    return json({
-      ok: true, webSent, androidSent, webRemoved, androidRemoved, failed,
-      totalTargets: webListed.keys.length + androidListed.keys.length,
-      attempted: webSent + androidSent + webRemoved + androidRemoved + failed,
-      androidPushReady: Boolean(env.FCM_SERVICE_ACCOUNT_JSON),
-      broadcastId: notification.broadcastId,
-      failureDetails: failureDetails.slice(0, 20)
-    }, 200, origin, env);
-  }
-
-  return json({ ok: false, error: "not_found" }, 404, origin, env);
-}
-
-async function checkRates(env) {
-  const pushReady = Boolean(env.PUSH_STORE && env.VAPID_PRIVATE_KEY && env.VAPID_PUBLIC_KEY);
-  const socialReady = socialPublishingEnabled(env);
-  if (!pushReady && !socialReady) return;
-
-  let data;
-  try {
-    data = await fetchMarketRates();
-  } catch (primaryError) {
-    console.warn("Scheduled primary market source unavailable; using GitHub rates cache:", primaryError?.message || primaryError);
-    data = await fetchCachedMarketRates();
-  }
-
-  if (socialReady) {
-    const slug = env.SOCIAL_RATE_SLUG || "baghdad";
-    const city = data.cities.find(item => item && item.slug === slug);
-    const rate = city ? currentRate(city) : null;
-    if (Number.isFinite(rate)) {
-      await publishSocialRate(env, city, rate);
-    } else {
-      console.warn("Dolary social publishing skipped: canonical rate unavailable");
-    }
-  }
-
-  if (!pushReady) return;
-
-  const listed = await env.PUSH_STORE.list({ prefix: SUB_PREFIX, limit: MAX_LIST_SIZE });
-  const keys = listed.keys.map(item => item.name).sort();
-  if (!keys.length) return;
-
-  const lastKey = await env.PUSH_STORE.get(CURSOR_KEY);
-  let start = lastKey ? keys.findIndex(key => key > lastKey) : 0;
-  if (start < 0) start = 0;
-
-  const batch = keys.slice(start, start + MAX_SUBSCRIPTIONS_PER_TICK);
-  await env.PUSH_STORE.put(CURSOR_KEY, batch[batch.length - 1]);
-
-  for (const key of batch) {
-    const record = await env.PUSH_STORE.get(key, "json");
-    if (!record || !record.rule || !record.subscription) continue;
-
-    const city = data.cities.find(item => item && item.slug === record.rule.slug);
-    const rate = city ? currentRate(city) : null;
-    if (!Number.isFinite(rate)) continue;
-
-    const previous = Number(record.lastRate);
-    if (!Number.isFinite(previous) || previous <= 0) {
-      record.lastRate = rate;
-      await env.PUSH_STORE.put(key, JSON.stringify(record));
-      continue;
-    }
-    if (previous === rate) continue;
-
-    if (crossing(record.rule, previous, rate)) {
-      const isAbove = record.rule.condition === "above";
-      const notification = {
-        title: "دولاري | " + (isAbove ? "ارتفاع سعر الدولار" : "انخفاض سعر الدولار"),
-        body: record.rule.province + "\nالسعر الحالي: " + Math.round(rate).toLocaleString("en-US") +
-          " د.ع لكل 100 دولار\n" + (isAbove ? "تجاوز السعر الحد الذي حددته: " : "انخفض السعر إلى الحد الذي حددته: ") +
-          Math.round(record.rule.target).toLocaleString("en-US") + " د.ع",
-        url: (env.APP_URL || "https://aehamtech.top/dolary/") + "?pwa-notifications=1#pwa-notifications",
-        id: "rate-" + key.slice(-24) + "-" + record.rule.condition + "-" + Math.round(previous) + "-" + Math.round(rate),
-        province: record.rule.province,
-        rate: Math.round(rate),
-        message: (isAbove ? "ارتفاع السعر — الحد المحدد " : "انخفاض السعر — الحد المحدد ") +
-          Math.round(record.rule.target).toLocaleString("en-US") + " د.ع",
-        at: new Date().toISOString()
-      };
-      try {
-        const result = await deliver(record.subscription, notification, env);
-        if (result.status === 404 || result.status === 410) {
-          await env.PUSH_STORE.delete(key);
-          continue;
+        function renderSubscriptions(rows){
+          commercialSubscriptions.replaceChildren();
+          if(!rows.length){commercialSubscriptions.innerHTML='<div class="commercial-empty">لا توجد اشتراكات حالياً.</div>';return;}
+          rows.forEach(s=>{
+            const item=document.createElement("article");item.className="commercial-item";
+            item.innerHTML='<div class="commercial-item-head"><div><div class="commercial-item-title">'+esc(s.business_name||s.business_id)+'</div><div class="small">'+esc(s.plan_name||s.plan_slug||"—")+'</div></div><span class="commercial-badge">'+esc(s.status)+'</span></div>';
+            const meta=document.createElement("div");meta.className="commercial-meta";
+            [["الخطة",s.plan_name||s.plan_slug],["السعر",money(s.price_iqd)],["طريقة الدفع",s.payment_method||"—"],["رقم المرجع",s.payment_reference||"—"]].forEach(p=>{const d=document.createElement("div");d.innerHTML="<span>"+esc(p[0])+"</span><b>"+esc(p[1])+"</b>";meta.append(d);});
+            item.append(meta);
+            const row=document.createElement("div");row.className="commercial-row";
+            if(s.status==="pending")row.append(btn("تفعيل بعد الدفع","commercial-btn",()=>activateSubscription(s.id)));
+            if(s.status==="active"){const x=document.createElement("span");x.className="small";x.textContent="ينتهي: "+(s.ends_at||"—");row.append(x);}
+            item.append(row);commercialSubscriptions.append(item);
+          });
         }
-        if (!result.ok) {
-          console.warn("Push service returned", result.status);
-          continue;
+        async function changeJoin(id,next){
+          commercialStatus.textContent="جارٍ تحديث الطلب…";
+          try{await api("/admin/join-requests/"+encodeURIComponent(id)+"/status",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:next})});await loadCommercial();}
+          catch(e){commercialStatus.textContent="فشل تحديث الطلب: "+e.message;}
         }
-        record.lastRate = rate;
-        record.lastAlertAt = notification.at;
-        await env.PUSH_STORE.put(key, JSON.stringify(record));
-      } catch (error) {
-        console.warn("Push delivery failed:", error && error.message ? error.message : "unknown");
-      }
-    } else {
-      record.lastRate = rate;
-      await env.PUSH_STORE.put(key, JSON.stringify(record));
-    }
-  }
-}
-
-export default {
-  async fetch(request, env) {
-    const image = await socialImageResponse(request, env);
-    if (image) return image;
-    return api(request, env);
-  },
-
-  async scheduled(_event, env, ctx) {
-    ctx.waitUntil((async () => {
-      await checkRates(env).catch(error => {
-        console.error("Dolary scheduled price check failed:", error && error.message ? error.message : "unknown");
-      });
-
-      // Watchdog is diagnostic/self-healing work; keep price checks and notifications
-      // on the existing 10-minute cadence, but run the heavier watchdog probes every 30 minutes.
-      const watchdogMinute = new Date().getUTCMinutes();
-      if (watchdogMinute % 30 === 0) {
-        await runWatchdog(env, {
-          refreshRates: async () => {
-            const data = await fetchMarketRates();
-            await putSharedRateSnapshot(env, data);
-            return data;
-          }
-        }).catch(error => {
-          console.error("Dolary watchdog failed:", error && error.message ? error.message : "unknown");
-        });
-      }
-    })());
-  }
-};
-
-export { cleanBroadcastId, newBroadcastId };
+        async function activateSubscription(id){
+          commercialStatus.textContent="جارٍ تفعيل الاشتراك…";
+          try{await api("/admin/subscriptions/"+encodeURIComponent(id)+"/status",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"active",payment_method:"whatsapp",payment_reference:"manual_whatsapp"})});await loadCommercial();}
+          catch(e){commercialStatus.textContent="فشل التفعيل: "+e.message;}
+        }
+        async function loadCommercial(){
+          const pass=passwordEl.value.trim();
+          if(!pass){commercialStatus.textContent="اكتب كلمة مرور الإدارة أولاً.";return;}
+          if(busy)return;busy=true;commercialStatus.textContent="جاري تحميل الإعلانات التجارية…";
+          try{
+            const [rq,sub]=await Promise.all([api("/admin/join-requests"),api("/admin/subscriptions")]);
+            const requests=rq.requests||[],subs=sub.subscriptions||[];
+            document.getElementById("commercialPendingRequests").textContent=String(requests.filter(x=>x.status==="pending").length);
+            document.getElementById("commercialPendingSubscriptions").textContent=String(subs.filter(x=>x.status==="pending").length);
+            document.getElementById("commercialActiveSubscriptions").textContent=String(subs.filter(x=>x.status==="active").length);
+            renderRequests(requests);renderSubscriptions(subs);
+            commercialStatus.textContent="تم تحديث قسم الإعلانات التجارية.";
+            loaded=true;
+          }catch(e){
+            commercialStatus.textContent="تعذر تحميل الإعلانات التجارية: "+e.message;
+            loaded=false;
+          }finally{busy=false;}
+        }
+        passwordEl.addEventListener("change",()=>{loaded=false;if(!commercialPanel.classList.contains("hidden"))loadCommercial();});
+        passwordEl.addEventListener("input",()=>{loaded=false;});
+      })();
+    </script></body></html>
