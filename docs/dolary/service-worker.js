@@ -14,7 +14,8 @@ self.addEventListener('install', event => {
     await cache.add(new Request('./pwa-push.js?v=12', { cache: 'reload' }));
     await cache.add(new Request('./dolary-config.js?v=1', { cache: 'reload' }));
     await cache.add(new Request('./privacy_policy.html', { cache: 'reload' }));
-    await cache.add(new Request('./branding/dolary-master.svg?v=brand', { cache: 'reload' }));\n    await cache.add(new Request('./pwa-icon-192.png?v=brand-2', { cache: 'reload' }));
+    await cache.add(new Request('./branding/dolary-master.svg?v=brand', { cache: 'reload' }));
+    await cache.add(new Request('./pwa-icon-192.png?v=brand-2', { cache: 'reload' }));
     await cache.add(new Request('./pwa-icon-512.png?v=brand-2', { cache: 'reload' }));
     await cache.add(new Request('./branding/dolary-visual.png?v=brand', { cache: 'reload' }));
     await cache.add(new Request('./dolary-512.webp?v=brand-20', { cache: 'reload' }));
