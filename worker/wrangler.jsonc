@@ -20,6 +20,13 @@
     "GITHUB_REPOSITORY": "aehmnazar1234533-bot/Dolary",
     "GITHUB_BRANCH": "main"
   },
+  "d1_databases": [
+    {
+      "binding": "DOLARY_DB",
+      "database_name": "dolary-commercial",
+      "database_id": "26450dfc-b028-4f11-a67d-6497b66817dd"
+    }
+  ],
   "kv_namespaces": [
     {
       "binding": "PUSH_STORE",
