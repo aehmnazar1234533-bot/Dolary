@@ -1051,6 +1051,113 @@ export async function commercialApi(request, env, origin) {
     return commercialJson({ ok: true, campaigns: result.results }, 200, origin, env);
   }
 
+  const campaignEdit = path.match(/^\/api\/v1\/admin\/campaigns\/([^/]+)$/);
+  if (campaignEdit && request.method === "PATCH") {
+    if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
+    const current = await env.DOLARY_DB.prepare(
+      "SELECT * FROM ad_campaigns WHERE id = ? LIMIT 1"
+    ).bind(campaignEdit[1]).first();
+    if (!current) return commercialJson({ ok: false, error: "campaign_not_found" }, 404, origin, env);
+    if (["completed", "cancelled"].includes(current.status)) {
+      return commercialJson({ ok: false, error: "campaign_not_editable" }, 409, origin, env);
+    }
+
+    const contentType = request.headers.get("Content-Type") || "";
+    let data = {};
+    let creativeFile = null;
+    if (contentType.toLowerCase().includes("multipart/form-data")) {
+      const form = await request.formData();
+      for (const [key, value] of form.entries()) {
+        if (key === "creative_file" && value && typeof value === "object" && typeof value.arrayBuffer === "function") creativeFile = value;
+        else if (typeof value === "string") data[key] = value;
+      }
+    } else {
+      data = await bodyJson(request);
+    }
+
+    const name = data?.name == null ? current.name : text(data.name, 160);
+    const placement = text(data?.placement, 40) || current.placement;
+    const startsAt = text(data?.starts_at, 40) || current.starts_at;
+    const endsAt = text(data?.ends_at, 40) || current.ends_at;
+    const targetProvince = data?.target_province_slug == null ? current.target_province_slug : text(data.target_province_slug, 80);
+    const targetDistrict = data?.target_district == null ? current.target_district : text(data.target_district, 120);
+    if (!name || !AD_PLACEMENTS.has(placement) || new Date(endsAt) <= new Date(startsAt)) {
+      return commercialJson({ ok: false, error: "invalid_campaign" }, 400, origin, env);
+    }
+
+    const nowDate = new Date();
+    const now = nowDate.toISOString();
+    if (new Date(endsAt) <= nowDate) return commercialJson({ ok: false, error: "campaign_end_in_past" }, 400, origin, env);
+
+    const business = await env.DOLARY_DB.prepare(
+      "SELECT id, status FROM businesses WHERE id = ? LIMIT 1"
+    ).bind(current.business_id).first();
+    if (!business || business.status !== "approved") return commercialJson({ ok: false, error: "business_not_approved" }, 400, origin, env);
+
+    const activeSubscription = await env.DOLARY_DB.prepare(
+      "SELECT s.id, p.slug AS plan_slug FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.business_id = ? AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ? AND p.enabled = 1 ORDER BY s.ends_at DESC LIMIT 1"
+    ).bind(current.business_id, now, now).first();
+    if (!activeSubscription) return commercialJson({ ok: false, error: "subscription_required" }, 400, origin, env);
+
+    const requestedPlacements = [...new Set([placement])];
+    const occupiedRows = await env.DOLARY_DB.prepare(
+      "SELECT DISTINCT placement FROM ad_campaigns WHERE business_id = ? AND id <> ? AND status IN ('scheduled','active','paused') AND ends_at > ?"
+    ).bind(current.business_id, current.id, now).all();
+    const occupiedPlacements = new Set((occupiedRows.results || []).map(row => row.placement).filter(Boolean));
+    const placementLimit = ({starter: 1, featured: 3, premium: 6})[activeSubscription.plan_slug] || 1;
+    const totalPlacements = new Set([...occupiedPlacements, ...requestedPlacements]).size;
+    if (totalPlacements > placementLimit) {
+      return commercialJson({ ok: false, error: "plan_placement_limit", max_placements: placementLimit, current_placements: occupiedPlacements.size, plan: activeSubscription.plan_slug }, 400, origin, env);
+    }
+
+    let creativeUrl = current.creative_url;
+    let storedAssetKey = null;
+    if (creativeFile && creativeFile.size) {
+      if (!env.COMMERCIAL_AD_ASSETS) return commercialJson({ ok: false, error: "ad_asset_storage_unavailable" }, 503, origin, env);
+      if (creativeFile.size > COMMERCIAL_AD_ASSET_MAX_BYTES) return commercialJson({ ok: false, error: "ad_image_too_large", max_bytes: COMMERCIAL_AD_ASSET_MAX_BYTES }, 400, origin, env);
+      const extension = COMMERCIAL_AD_ASSET_TYPES.get(String(creativeFile.type || "").toLowerCase());
+      if (!extension) return commercialJson({ ok: false, error: "unsupported_ad_image_type" }, 400, origin, env);
+      const assetId = crypto.randomUUID();
+      storedAssetKey = "ads/" + assetId + "." + extension;
+      await env.COMMERCIAL_AD_ASSETS.put(storedAssetKey, await creativeFile.arrayBuffer(), {expirationTtl: 60 * 60 * 24 * 400});
+      const assetUrl = new URL(request.url);
+      assetUrl.pathname = "/api/v1/ad-assets/" + assetId + "." + extension;
+      assetUrl.search = "";
+      creativeUrl = assetUrl.toString();
+    } else if (data?.creative_url != null) {
+      const nextUrl = String(data.creative_url || "").trim();
+      if (nextUrl && !/^https?:\/\/.+/i.test(nextUrl)) return commercialJson({ ok: false, error: "invalid_creative_url" }, 400, origin, env);
+      creativeUrl = nextUrl || null;
+    }
+
+    let nextStatus = current.status;
+    if (["scheduled", "active"].includes(current.status)) nextStatus = new Date(startsAt) <= nowDate ? "active" : "scheduled";
+
+    await env.DOLARY_DB.prepare(
+      "UPDATE ad_campaigns SET name = ?, placement = ?, creative_url = ?, target_province_slug = ?, target_district = ?, target_platform = 'all', starts_at = ?, ends_at = ?, status = ?, updated_at = ? WHERE id = ?"
+    ).bind(name, placement, creativeUrl, targetProvince, targetDistrict, startsAt, endsAt, nextStatus, now, current.id).run();
+
+    await audit(env, "admin", "campaign_updated", "campaign", current.id, {
+      placement,
+      target_province_slug: targetProvince,
+      target_district: targetDistrict,
+      starts_at: startsAt,
+      ends_at: endsAt,
+      has_creative_upload: Boolean(storedAssetKey)
+    });
+
+    await notifyBusiness(env, current.business_id, {
+      campaign_id: current.id,
+      type: "campaign_updated",
+      title: "تم تحديث حملتك",
+      body: "تم تحديث بيانات حملتك الإعلانية ومواعيدها وموضع ظهورها من لوحة دولاري.",
+      dedupe_key: "campaign-updated:" + current.id + ":" + now.slice(0, 19),
+      created_at: now
+    });
+
+    return commercialJson({ ok: true, id: current.id, status: nextStatus, creative_url: creativeUrl, placement }, 200, origin, env);
+  }
+
   const campaignStatus = path.match(/^\/api\/v1\/admin\/campaigns\/([^/]+)\/status$/);
   if (campaignStatus && request.method === "PATCH") {
     if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
