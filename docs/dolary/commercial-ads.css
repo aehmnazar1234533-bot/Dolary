@@ -45,3 +45,103 @@
 .commercial-plan-features{display:grid;gap:7px;margin:13px 0;color:#b9c6d8;font-size:10px;line-height:1.6}.commercial-plan-features span:first-child{color:#e8effa}
 .commercial-plan-card>small{display:block;color:#728198;font-size:8.5px;line-height:1.7}
 @media(max-width:760px){.commercial-plans-list{grid-template-columns:1fr}}
+
+/* Commercial ad card refinement: image keeps its natural ratio and gets a clear, readable area. */
+.commercial-ad-card{
+  align-items:stretch;
+  gap:14px;
+  padding:13px;
+}
+.commercial-ad-media{
+  width:clamp(210px,30vw,360px);
+  flex:0 1 clamp(210px,30vw,360px);
+  height:auto;
+  align-self:stretch;
+  display:block;
+  background:#071226;
+}
+.commercial-ad-media img{
+  display:block;
+  width:100%;
+  height:auto;
+  max-height:none;
+  object-fit:initial;
+}
+.commercial-ad-logo{
+  align-self:center;
+  width:52px;
+  height:52px;
+  flex:0 0 52px;
+  border-radius:15px;
+}
+.commercial-ad-copy{
+  align-self:center;
+}
+.commercial-ad-copy strong{
+  font-size:14px;
+  line-height:1.45;
+}
+.commercial-ad-copy small{
+  margin-top:4px;
+  font-size:10px;
+}
+.commercial-ad-desc{
+  margin-top:6px;
+  font-size:10.5px;
+  line-height:1.7;
+}
+.commercial-ad-cta{
+  align-self:center;
+  min-width:58px;
+  text-align:center;
+  padding:9px 11px;
+  border-radius:12px;
+  font-size:10px;
+  white-space:nowrap;
+}
+
+@media(max-width:900px){
+  .commercial-ad-card{
+    display:grid;
+    grid-template-columns:52px minmax(0,1fr) auto;
+    grid-template-areas:
+      "media media media"
+      "logo copy cta";
+    align-items:center;
+    gap:10px 11px;
+    padding:11px;
+  }
+  .commercial-ad-media{
+    grid-area:media;
+    width:100%;
+    flex:none;
+    align-self:auto;
+    border-radius:14px;
+  }
+  .commercial-ad-logo{grid-area:logo}
+  .commercial-ad-copy{grid-area:copy}
+  .commercial-ad-cta{grid-area:cta}
+}
+
+@media(max-width:430px){
+  .commercial-ad-card{
+    grid-template-columns:46px minmax(0,1fr) auto;
+    gap:9px;
+    padding:10px;
+  }
+  .commercial-ad-logo{
+    width:46px;
+    height:46px;
+    flex-basis:46px;
+    border-radius:13px;
+  }
+  .commercial-ad-copy strong{font-size:13px}
+  .commercial-ad-copy small{font-size:9.5px}
+  .commercial-ad-desc{font-size:10px}
+  .commercial-ad-cta{
+    min-width:52px;
+    padding:8px 9px;
+    font-size:9.5px;
+  }
+}
+
