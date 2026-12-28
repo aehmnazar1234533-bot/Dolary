@@ -15,7 +15,7 @@ window.addEventListener('load',function(){window.dolaryTrack('$pageview',{page:'
 </script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9157735624204920" data-overlays="bottom" crossorigin="anonymous"></script>
 <meta name="theme-color" content="#080d1b">
-<link rel="stylesheet" href="./pwa-app.css?v=22">
+<link rel="stylesheet" href="./pwa-app.css?v=23">
 <link rel="stylesheet" href="./site-enhancements.css?v=2">
 <script>
 (function(){
@@ -27,7 +27,7 @@ window.addEventListener('load',function(){window.dolaryTrack('$pageview',{page:'
   }catch(_){}
 })();
 </script>
-<link rel="manifest" href="./manifest.webmanifest?v=launch-2">
+<link rel="manifest" href="./manifest.webmanifest?v=launch-3">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=brand" sizes="180x180" type="image/png">
 <link rel="apple-touch-icon-precomposed" sizes="180x180" href="./apple-touch-icon.png?v=brand">
 <link rel="icon" type="image/svg+xml" href="./branding/dolary-master.svg?v=brand-20">
@@ -1086,7 +1086,7 @@ document.getElementById("shareDailyCard").addEventListener("click",async()=>{
  startRateRefresh();
 })();
 </script>
-<script src="./pwa-app.js?v=64" defer></script>
+<script src="./pwa-app.js?v=65" defer></script>
 <script src="./calculator.js?v=4" defer></script>
 
 <script src="./pwa-push-config.js?v=3" defer></script>
@@ -1184,6 +1184,17 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   .hero{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr)}
 }
 </style>
+<script>
+/* PWA update guard: always ask the browser to check for the newest service worker. */
+(function(){
+  if(!('serviceWorker' in navigator))return;
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('./service-worker.js?v=25',{scope:'./',updateViaCache:'none'})
+      .then(function(reg){return reg.update();})
+      .catch(function(){});
+  });
+})();
+</script>
 <script src="./site-enhancements.js?v=2" defer></script>
 </body>
 </html>
