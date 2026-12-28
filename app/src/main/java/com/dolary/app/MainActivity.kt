@@ -98,6 +98,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: SharedPreferences
     private val mainHandler = Handler(Looper.getMainLooper())
     private val ratesExecutor = Executors.newSingleThreadExecutor()
+    private val commercialExecutor = Executors.newSingleThreadExecutor()
     private val ratesRequestLock = Any()
     @Volatile private var activeRatesConnection: HttpURLConnection? = null
 
@@ -114,6 +115,7 @@ class MainActivity : AppCompatActivity() {
         const val KEY_PERMISSION_ASKED = "notification_permission_asked"
         const val RATES_URL = "https://dolary.aehmnazar-1234533.workers.dev/api/rates"
         const val NOTIFICATION_CHANNEL_ID = "dolary_rate_changes"
+        const val COMMERCIAL_ADS_URL = "https://dolary.aehmnazar-1234533.workers.dev/api/v1/ads"
     }
 
     private fun installReleaseCrashCapture() {
@@ -240,11 +242,6 @@ class MainActivity : AppCompatActivity() {
                 webView.evaluateJavascript("""
                     (function(){
                         try{
-                            if(window.__dolaryCommercialAndroidLoaded)return;
-                            window.__dolaryCommercialAndroidLoaded=true;
-                            var API='https://dolary.aehmnazar-1234533.workers.dev/api/v1';
-                            var provinceEl=document.getElementById('provinceSelect');
-                            var province=(provinceEl&&provinceEl.value)||'baghdad';
                             var host=document.getElementById('commercialAds');
                             var list=document.getElementById('commercialWebAdsList');
                             if(!host||!list){
@@ -264,8 +261,12 @@ class MainActivity : AppCompatActivity() {
                                 return /^https?:\\/\\//i.test(s)?s:null;
                             }
                             function text(v){return String(v==null?'':v);}
-                            function track(id,metric){
-                                try{fetch(API+'/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({events:[{event_id:(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random()),metric:metric,entity_type:'campaign',entity_id:text(id),province_slug:province||null,value:1}]})});}catch(e){}
+                            function track(id,metric,province){
+                                try{
+                                    if(window.AndroidBridge&&typeof window.AndroidBridge.trackCommercialAdEvent==='function'){
+                                        window.AndroidBridge.trackCommercialAdEvent(text(id),text(metric),text(province));
+                                    }
+                                }catch(_){}
                             }
                             function openAd(url){
                                 if(!url)return;
@@ -274,53 +275,62 @@ class MainActivity : AppCompatActivity() {
                                         window.AndroidBridge.openCommercialAd(url);
                                         return;
                                     }
-                                }catch(e){}
-                                try{window.location.href=url;}catch(e){}
+                                }catch(_){}
                             }
-                            function render(ads){
-                                list.replaceChildren();
-                                (ads||[]).slice(0,3).forEach(function(ad){
-                                    var card=document.createElement('article');
-                                    card.className='commercial-ad-card';
-                                    card.setAttribute('data-commercial-campaign',text(ad.id));
-                                    var destination=safeUrl(ad.destination_url);
-                                    if(!destination&&ad.business_slug)destination='./business.html?slug='+encodeURIComponent(ad.business_slug);
-                                    if(ad.creative_url){
-                                        var media=document.createElement('div');media.className='commercial-ad-media';
-                                        var img=document.createElement('img');img.src=text(ad.creative_url);img.alt='صورة الإعلان';img.loading='lazy';img.referrerPolicy='no-referrer';
-                                        img.onerror=function(){media.remove();};
-                                        media.appendChild(img);card.appendChild(media);
-                                        media.addEventListener('click',function(){track(ad.id,'ad_click');openAd(destination);});
-                                        media.style.cursor=destination?'pointer':'default';
+                            window.__dolaryRenderCommercialAds=function(payload){
+                                try{
+                                    var data=typeof payload==='string'?JSON.parse(payload):payload;
+                                    var ads=(data&&Array.isArray(data.ads))?data.ads:[];
+                                    var province=(data&&data.province)?text(data.province):'baghdad';
+                                    list.replaceChildren();
+                                    ads.slice(0,3).forEach(function(ad){
+                                        var card=document.createElement('article');
+                                        card.className='commercial-ad-card';
+                                        card.setAttribute('data-commercial-campaign',text(ad.id));
+                                        var destination=safeUrl(ad.destination_url);
+                                        if(!destination&&ad.business_slug)destination='./business.html?slug='+encodeURIComponent(ad.business_slug);
+                                        if(ad.creative_url){
+                                            var media=document.createElement('div');media.className='commercial-ad-media';
+                                            var img=document.createElement('img');img.src=text(ad.creative_url);img.alt='صورة الإعلان';img.loading='lazy';img.referrerPolicy='no-referrer';
+                                            img.onerror=function(){media.remove();};
+                                            media.appendChild(img);
+                                            card.appendChild(media);
+                                            media.addEventListener('click',function(){track(ad.id,'ad_click',province);openAd(destination);});
+                                            media.style.cursor=destination?'pointer':'default';
+                                        }
+                                        var copy=document.createElement('div');copy.className='commercial-ad-copy';
+                                        var title=document.createElement('strong');title.textContent=text(ad.business_name)||'إعلان تجاري';
+                                        var meta=document.createElement('small');meta.textContent=text(ad.business_type)||'نشاط تجاري';
+                                        var desc=document.createElement('span');desc.className='commercial-ad-desc';desc.textContent=text(ad.name)||'إعلان تجاري داخل دولاري';
+                                        copy.append(title,meta,desc);
+                                        var cta=document.createElement('button');cta.type='button';cta.className='commercial-ad-cta';cta.textContent='عرض';
+                                        cta.addEventListener('click',function(e){e.stopPropagation();track(ad.id,'ad_click',province);openAd(destination);});
+                                        card.append(copy,cta);
+                                        list.appendChild(card);
+                                        track(ad.id,'ad_impression',province);
+                                    });
+                                    if(!ads.length){
+                                        var empty=document.createElement('div');empty.className='commercial-ad-empty';empty.textContent='لا توجد إعلانات تجارية مميزة حالياً.';list.appendChild(empty);
                                     }
-                                    var copy=document.createElement('div');copy.className='commercial-ad-copy';
-                                    var title=document.createElement('strong');title.textContent=text(ad.business_name)||'إعلان تجاري';
-                                    var meta=document.createElement('small');meta.textContent=text(ad.business_type)||'نشاط تجاري';
-                                    var desc=document.createElement('span');desc.className='commercial-ad-desc';desc.textContent=text(ad.name)||'إعلان تجاري داخل دولاري';
-                                    copy.append(title,meta,desc);
-                                    var cta=document.createElement('button');cta.type='button';cta.className='commercial-ad-cta';cta.textContent='عرض';
-                                    cta.addEventListener('click',function(e){e.stopPropagation();track(ad.id,'ad_click');openAd(destination);});
-                                    card.append(copy,cta);
-                                    list.appendChild(card);
-                                    track(ad.id,'ad_impression');
-                                });
-                                if(!(ads&&ads.length)){
-                                    var empty=document.createElement('div');empty.className='commercial-ad-empty';empty.textContent='لا توجد إعلانات تجارية مميزة حالياً.';list.appendChild(empty);
+                                }catch(_){
+                                    try{
+                                        list.replaceChildren();
+                                        var empty=document.createElement('div');empty.className='commercial-ad-empty';empty.textContent='تعذر تحميل الإعلانات التجارية الآن.';list.appendChild(empty);
+                                    }catch(__){}
                                 }
+                            };
+                            var provinceEl=document.getElementById('provinceSelect');
+                            if(provinceEl&&provinceEl.dataset.nativeCommercialBound!=='1'){
+                                provinceEl.dataset.nativeCommercialBound='1';
+                                provinceEl.addEventListener('change',function(){
+                                    try{if(window.AndroidBridge&&typeof window.AndroidBridge.reloadCommercialAds==='function')window.AndroidBridge.reloadCommercialAds();}catch(_){}
+                                });
                             }
-                            function load(){
-                                var p=(provinceEl&&provinceEl.value)||'baghdad';
-                                province=p;
-                                fetch(API+'/ads?placement=home_middle&platform=android&province='+encodeURIComponent(p),{cache:'no-store',credentials:'omit'})
-                                  .then(function(r){return r.json();})
-                                  .then(function(d){if(d&&d.ok!==false)render(d.ads||[]);})
-                                  .catch(function(){});
-                            }
-                            load();
-                            if(provinceEl)provinceEl.addEventListener('change',load);
-                        }catch(e){}
+                        }catch(_){}
                     })();
                 """.trimIndent(), null)
+                loadCommercialAds()
+                                loadCommercialAds()
                 pushCachedDataToWebView()
 
                 // Android-only hardening for the daily-card share button.
@@ -447,6 +457,113 @@ class MainActivity : AppCompatActivity() {
                 }
         } catch (_: Exception) {
             // Keep the existing app fully usable if Firebase is not configured yet.
+        }
+    }
+
+    private var latestCommercialRequestId = 0
+
+    private fun loadCommercialAds() {
+        if (!mainPageLoaded || isFinishing || isDestroyed) return
+        val requestId = synchronized(this) {
+            latestCommercialRequestId += 1
+            latestCommercialRequestId
+        }
+
+        webView.evaluateJavascript(
+            "(function(){var e=document.getElementById('provinceSelect');return (e&&e.value)||'baghdad';})()"
+        ) { rawProvince ->
+            if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@evaluateJavascript
+            val province = (rawProvince ?: "\"baghdad\"")
+                .trim()
+                .removePrefix("\"")
+                .removeSuffix("\"")
+                .replace("\\"", "\"")
+                .ifBlank { "baghdad" }
+
+            commercialExecutor.execute {
+                try {
+                    val url = URL(
+                        COMMERCIAL_ADS_URL +
+                            "?placement=home_middle&platform=android&province=" +
+                            Uri.encode(province)
+                    )
+                    val connection = (url.openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 10000
+                        readTimeout = 12000
+                        useCaches = false
+                        setRequestProperty("Accept", "application/json")
+                        setRequestProperty("Cache-Control", "no-cache")
+                        setRequestProperty("User-Agent", "Dolary Android App/1.6")
+                    }
+                    try {
+                        val code = connection.responseCode
+                        if (code !in 200..299) throw IllegalStateException("HTTP $code")
+                        val response = BufferedReader(
+                            InputStreamReader(connection.inputStream, StandardCharsets.UTF_8)
+                        ).use { it.readText() }
+                        val json = JSONObject(response)
+                        json.put("province", province)
+                        val payload = json.toString()
+                        mainHandler.post {
+                            if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@post
+                            val quoted = JSONObject.quote(payload)
+                            webView.evaluateJavascript(
+                                "window.__dolaryRenderCommercialAds && window.__dolaryRenderCommercialAds($quoted);",
+                                null
+                            )
+                        }
+                    } finally {
+                        connection.disconnect()
+                    }
+                } catch (error: Exception) {
+                    Log.w("DolaryCommercial", "loadCommercialAds failed: ${error.message}")
+                    mainHandler.post {
+                        if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@post
+                        webView.evaluateJavascript(
+                            "(function(){var l=document.getElementById('commercialWebAdsList');if(l){l.replaceChildren();var e=document.createElement('div');e.className='commercial-ad-empty';e.textContent='تعذر تحميل الإعلانات التجارية الآن.';l.appendChild(e);}})();",
+                            null
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun postCommercialEvent(campaignId: String, metric: String, province: String) {
+        try {
+            val connection = (URL("https://dolary.aehmnazar-1234533.workers.dev/api/v1/events").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 8000
+                readTimeout = 8000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "application/json")
+            }
+            try {
+                val eventId = System.currentTimeMillis().toString() + "-" + campaignId
+                val payload = JSONObject().apply {
+                    put(
+                        "events",
+                        JSONArray().put(
+                            JSONObject().apply {
+                                put("event_id", eventId)
+                                put("metric", metric)
+                                put("entity_type", "campaign")
+                                put("entity_id", campaignId)
+                                put("province_slug", province.ifBlank { "baghdad" })
+                                put("value", 1)
+                            }
+                        )
+                    )
+                }.toString()
+                connection.outputStream.use { it.write(payload.toByteArray(StandardCharsets.UTF_8)) }
+                connection.responseCode
+            } finally {
+                connection.disconnect()
+            }
+        } catch (error: Exception) {
+            Log.d("DolaryCommercial", "postCommercialEvent failed: ${error.message}")
         }
     }
 
@@ -1396,6 +1513,23 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun reloadCommercialAds() {
+            loadCommercialAds()
+        }
+
+        @JavascriptInterface
+        fun trackCommercialAdEvent(campaignId: String?, metric: String?, province: String?) {
+            val idValue = campaignId?.trim().orEmpty()
+            val metricValue = metric?.trim().orEmpty()
+            val provinceValue = province?.trim().orEmpty()
+            if (idValue.isBlank()) return
+            if (metricValue != "ad_impression" && metricValue != "ad_click") return
+            commercialExecutor.execute {
+                postCommercialEvent(idValue, metricValue, provinceValue)
+            }
+        }
+
+        @JavascriptInterface
         fun openCommercialAd(url: String?) {
             runOnUiThread {
                 try {
@@ -1849,6 +1983,7 @@ class MainActivity : AppCompatActivity() {
             activeRatesConnection = null
         }
         ratesExecutor.shutdownNow()
+        commercialExecutor.shutdownNow()
         adView?.destroy()
         mainHandler.removeCallbacksAndMessages(null)
         if (::webView.isInitialized) {
