@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = "dolary-pwa-brand-22";
+const CACHE_NAME = "dolary-pwa-brand-23";
 const APP_SHELL = './';
 
 self.addEventListener('install', event => {
@@ -8,7 +8,7 @@ self.addEventListener('install', event => {
     await cache.add(new Request(APP_SHELL, { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./manifest.webmanifest?v=brand', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./pwa-app.css?v=21', { cache: 'reload' })).catch(() => {});
-    await cache.add(new Request('./pwa-app.js?v=62', { cache: 'reload' })).catch(() => {});
+    await cache.add(new Request('./pwa-app.js?v=63', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./calculator.js?v=4', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./pwa-push-config.js?v=3', { cache: 'reload' })).catch(() => {});
     await cache.add(new Request('./pwa-push.js?v=12', { cache: 'reload' })).catch(() => {});
