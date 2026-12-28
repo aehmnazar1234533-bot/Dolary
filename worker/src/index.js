@@ -1290,15 +1290,20 @@ export default {
         console.error("Dolary scheduled price check failed:", error && error.message ? error.message : "unknown");
       });
 
-      await runWatchdog(env, {
-        refreshRates: async () => {
-          const data = await fetchMarketRates();
-          await putSharedRateSnapshot(env, data);
-          return data;
-        }
-      }).catch(error => {
-        console.error("Dolary watchdog failed:", error && error.message ? error.message : "unknown");
-      });
+      // Watchdog is diagnostic/self-healing work; keep price checks and notifications
+      // on the existing 10-minute cadence, but run the heavier watchdog probes every 30 minutes.
+      const watchdogMinute = new Date().getUTCMinutes();
+      if (watchdogMinute % 30 === 0) {
+        await runWatchdog(env, {
+          refreshRates: async () => {
+            const data = await fetchMarketRates();
+            await putSharedRateSnapshot(env, data);
+            return data;
+          }
+        }).catch(error => {
+          console.error("Dolary watchdog failed:", error && error.message ? error.message : "unknown");
+        });
+      }
     })());
   }
 };
