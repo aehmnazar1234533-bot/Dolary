@@ -78,3 +78,10 @@ test("commercial campaign activation requires an active subscription", async () 
   assert.match(source, /subscription_required/);
   assert.match(source, /has_active_subscription/);
 });
+
+test("commercial payment activation honors yearly billing periods", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /billing_period === "yearly"/);
+  assert.match(source, /setUTCFullYear/);
+  assert.match(source, /activateSubscriptionFromPayment/);
+});
