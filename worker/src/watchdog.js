@@ -162,8 +162,8 @@ async function probeUrl(url) {
   }
 }
 
-function workerBaseUrl(env) {
-  return text(env.SOCIAL_IMAGE_BASE_URL, "https://dolary.aehmnazar-1234533.workers.dev").replace(/\/$/, "");
+function workerBaseUrl(_env) {
+  return "https://dolary.aehmnazar-1234533.workers.dev";
 }
 
 function appBaseUrl(env) {
