@@ -21,6 +21,7 @@
   const campaignProvince = document.getElementById('campaignProvince');
   const campaignDistrict = document.getElementById('campaignDistrict');
   const campaignCreativeUrl = document.getElementById('campaignCreativeUrl');
+  const campaignDestinationUrl = document.getElementById('campaignDestinationUrl');
   const campaignCreativeFile = document.getElementById('campaignCreativeFile');
   const campaignStarts = document.getElementById('campaignStarts');
   const campaignEnds = document.getElementById('campaignEnds');
@@ -287,6 +288,7 @@
     campaignProvince.value = campaign.target_province_slug || '';
     campaignDistrict.value = campaign.target_district || '';
     campaignCreativeUrl.value = campaign.creative_url || '';
+    if (campaignDestinationUrl) campaignDestinationUrl.value = campaign.destination_url || '';
     campaignStarts.value = campaign.starts_at ? new Date(campaign.starts_at).toISOString().slice(0,16) : '';
     campaignEnds.value = campaign.ends_at ? new Date(campaign.ends_at).toISOString().slice(0,16) : '';
     Array.from(campaignPlacement.options).forEach((option) => { option.selected = option.value === campaign.placement; });
@@ -584,6 +586,7 @@
       body.append('target_province_slug', campaignProvince.value || '');
       body.append('target_district', campaignDistrict.value.trim() || '');
       body.append('target_platform', 'all');
+      body.append('destination_url', campaignDestinationUrl ? campaignDestinationUrl.value.trim() : '');
       body.append('starts_at', startsAt);
       body.append('ends_at', endsAt);
       if (editing) {
@@ -616,6 +619,7 @@
         campaign_not_editable: 'الحملة المنتهية أو الملغاة لا يمكن تعديلها.',
         campaign_end_in_past: 'تاريخ نهاية الحملة يجب أن يكون في المستقبل.',
         invalid_creative_url: 'رابط صورة الإعلان غير صالح.',
+        invalid_destination_url: 'رابط الوجهة غير صالح. استخدم رابطًا يبدأ بـ https:// أو http://.',
         placement_required: 'اختر مكان ظهور واحد على الأقل.'
       };
       campaignFormStatus.textContent = (editing ? 'فشل تحديث الحملة: ' : 'فشل إنشاء الحملة: ') + (messages[error.message] || error.message);
