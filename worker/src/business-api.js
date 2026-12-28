@@ -365,6 +365,10 @@ export async function commercialApi(request, env, origin) {
     const type = text(url.searchParams.get("type"), 30);
     const now = new Date().toISOString();
     const nowDate = new Date(now);
+    const campaignStartDate = new Date(startsAt);
+    if (!Number.isFinite(campaignStartDate.getTime())) {
+      return commercialJson({ ok: false, error: "invalid_campaign" }, 400, origin, env);
+    }
     const initialStatus = campaignStartDate <= nowDate ? "active" : "scheduled";
     const params = [now, now, province];
     let sql = "SELECT b.* FROM businesses b WHERE b.status = 'approved' AND EXISTS (SELECT 1 FROM subscriptions s WHERE s.business_id = b.id AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ?)";
@@ -476,7 +480,7 @@ export async function commercialApi(request, env, origin) {
       return commercialJson({ ok: false, error: "invalid_platform" }, 400, origin, env);
     }
     const params = [now, now, now, now, platform];
-    let sql = "SELECT c.id, c.business_id, c.name, c.placement, c.creative_url, c.target_province_slug, c.target_district, c.target_platform, c.starts_at, c.ends_at, b.name AS business_name, b.slug AS business_slug, b.type AS business_type, b.logo_url AS business_logo_url, b.verified AS business_verified, p.name AS plan_name, p.slug AS plan_slug, p.sort_order AS plan_priority FROM ad_campaigns c INNER JOIN businesses b ON b.id = c.business_id AND b.status = 'approved' INNER JOIN subscriptions s ON s.business_id = b.id AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ? INNER JOIN plans p ON p.id = s.plan_id AND p.enabled = 1 WHERE c.status = 'active' AND c.starts_at <= ? AND c.ends_at > ? AND (c.target_platform = 'all' OR c.target_platform = ?)";
+    let sql = "SELECT c.id, c.business_id, c.name, c.placement, c.creative_url, c.destination_url, c.target_province_slug, c.target_district, c.target_platform, c.starts_at, c.ends_at, b.name AS business_name, b.slug AS business_slug, b.type AS business_type, b.logo_url AS business_logo_url, b.verified AS business_verified, p.name AS plan_name, p.slug AS plan_slug, p.sort_order AS plan_priority FROM ad_campaigns c INNER JOIN businesses b ON b.id = c.business_id AND b.status = 'approved' INNER JOIN subscriptions s ON s.business_id = b.id AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ? INNER JOIN plans p ON p.id = s.plan_id AND p.enabled = 1 WHERE c.status = 'active' AND c.starts_at <= ? AND c.ends_at > ? AND (c.target_platform = 'all' OR c.target_platform = ?)";
     if (placement && AD_PLACEMENTS.has(placement)) { sql += " AND c.placement = ?"; params.push(placement); }
     if (province) { sql += " AND (c.target_province_slug IS NULL OR c.target_province_slug = ?)"; params.push(province); }
     if (district) { sql += " AND (c.target_district IS NULL OR c.target_district = ?)"; params.push(district); }
@@ -1142,6 +1146,10 @@ export async function commercialApi(request, env, origin) {
     }
 
     let creativeUrl = current.creative_url;
+    let destinationUrl = data?.destination_url == null ? (current.destination_url || null) : text(data.destination_url, 2000);
+    if (destinationUrl && !/^https?:\/\/[^\s]+$/i.test(destinationUrl)) {
+      return commercialJson({ ok: false, error: "invalid_destination_url" }, 400, origin, env);
+    }
     let storedAssetKey = null;
     if (creativeFile && creativeFile.size) {
       if (!env.COMMERCIAL_AD_ASSETS) return commercialJson({ ok: false, error: "ad_asset_storage_unavailable" }, 503, origin, env);
@@ -1165,8 +1173,8 @@ export async function commercialApi(request, env, origin) {
     if (["scheduled", "active"].includes(current.status)) nextStatus = new Date(startsAt) <= nowDate ? "active" : "scheduled";
 
     await env.DOLARY_DB.prepare(
-      "UPDATE ad_campaigns SET name = ?, placement = ?, creative_url = ?, target_province_slug = ?, target_district = ?, target_platform = 'all', starts_at = ?, ends_at = ?, status = ?, updated_at = ? WHERE id = ?"
-    ).bind(name, placement, creativeUrl, targetProvince, targetDistrict, startsAt, endsAt, nextStatus, now, current.id).run();
+      "UPDATE ad_campaigns SET name = ?, placement = ?, creative_url = ?, destination_url = ?, target_province_slug = ?, target_district = ?, target_platform = 'all', starts_at = ?, ends_at = ?, status = ?, updated_at = ? WHERE id = ?"
+    ).bind(name, placement, creativeUrl, destinationUrl, targetProvince, targetDistrict, startsAt, endsAt, nextStatus, now, current.id).run();
 
     await audit(env, "admin", "campaign_updated", "campaign", current.id, {
       placement,
@@ -1424,6 +1432,10 @@ export async function commercialApi(request, env, origin) {
     }
 
     let creativeUrl = text(data?.creative_url, 500);
+    let destinationUrl = text(data?.destination_url, 2000);
+    if (destinationUrl && !/^https?:\/\/[^\s]+$/i.test(destinationUrl)) {
+      return commercialJson({ ok: false, error: "invalid_destination_url" }, 400, origin, env);
+    }
     let storedAssetKey = null;
 
     if (creativeFile && creativeFile.size) {
@@ -1455,9 +1467,9 @@ export async function commercialApi(request, env, origin) {
     try {
       const statements = placements.map((placement, index) =>
         env.DOLARY_DB.prepare(
-          "INSERT INTO ad_campaigns (id, business_id, name, placement, creative_url, target_province_slug, target_district, target_platform, starts_at, ends_at, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+          "INSERT INTO ad_campaigns (id, business_id, name, placement, creative_url, destination_url, target_province_slug, target_district, target_platform, starts_at, ends_at, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         ).bind(
-          campaignIds[index], businessId, name, placement, creativeUrl,
+          campaignIds[index], businessId, name, placement, creativeUrl, destinationUrl || null,
           text(data?.target_province_slug, 80), text(data?.target_district, 120),
           "all", startsAt, endsAt, initialStatus, now, now
         )
