@@ -1355,9 +1355,12 @@ export default {
         console.error("Dolary scheduled price check failed:", error && error.message ? error.message : "unknown");
       });
 
-      await runCommercialScheduler(env).catch(error => {
-        console.error("Dolary commercial scheduler failed:", error && error.message ? error.message : "unknown");
-      });
+      const commercialMinute = new Date().getUTCMinutes();
+      if (commercialMinute % 30 === 0) {
+        await runCommercialScheduler(env).catch(error => {
+          console.error("Dolary commercial scheduler failed:", error && error.message ? error.message : "unknown");
+        });
+      }
 
       // Watchdog is diagnostic/self-healing work; keep price checks and notifications
       // on the existing 10-minute cadence, but run the heavier watchdog probes every 30 minutes.
