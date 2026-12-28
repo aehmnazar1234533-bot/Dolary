@@ -928,7 +928,7 @@ async function api(request, env) {
     <button id="campaignNew" type="button" class="commercial-btn">+ إنشاء إعلان</button>
   </div>
   <div id="campaignFormWrap" class="campaign-form-wrap hidden">
-    <form id="campaignForm" class="campaign-form">
+    <form id="campaignForm" class="campaign-form" novalidate>
       <div class="campaign-grid">
         <div><label for="campaignBusiness">النشاط التجاري *</label><select id="campaignBusiness" required><option value="">جاري تحميل الأنشطة…</option></select></div>
         <div><label for="campaignName">اسم الإعلان *</label><input id="campaignName" required maxlength="160" placeholder="مثلاً: خصم 20% على العطور"></div>
@@ -1077,7 +1077,7 @@ async function api(request, env) {
           finally{send.disabled=false;send.textContent="إرسال الإشعار للجميع"}
         });
       })();
-    </script><script src="https://aehamtech.top/dolary/admin-commercial.js?v=3"></script></body></html>`, {headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
+    </script><script src="https://aehamtech.top/dolary/admin-commercial.js?v=4"></script></body></html>`, {headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
   }
 
   if (url.pathname === "/api/broadcast-form" && request.method === "POST") {
