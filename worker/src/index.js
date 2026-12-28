@@ -932,17 +932,17 @@ async function api(request, env) {
       <div class="campaign-grid">
         <div><label for="campaignBusiness">النشاط التجاري *</label><select id="campaignBusiness" required><option value="">جاري تحميل الأنشطة…</option></select></div>
         <div><label for="campaignName">اسم الإعلان *</label><input id="campaignName" required maxlength="160" placeholder="مثلاً: خصم 20% على العطور"></div>
-        <div><label for="campaignPlacement">مكان الظهور *</label><select id="campaignPlacement" required>
-          <option value="home_middle">الرئيسية — إعلان وسط الصفحة</option>
+        <div><label for="campaignPlacement">أماكن الظهور * <span class="small">حسب الخطة</span></label><select id="campaignPlacement" multiple size="4" required>
           <option value="home_top">الرئيسية — أعلى الصفحة</option>
+          <option value="home_middle" selected>الرئيسية — وسط الصفحة</option>
           <option value="province_top">صفحة المحافظة</option>
           <option value="favorites">المفضلة</option>
           <option value="business_list">قائمة الأنشطة</option>
           <option value="business_detail">صفحة النشاط</option>
-        </select></div>
-        <div><label for="campaignPlatform">المنصة</label><select id="campaignPlatform">
-          <option value="all">الكل</option><option value="web">الموقع / الويب</option><option value="android">Android</option>
-        </select></div>
+        </select><small class="campaign-help">الأساسية: موضع واحد • المميزة: حتى 3 مواضع • الاحترافية: حتى 6 مواضع.</small></div>
+        <div><label for="campaignPlatform">الظهور على</label><select id="campaignPlatform" disabled>
+          <option value="all">الموقع + التطبيق</option>
+        </select><small class="campaign-help">كل الإعلانات التجارية المدفوعة تظهر على موقع دولاري وتطبيق دولاري.</small></div>
         <div><label for="campaignProvince">استهداف المحافظة</label><select id="campaignProvince">
           <option value="">كل المحافظات</option>
           <option value="baghdad">بغداد</option><option value="basra">البصرة</option><option value="mosul">الموصل</option><option value="erbil">أربيل</option><option value="slemani">السليمانية</option><option value="duhok">دهوك</option><option value="kirkuk">كركوك</option><option value="anbar">الأنبار</option><option value="diyala">ديالى</option><option value="saladin">صلاح الدين</option><option value="najaf">النجف</option><option value="karbala">كربلاء</option><option value="babylon">بابل</option><option value="wasit">واسط</option><option value="qadisiyah">القادسية</option><option value="maysan">ميسان</option><option value="dhi-qar">ذي قار</option><option value="muthanna">المثنى</option><option value="halabja">حلبجة</option>
