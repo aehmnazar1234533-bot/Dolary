@@ -10,6 +10,24 @@
   const requestsEl = document.getElementById('commercialRequests');
   const subscriptionsEl = document.getElementById('commercialSubscriptions');
   const refresh = document.getElementById('commercialRefresh');
+  const campaignNew = document.getElementById('campaignNew');
+  const campaignCancel = document.getElementById('campaignCancel');
+  const campaignFormWrap = document.getElementById('campaignFormWrap');
+  const campaignForm = document.getElementById('campaignForm');
+  const campaignBusiness = document.getElementById('campaignBusiness');
+  const campaignName = document.getElementById('campaignName');
+  const campaignPlacement = document.getElementById('campaignPlacement');
+  const campaignPlatform = document.getElementById('campaignPlatform');
+  const campaignProvince = document.getElementById('campaignProvince');
+  const campaignDistrict = document.getElementById('campaignDistrict');
+  const campaignCreativeUrl = document.getElementById('campaignCreativeUrl');
+  const campaignStarts = document.getElementById('campaignStarts');
+  const campaignEnds = document.getElementById('campaignEnds');
+  const campaignPreview = document.getElementById('campaignPreview');
+  const campaignPreviewImg = document.getElementById('campaignPreviewImg');
+  const campaignFormStatus = document.getElementById('campaignFormStatus');
+  const campaignsList = document.getElementById('campaignsList');
+  const campaignSummary = document.getElementById('campaignSummary');
 
   if (!passwordEl || !tabNotifications || !tabCommercial || !notificationsPanel || !commercialPanel) return;
 
@@ -221,6 +239,262 @@
     });
   }
 
+  function pad2(value) {
+    return String(value).padStart(2, '0');
+  }
+
+  function setDefaultCampaignDates() {
+    const now = new Date();
+    now.setMinutes(Math.ceil(now.getMinutes() / 5) * 5, 0, 0);
+    const end = new Date(now);
+    end.setUTCDate(end.getUTCDate() + 30);
+    function localValue(date) {
+      return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate()) +
+        'T' + pad2(date.getHours()) + ':' + pad2(date.getMinutes());
+    }
+    campaignStarts.value = localValue(now);
+    campaignEnds.value = localValue(end);
+  }
+
+  function toggleCampaignForm(open) {
+    campaignFormWrap.classList.toggle('hidden', !open);
+    if (open) {
+      campaignForm.reset();
+      campaignFormStatus.textContent = 'اختر نشاطًا لديه اشتراك مفعّل ثم جهّز الحملة.';
+      campaignPreview.classList.add('hidden');
+      setDefaultCampaignDates();
+      populateCampaignBusinesses(window.__dolaryCommercialBusinesses || [], window.__dolaryCommercialSubscriptions || []);
+    }
+  }
+
+  function populateCampaignBusinesses(businesses, subscriptions) {
+    const activeBusinessIds = new Set(
+      subscriptions.filter((item) => item.status === 'active').map((item) => String(item.business_id))
+    );
+    const eligible = businesses.filter((item) => item.status === 'approved' && activeBusinessIds.has(String(item.id)));
+    campaignBusiness.replaceChildren();
+
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = eligible.length ? 'اختر النشاط التجاري' : 'لا توجد أنشطة باشتراك مفعّل';
+    placeholder.disabled = true;
+    placeholder.selected = true;
+    campaignBusiness.append(placeholder);
+
+    eligible.forEach((business) => {
+      const option = document.createElement('option');
+      option.value = business.id;
+      option.textContent = business.name + ' — ' + (business.province_slug || 'العراق');
+      campaignBusiness.append(option);
+    });
+
+    campaignBusiness.disabled = !eligible.length;
+  }
+
+  function updateCampaignPreview() {
+    const url = String(campaignCreativeUrl.value || '').trim();
+    if (!/^https?:\/\/.+/i.test(url)) {
+      campaignPreview.classList.add('hidden');
+      campaignPreviewImg.removeAttribute('src');
+      return;
+    }
+    campaignPreviewImg.onload = () => campaignPreview.classList.remove('hidden');
+    campaignPreviewImg.onerror = () => campaignPreview.classList.add('hidden');
+    campaignPreviewImg.src = url;
+  }
+
+  function toIso(value) {
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+  }
+
+  function renderCampaignSummary(campaigns, analytics) {
+    const impressions = analytics.filter((row) => row.metric === 'ad_impression').reduce((sum, row) => sum + Number(row.value || 0), 0);
+    const clicks = analytics.filter((row) => row.metric === 'ad_click').reduce((sum, row) => sum + Number(row.value || 0), 0);
+    const active = campaigns.filter((row) => row.status === 'active').length;
+    campaignSummary.innerHTML =
+      '<div class="commercial-stat"><span>إجمالي الحملات</span><b>' + campaigns.length + '</b></div>' +
+      '<div class="commercial-stat"><span>حملات منشورة</span><b>' + active + '</b></div>' +
+      '<div class="commercial-stat"><span>المشاهدات • النقرات</span><b>' + impressions.toLocaleString('en-US') + ' • ' + clicks.toLocaleString('en-US') + '</b></div>';
+  }
+
+  function stateLabel(status) {
+    return ({scheduled:'مجدول',active:'منشور',paused:'متوقف مؤقتًا',completed:'منتهي',cancelled:'ملغى',draft:'مسودة'})[status] || status;
+  }
+
+  function renderCampaigns(campaigns, businesses, analytics) {
+    campaignsList.replaceChildren();
+    const businessMap = new Map(businesses.map((item) => [String(item.id), item]));
+    const metricMap = new Map();
+
+    analytics.forEach((row) => {
+      const id = String(row.entity_id || '');
+      if (!id) return;
+      const current = metricMap.get(id) || {impressions: 0, clicks: 0};
+      if (row.metric === 'ad_impression') current.impressions += Number(row.value || 0);
+      if (row.metric === 'ad_click') current.clicks += Number(row.value || 0);
+      metricMap.set(id, current);
+    });
+
+    if (!campaigns.length) {
+      campaignsList.innerHTML = '<div class="commercial-empty">ماكو حملات إعلانية بعد. بعد تفعيل الاشتراك، أنشئ أول إعلان من زر «إنشاء إعلان».</div>';
+      return;
+    }
+
+    campaigns.forEach((campaign) => {
+      const business = businessMap.get(String(campaign.business_id));
+      const metrics = metricMap.get(String(campaign.id)) || {impressions: 0, clicks: 0};
+      const item = document.createElement('article');
+      item.className = 'commercial-item';
+
+      const head = document.createElement('div');
+      head.className = 'commercial-item-head';
+
+      const left = document.createElement('div');
+      const title = document.createElement('div');
+      title.className = 'commercial-item-title';
+      title.textContent = campaign.name || 'إعلان تجاري';
+
+      const sub = document.createElement('div');
+      sub.className = 'small';
+      sub.textContent = (business?.name || campaign.business_id || 'نشاط') + ' • ' + (campaign.target_province_slug || 'كل المحافظات');
+
+      left.append(title, sub);
+
+      const badge = document.createElement('span');
+      badge.className = 'commercial-badge campaign-state-' + String(campaign.status || '').replace(/[^a-z_]/g, '');
+      badge.textContent = stateLabel(campaign.status);
+
+      head.append(left, badge);
+      item.append(head);
+
+      if (campaign.creative_url) {
+        const media = document.createElement('div');
+        media.className = 'campaign-item-media';
+        const img = document.createElement('img');
+        img.alt = 'صورة الإعلان';
+        img.loading = 'lazy';
+        img.src = campaign.creative_url;
+        img.onerror = () => media.remove();
+        media.append(img);
+        item.append(media);
+      }
+
+      const meta = document.createElement('div');
+      meta.className = 'commercial-meta';
+      [
+        ['المكان', campaign.placement || '—'],
+        ['المنصة', campaign.target_platform || 'all'],
+        ['المنطقة', campaign.target_district || 'كل المحافظة'],
+        ['المدة', (campaign.starts_at || '—') + ' → ' + (campaign.ends_at || '—')]
+      ].forEach(([label, value]) => {
+        const cell = document.createElement('div');
+        const name = document.createElement('span');
+        const valueEl = document.createElement('b');
+        name.textContent = label;
+        valueEl.textContent = value;
+        cell.append(name, valueEl);
+        meta.append(cell);
+      });
+      item.append(meta);
+
+      const metricsEl = document.createElement('div');
+      metricsEl.className = 'campaign-metrics';
+      const imp = document.createElement('span');
+      imp.className = 'campaign-metric';
+      imp.innerHTML = 'مشاهدات <b>' + metrics.impressions.toLocaleString('en-US') + '</b>';
+      const clicks = document.createElement('span');
+      clicks.className = 'campaign-metric';
+      clicks.innerHTML = 'نقرات <b>' + metrics.clicks.toLocaleString('en-US') + '</b>';
+      metricsEl.append(imp, clicks);
+      item.append(metricsEl);
+
+      const actions = document.createElement('div');
+      actions.className = 'commercial-row';
+
+      if (campaign.status === 'scheduled' || campaign.status === 'paused') {
+        actions.append(makeButton(
+          campaign.status === 'scheduled' ? 'نشر الآن' : 'استئناف',
+          'commercial-btn',
+          () => changeCampaignStatus(campaign.id, 'active')
+        ));
+      }
+
+      if (campaign.status === 'active') {
+        actions.append(makeButton('إيقاف مؤقت', 'commercial-btn secondary', () => changeCampaignStatus(campaign.id, 'paused')));
+        actions.append(makeButton('إنهاء الحملة', 'commercial-btn secondary', () => changeCampaignStatus(campaign.id, 'completed')));
+      }
+
+      if (['scheduled','paused','active','draft'].includes(campaign.status)) {
+        actions.append(makeButton('إلغاء', 'commercial-btn secondary', () => changeCampaignStatus(campaign.id, 'cancelled')));
+      }
+
+      item.append(actions);
+      campaignsList.append(item);
+    });
+  }
+
+  async function changeCampaignStatus(id, status) {
+    commercialStatus.textContent = 'جارٍ تحديث حالة الحملة…';
+    try {
+      await api('/admin/campaigns/' + encodeURIComponent(id) + '/status', {
+        method: 'PATCH',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({status})
+      });
+      await loadCommercial();
+    } catch (error) {
+      commercialStatus.textContent = 'فشل تحديث الحملة: ' + error.message;
+    }
+  }
+
+  async function createCampaign(event) {
+    event.preventDefault();
+    const startsAt = toIso(campaignStarts.value);
+    const endsAt = toIso(campaignEnds.value);
+    if (!campaignBusiness.value || !campaignName.value.trim() || !startsAt || !endsAt) {
+      campaignFormStatus.textContent = 'كمّل بيانات الإعلان والتواريخ أولاً.';
+      return;
+    }
+    if (new Date(endsAt) <= new Date(startsAt)) {
+      campaignFormStatus.textContent = 'تاريخ النهاية لازم يكون بعد تاريخ البداية.';
+      return;
+    }
+
+    campaignFormStatus.textContent = 'جارٍ حفظ وجدولة الإعلان…';
+    const button = campaignForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+
+    try {
+      const result = await api('/admin/campaigns', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          business_id: campaignBusiness.value,
+          name: campaignName.value.trim(),
+          placement: campaignPlacement.value,
+          creative_url: campaignCreativeUrl.value.trim() || null,
+          target_province_slug: campaignProvince.value || null,
+          target_district: campaignDistrict.value.trim() || null,
+          target_platform: campaignPlatform.value,
+          starts_at: startsAt,
+          ends_at: endsAt
+        })
+      });
+
+      campaignFormStatus.textContent = 'تم إنشاء الحملة. الحالة الآن: مجدول. اضغط «نشر الآن» بعد التأكد من التصميم.';
+      toggleCampaignForm(false);
+      await loadCommercial();
+      if (result && result.id) {
+        commercialStatus.textContent = 'تم إنشاء الحملة بنجاح.';
+      }
+    } catch (error) {
+      campaignFormStatus.textContent = 'فشل إنشاء الحملة: ' + error.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async function changeRequest(id, nextStatus) {
     commercialStatus.textContent = 'جارٍ تحديث الطلب…';
     try {
@@ -267,13 +541,21 @@
     commercialStatus.textContent = 'جاري تحميل الإعلانات التجارية…';
 
     try {
-      const [requestsData, subscriptionsData] = await Promise.all([
+      const [requestsData, subscriptionsData, businessesData, campaignsData, analyticsData] = await Promise.all([
         api('/admin/join-requests'),
-        api('/admin/subscriptions')
+        api('/admin/subscriptions'),
+        api('/admin/businesses?status=approved'),
+        api('/admin/campaigns'),
+        api('/admin/analytics')
       ]);
 
       const requests = requestsData.requests || [];
       const subscriptions = subscriptionsData.subscriptions || [];
+      const businesses = businessesData.businesses || [];
+      const campaigns = campaignsData.campaigns || [];
+      const analytics = analyticsData.analytics || [];
+      window.__dolaryCommercialBusinesses = businesses;
+      window.__dolaryCommercialSubscriptions = subscriptions;
 
       document.getElementById('commercialPendingRequests').textContent =
         String(requests.filter((item) => item.status === 'pending').length);
@@ -286,6 +568,9 @@
 
       renderRequests(requests);
       renderSubscriptions(subscriptions);
+      populateCampaignBusinesses(businesses, subscriptions);
+      renderCampaignSummary(campaigns, analytics);
+      renderCampaigns(campaigns, businesses, analytics);
 
       commercialStatus.textContent = 'تم تحديث قسم الإعلانات التجارية.';
       loaded = true;
@@ -300,6 +585,10 @@
   tabNotifications.addEventListener('click', () => setTab('notifications'));
   tabCommercial.addEventListener('click', () => setTab('commercial'));
   if (refresh) refresh.addEventListener('click', loadCommercial);
+  if (campaignNew) campaignNew.addEventListener('click', () => toggleCampaignForm(true));
+  if (campaignCancel) campaignCancel.addEventListener('click', () => toggleCampaignForm(false));
+  if (campaignForm) campaignForm.addEventListener('submit', createCampaign);
+  if (campaignCreativeUrl) campaignCreativeUrl.addEventListener('input', updateCampaignPreview);
 
   passwordEl.addEventListener('input', () => { loaded = false; });
   passwordEl.addEventListener('change', () => {
