@@ -196,7 +196,8 @@ function publicPlan(row) {
     billing_period: row.billing_period,
     features: JSON.parse(row.features_json || "[]"),
     enabled: Boolean(row.enabled),
-    sort_order: row.sort_order
+    sort_order: row.sort_order,
+    placement_limit: Number(row.placement_limit || 1)
   };
 }
 
@@ -344,7 +345,7 @@ export async function commercialApi(request, env, origin) {
 
   if (path === "/api/v1/plans" && request.method === "GET") {
     const result = await env.DOLARY_DB.prepare(
-      "SELECT id, slug, name, price_iqd, billing_period, features_json, enabled, sort_order FROM plans WHERE enabled = 1 ORDER BY sort_order ASC, price_iqd ASC"
+      "SELECT id, slug, name, price_iqd, billing_period, features_json, enabled, sort_order, placement_limit FROM plans WHERE enabled = 1 ORDER BY sort_order ASC, price_iqd ASC"
     ).all();
     return commercialJson({ ok: true, plans: result.results.map(publicPlan) }, 200, origin, env);
   }
@@ -1095,7 +1096,7 @@ export async function commercialApi(request, env, origin) {
     if (!business || business.status !== "approved") return commercialJson({ ok: false, error: "business_not_approved" }, 400, origin, env);
 
     const activeSubscription = await env.DOLARY_DB.prepare(
-      "SELECT s.id, p.slug AS plan_slug FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.business_id = ? AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ? AND p.enabled = 1 ORDER BY s.ends_at DESC LIMIT 1"
+      "SELECT s.id, p.slug AS plan_slug, p.placement_limit FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.business_id = ? AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ? AND p.enabled = 1 ORDER BY s.ends_at DESC LIMIT 1"
     ).bind(current.business_id, now, now).first();
     if (!activeSubscription) return commercialJson({ ok: false, error: "subscription_required" }, 400, origin, env);
 
@@ -1104,7 +1105,7 @@ export async function commercialApi(request, env, origin) {
       "SELECT DISTINCT placement FROM ad_campaigns WHERE business_id = ? AND id <> ? AND status IN ('scheduled','active','paused') AND ends_at > ?"
     ).bind(current.business_id, current.id, now).all();
     const occupiedPlacements = new Set((occupiedRows.results || []).map(row => row.placement).filter(Boolean));
-    const placementLimit = ({starter: 1, featured: 3, premium: 6})[activeSubscription.plan_slug] || 1;
+    const placementLimit = Number(activeSubscription.placement_limit || 1);
     const totalPlacements = new Set([...occupiedPlacements, ...requestedPlacements]).size;
     if (totalPlacements > placementLimit) {
       return commercialJson({ ok: false, error: "plan_placement_limit", max_placements: placementLimit, current_placements: occupiedPlacements.size, plan: activeSubscription.plan_slug }, 400, origin, env);
@@ -1198,7 +1199,7 @@ export async function commercialApi(request, env, origin) {
   if (path === "/api/v1/admin/plans" && request.method === "GET") {
     if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
     const result = await env.DOLARY_DB.prepare(
-      "SELECT id, slug, name, price_iqd, billing_period, features_json, enabled, sort_order, created_at, updated_at FROM plans ORDER BY sort_order ASC, price_iqd ASC"
+      "SELECT id, slug, name, price_iqd, billing_period, features_json, enabled, sort_order, placement_limit, created_at, updated_at FROM plans ORDER BY sort_order ASC, price_iqd ASC"
     ).all();
     return commercialJson({ ok: true, plans: result.results.map(publicPlan) }, 200, origin, env);
   }
@@ -1214,15 +1215,16 @@ export async function commercialApi(request, env, origin) {
     const billing = data?.billing_period == null ? current.billing_period : text(data.billing_period, 20);
     const enabled = data?.enabled == null ? current.enabled : (data.enabled ? 1 : 0);
     const sortOrder = data?.sort_order == null ? current.sort_order : int(data.sort_order, current.sort_order);
+    const placementLimit = data?.placement_limit == null ? Number(current.placement_limit || 1) : int(data.placement_limit, 1);
     let features = current.features_json;
     if (Array.isArray(data?.features)) features = JSON.stringify(data.features.map(value => text(value, 300)).filter(Boolean).slice(0, 20));
-    if (!name || price < 0 || !["monthly", "yearly"].includes(billing)) {
+    if (!name || price < 0 || placementLimit < 1 || placementLimit > 50 || !["monthly", "yearly"].includes(billing)) {
       return commercialJson({ ok: false, error: "invalid_plan" }, 400, origin, env);
     }
     const now = new Date().toISOString();
     await env.DOLARY_DB.prepare(
-      "UPDATE plans SET name = ?, price_iqd = ?, billing_period = ?, features_json = ?, enabled = ?, sort_order = ?, updated_at = ? WHERE id = ?"
-    ).bind(name, price, billing, features, enabled, sortOrder, now, adminPlan[1]).run();
+      "UPDATE plans SET name = ?, price_iqd = ?, billing_period = ?, features_json = ?, enabled = ?, sort_order = ?, placement_limit = ?, updated_at = ? WHERE id = ?"
+    ).bind(name, price, billing, features, enabled, sortOrder, placementLimit, now, adminPlan[1]).run();
     await audit(env, "admin", "plan_updated", "plan", adminPlan[1], { price_iqd: price, billing_period: billing, enabled: Boolean(enabled) });
     const updated = await env.DOLARY_DB.prepare("SELECT * FROM plans WHERE id = ? LIMIT 1").bind(adminPlan[1]).first();
     return commercialJson({ ok: true, plan: publicPlan(updated) }, 200, origin, env);
@@ -1358,11 +1360,11 @@ export async function commercialApi(request, env, origin) {
 
     const now = new Date().toISOString();
     const activeSubscription = await env.DOLARY_DB.prepare(
-      "SELECT s.id, p.slug AS plan_slug, p.sort_order AS plan_priority FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.business_id = ? AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ? AND p.enabled = 1 ORDER BY s.ends_at DESC LIMIT 1"
+      "SELECT s.id, p.slug AS plan_slug, p.sort_order AS plan_priority, p.placement_limit FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.business_id = ? AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ? AND p.enabled = 1 ORDER BY s.ends_at DESC LIMIT 1"
     ).bind(businessId, now, now).first();
     if (!activeSubscription) return commercialJson({ ok: false, error: "subscription_required" }, 400, origin, env);
 
-    const placementLimit = ({starter: 1, featured: 3, premium: 6})[activeSubscription.plan_slug] || 1;
+    const placementLimit = Number(activeSubscription.placement_limit || 1);
     const occupiedRows = await env.DOLARY_DB.prepare(
       "SELECT DISTINCT placement FROM ad_campaigns WHERE business_id = ? AND status IN ('scheduled','active','paused') AND ends_at > ?"
     ).bind(businessId, now).all();
