@@ -7,7 +7,7 @@
 .commercial-ad-card:hover{transform:translateY(-1px);border-color:rgba(103,200,255,.32);background:rgba(7,19,40,.72)}
 .commercial-ad-card:active{transform:scale(.99)}
 .commercial-ad-media{width:92px;height:58px;flex:0 0 92px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:rgba(103,200,255,.06)}
-.commercial-ad-media img{width:100%;height:100%;display:block;object-fit:cover}
+.commercial-ad-media img{width:100%;height:100%;display:block;object-fit:contain}
 .commercial-ad-logo{width:48px;height:48px;flex:0 0 48px;border-radius:14px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,rgba(103,200,255,.14),rgba(129,140,248,.11));border:1px solid rgba(255,255,255,.08);color:#7bcfff;font-weight:900}
 .commercial-ad-logo img{width:100%;height:100%;object-fit:cover}
 .commercial-ad-copy{min-width:0;flex:1}
