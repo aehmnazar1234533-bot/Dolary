@@ -111,9 +111,29 @@
     }
   }
 
+  async function initPlans(){
+    var select=document.getElementById('commercialJoinPlan');
+    if(!select)return;
+    try{
+      var data=await api('/plans');
+      select.replaceChildren();
+      (data.plans||[]).forEach(function(plan){
+        var opt=document.createElement('option');
+        opt.value=plan.id;
+        opt.textContent=plan.name+' — '+Number(plan.price_iqd||0).toLocaleString('en-US')+' د.ع / '+(plan.billing_period==='yearly'?'سنة':'شهر');
+        select.appendChild(opt);
+      });
+      if(!select.options.length){
+        select.innerHTML='<option value="">لا توجد خطط متاحة حالياً</option>';
+      }
+    }catch(_){
+      select.innerHTML='<option value="">تعذر تحميل الخطط</option>';
+    }
+  }
+
   async function initJoinForm(){
     var form=document.getElementById('commercialJoinForm');if(!form)return;
-    var typeSelect=document.getElementById('commercialJoinType'),province=document.getElementById('commercialJoinProvince'),status=document.getElementById('commercialJoinStatus'),button=form.querySelector('button[type=submit]');
+    var typeSelect=document.getElementById('commercialJoinType'),province=document.getElementById('commercialJoinProvince'),planSelect=document.getElementById('commercialJoinPlan'),status=document.getElementById('commercialJoinStatus'),button=form.querySelector('button[type=submit]');
     try{
       var cfg=await api('/config');
       fillCategorySelect(typeSelect,cfg.business_categories||[]);
@@ -145,11 +165,12 @@
         address:String(fd.get('address')||'').trim(),
         phone:String(fd.get('phone')||'').trim(),
         whatsapp:String(fd.get('whatsapp')||'').trim(),
+        requested_plan_id:String(fd.get('requested_plan_id')||'').trim(),
         contact_name:String(fd.get('contact_name')||'').trim()
       };
       try{
         var result=await api('/businesses/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-        status.textContent='تم استلام طلبك. راح نراجعه ونخبرك بعد الموافقة.';form.reset();
+        status.textContent='تم استلام طلبك. الدفع والتفعيل يتمان عبر واتساب بعد مراجعة الطلب.';form.reset();
         if(provinceSource)province.value=provinceSource.value;
         if(window.dolaryTrack)window.dolaryTrack('commercial_join_submitted',{business_type:payload.type});
       }catch(err){
