@@ -242,19 +242,17 @@ class MainActivity : AppCompatActivity() {
                 webView.evaluateJavascript("""
                     (function(){
                         try{
-                            var host=document.getElementById('commercialAds');
-                            var list=document.getElementById('commercialWebAdsList');
-                            if(!host||!list){
+                            var list=document.getElementById('commercialAndroidHomeAdSlot');
+                            if(!list){
                                 var main=document.querySelector('main');
                                 if(!main)return;
-                                host=document.createElement('section');
-                                host.id='commercialAds';
-                                host.className='wrap commercial-ad-section';
-                                host.setAttribute('aria-label','إعلانات دولاري');
-                                host.innerHTML='<div class="commercial-ad-shell"><div class="commercial-ad-kicker"><strong>إعلانات محلية داخل دولاري</strong><span class="commercial-ad-badge">إعلان مباشر</span></div><div class="commercial-ad-list" id="commercialWebAdsList"></div></div>';
-                                var hero=main.querySelector('.hero-card,.hero');
-                                if(hero&&hero.parentNode)hero.insertAdjacentElement('afterend',host);else main.insertBefore(host,main.firstChild);
-                                list=host.querySelector('#commercialWebAdsList');
+                                list=document.createElement('div');
+                                list.id='commercialAndroidHomeAdSlot';
+                                list.className='commercial-android-ad-slot';
+                                list.setAttribute('aria-label','إعلان تجاري');
+                                var stats=main.querySelector('.stats-row');
+                                if(stats&&stats.parentNode)stats.insertAdjacentElement('afterend',list);
+                                else main.insertBefore(list,main.firstChild);
                             }
                             function safeUrl(v){
                                 var s=String(v||'').trim();
@@ -524,7 +522,7 @@ class MainActivity : AppCompatActivity() {
                     mainHandler.post {
                         if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@post
                         webView.evaluateJavascript(
-                            "(function(){var l=document.getElementById('commercialWebAdsList');if(l){l.replaceChildren();var e=document.createElement('div');e.className='commercial-ad-empty';e.textContent='تعذر تحميل الإعلانات التجارية الآن.';l.appendChild(e);}})();",
+                            "(function(){var l=document.getElementById('commercialAndroidHomeAdSlot');if(l){l.replaceChildren();l.style.display='none';}})();",
                             null
                         )
                     }
