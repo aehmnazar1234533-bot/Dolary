@@ -239,14 +239,12 @@
 
   async function initJoinForm(){
     var form=document.getElementById('commercialJoinForm');if(!form)return;
+    if(form.dataset.joinBound==='1')return;
+    form.dataset.joinBound='1';
     var typeSelect=document.getElementById('commercialJoinType'),province=document.getElementById('commercialJoinProvince'),planSelect=document.getElementById('commercialJoinPlan'),status=document.getElementById('commercialJoinStatus'),button=form.querySelector('button[type=submit]');
+    
     fillCategorySelect(typeSelect,FALLBACK_CATEGORIES);
-    try{
-      var cfg=await api('/config');
-      fillCategorySelect(typeSelect,(cfg.business_categories&&cfg.business_categories.length)?cfg.business_categories:FALLBACK_CATEGORIES);
-    }catch(_){
-      fillCategorySelect(typeSelect,FALLBACK_CATEGORIES);
-    }
+    
     var provinceSource=document.getElementById('provinceSelect');
     if(provinceSource&&province){
       function syncJoinProvinces(){
@@ -262,6 +260,7 @@
         po.observe(provinceSource,{childList:true});
       }
     }
+    
     form.addEventListener('submit',async function(e){
       e.preventDefault();
       if(!form.checkValidity()){
@@ -284,13 +283,22 @@
       };
       try{
         var result=await api('/businesses/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-        status.textContent='تم استلام طلبك. الدفع والتفعيل يتمان عبر واتساب بعد مراجعة الطلب.';form.reset();
+        if(!result||result.status!=='pending')throw new Error('join_request_not_pending');
+        status.textContent='تم إرسال طلبك، بانتظار المراجعة.';
+        form.reset();
         if(provinceSource)province.value=provinceSource.value;
         if(window.dolaryTrack)window.dolaryTrack('commercial_join_submitted',{business_type:payload.type});
       }catch(err){
         status.textContent='تعذر إرسال الطلب حالياً. تأكد من البيانات وحاول مرة ثانية.';
       }finally{button.disabled=false;}
     });
+    
+    try{
+      var cfg=await api('/config');
+      fillCategorySelect(typeSelect,(cfg.business_categories&&cfg.business_categories.length)?cfg.business_categories:FALLBACK_CATEGORIES);
+    }catch(_){
+      fillCategorySelect(typeSelect,FALLBACK_CATEGORIES);
+    }
   }
 
   function makePwaSlot(beforeId,id,placement){
