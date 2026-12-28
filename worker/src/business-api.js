@@ -571,6 +571,37 @@ export async function commercialApi(request, env, origin) {
     return commercialJson({ ok: true, requests: result.results }, 200, origin, env);
   }
 
+  const adminBusiness = path.match(/^\/api\/v1\/admin\/businesses\/([^/]+)$/);
+  if (adminBusiness && request.method === "PATCH") {
+    if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
+    const data = await bodyJson(request);
+    const current = await env.DOLARY_DB.prepare("SELECT * FROM businesses WHERE id = ? LIMIT 1").bind(adminBusiness[1]).first();
+    if (!current) return commercialJson({ ok: false, error: "business_not_found" }, 404, origin, env);
+    const status = data?.status == null ? current.status : text(data.status, 30);
+    const type = data?.type == null ? current.type : text(data.type, 30);
+    if (!BUSINESS_STATUSES.has(status) || !BUSINESS_TYPES.has(type)) return commercialJson({ ok: false, error: "invalid_business" }, 400, origin, env);
+    const name = data?.name == null ? current.name : text(data.name, 120);
+    const province = data?.province_slug == null ? current.province_slug : text(data.province_slug, 80);
+    if (!name || !province) return commercialJson({ ok: false, error: "invalid_business" }, 400, origin, env);
+    const now = new Date().toISOString();
+    await env.DOLARY_DB.prepare(
+      "UPDATE businesses SET name = ?, type = ?, province_slug = ?, district = ?, address = ?, phone = ?, whatsapp = ?, description = ?, logo_url = ?, verified = ?, status = ?, updated_at = ? WHERE id = ?"
+    ).bind(
+      name, type, province,
+      data?.district == null ? current.district : text(data.district, 120),
+      data?.address == null ? current.address : text(data.address, 300),
+      data?.phone == null ? current.phone : text(data.phone, 40),
+      data?.whatsapp == null ? current.whatsapp : text(data.whatsapp, 40),
+      data?.description == null ? current.description : text(data.description, 500),
+      data?.logo_url == null ? current.logo_url : text(data.logo_url, 500),
+      data?.verified == null ? current.verified : (data.verified ? 1 : 0),
+      status, now, adminBusiness[1]
+    ).run();
+    await audit(env, "admin", "business_updated", "business", adminBusiness[1], { status, verified: Boolean(data?.verified ?? current.verified) });
+    const updated = await env.DOLARY_DB.prepare("SELECT * FROM businesses WHERE id = ? LIMIT 1").bind(adminBusiness[1]).first();
+    return commercialJson({ ok: true, business: publicBusiness(updated) }, 200, origin, env);
+  }
+
   const approval = path.match(/^\/api\/v1\/admin\/businesses\/([^/]+)\/status$/);
   if (approval && request.method === "PATCH") {
     if (!adminAuthorized(request, env)) return commercialJson({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
