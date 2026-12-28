@@ -24,7 +24,7 @@ html.pwa-mode #pwaApp{display:block!important}
 .pwa-launch-splash::before{content:"";position:absolute;width:250px;height:250px;border-radius:50%;background:radial-gradient(circle,rgba(61,184,255,.16) 0,rgba(61,184,255,.05) 32%,rgba(61,184,255,0) 70%);filter:blur(8px);animation:pwaSplashGlow 1.1s ease-out both}
 .pwa-launch-splash::after{content:"";position:absolute;width:180px;height:180px;border:1px solid rgba(103,232,249,.12);border-radius:50%;box-shadow:0 0 40px rgba(59,130,246,.10),inset 0 0 30px rgba(59,130,246,.06);animation:pwaSplashHalo 1.05s cubic-bezier(.22,.8,.24,1) both}
 .pwa-launch-splash-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;transform:translateY(2px);animation:pwaSplashIn .62s cubic-bezier(.22,.8,.24,1) both}
-.pwa-launch-splash-logo{width:82px;height:82px;object-fit:contain;mix-blend-mode:screen;filter:drop-shadow(0 0 16px rgba(65,150,255,.18));animation:pwaSplashLogoIn .7s cubic-bezier(.19,1,.22,1) both}
+.pwa-launch-splash-logo{width:82px;height:82px;object-fit:contain;mix-blend-mode:normal;filter:drop-shadow(0 0 16px rgba(65,150,255,.18));animation:pwaSplashLogoIn .62s cubic-bezier(.22,.8,.24,1) both}
 .pwa-launch-splash-name{font-size:23px;font-weight:900;letter-spacing:.2px;color:#f4f7ff;opacity:0;transform:translateY(6px) scale(.98);animation:pwaSplashNameIn .42s .16s ease-out both}
 .pwa-launch-splash-subtitle{font-size:10px;color:#93a4be;letter-spacing:.3px;opacity:0;transform:translateY(5px);animation:pwaSplashSubtitleIn .34s .29s ease-out both}
 .pwa-launch-orbit,.pwa-launch-orbit-inner{position:absolute;border-radius:50%;pointer-events:none;transform:rotate(-20deg);opacity:.65}
@@ -34,7 +34,7 @@ html.pwa-mode #pwaApp{display:block!important}
 @keyframes pwaSplashIn{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:translateY(2px) scale(1)}}
 @keyframes pwaSplashGlow{from{opacity:0;transform:scale(.64)}45%{opacity:1;transform:scale(1.03)}to{opacity:.92;transform:scale(1)}}
 @keyframes pwaSplashHalo{from{opacity:0;transform:scale(.72) rotate(-18deg)}to{opacity:.95;transform:scale(1) rotate(0)}}
-@keyframes pwaSplashLogoIn{0%{opacity:0;transform:scale(.66) rotate(-6deg);filter:blur(6px) drop-shadow(0 0 2px rgba(65,150,255,0))}58%{opacity:1;transform:scale(1.08) rotate(.8deg);filter:blur(0) drop-shadow(0 0 22px rgba(65,150,255,.28))}100%{opacity:1;transform:none;filter:drop-shadow(0 0 16px rgba(65,150,255,.18))}}
+@keyframes pwaSplashLogoIn{0%{opacity:1;transform:scale(1) rotate(0);filter:drop-shadow(0 0 10px rgba(65,150,255,.12))}55%{opacity:1;transform:scale(1.06) rotate(.4deg);filter:drop-shadow(0 0 22px rgba(65,150,255,.28))}100%{opacity:1;transform:none;filter:drop-shadow(0 0 16px rgba(65,150,255,.18))}}
 @keyframes pwaSplashNameIn{to{opacity:1;transform:none}}
 @keyframes pwaSplashSubtitleIn{to{opacity:1;transform:none}}
 @keyframes pwaSplashOrbit{from{opacity:0;transform:rotate(-20deg) scale(.55)}to{opacity:.65;transform:rotate(18deg) scale(1)}}
