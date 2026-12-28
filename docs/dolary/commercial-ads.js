@@ -50,9 +50,10 @@
     card.append(makeLogo(ad),copy,cta);
     card.addEventListener('click',function(){
       trackEvent('ad_click',ad.id,province);
-      var target=ad.business_slug?location.href.split('#')[0].replace(/\\/$/,'')+'/':location.href;
-      if(ad.business_slug) target=location.origin+location.pathname.replace(/\\/?$/,'')+'/business/'+encodeURIComponent(ad.business_slug);
-      if(ad.business_slug) window.open(target,'_blank','noopener,noreferrer');
+      if(ad.business_slug){
+        var target=new URL('./business.html?slug='+encodeURIComponent(ad.business_slug),location.href);
+        window.open(target.toString(),'_blank','noopener,noreferrer');
+      }
     },{passive:true});
     return card;
   }
