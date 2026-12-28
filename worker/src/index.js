@@ -1,3 +1,4 @@
+import { commercialApi } from "./business-api.js";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { publishSocialRate, socialPublishingEnabled, socialImageResponse } from "./social-publisher.js";
 import { runWatchdog, getWatchdogStatus } from "./watchdog.js";
@@ -627,6 +628,8 @@ async function putSharedRateSnapshot(env, data) {
 async function api(request, env) {
   const developerResponse = await developerRoutes(request, env);
   if (developerResponse) return developerResponse;
+  const commercialResponse = await commercialApi(request, env, request.headers.get("Origin"));
+  if (commercialResponse) return commercialResponse;
   const origin = request.headers.get("Origin");
   const expectedOrigin = env.APP_ORIGIN || "https://aehamtech.top";
   const requestUrl = new URL(request.url);
@@ -907,7 +910,7 @@ async function api(request, env) {
     <form id="broadcastForm" method="POST" action="/api/broadcast-form"><input id="broadcastId" name="broadcastId" type="hidden" value=""><label>كلمة مرور الإدارة</label><input id="p" name="password" type="password" autocomplete="current-password" placeholder="كلمة مرور الإدارة" required>
     <label>عنوان الإشعار</label><input id="t" name="title" maxlength="120" placeholder="مثلاً: تنبيه مهم" required>
     <label>نص الإشعار</label><textarea id="b" name="body" maxlength="1000" placeholder="اكتب الرسالة التي تريد إرسالها للمستخدمين..." required></textarea>
-    <div class="stats"><div class="stat"><span>أجهزة PWA المسجلة</span><b id="webCount">—</b></div><div class="stat"><span>أجهزة Android المسجلة</span><b id="androidCount">—</b></div><div class="stat"><span>آخر إرسال ناجح</span><b id="lastSent">—</b></div><div class="stat"><span>آخر فشل</span><b id="lastFailed">—</b></div></div><div class="row"><button id="send" type="submit">إرسال الإشعار للجميع</button><button id="test" type="button" class="test">إرسال تجريبي</button></div><button id="refreshStats" type="button" class="test" style="margin-top:10px">تحديث إحصائيات الأجهزة</button><div id="s" class="status">جاهز للإرسال.</div><div id="history" class="history">نسخة لوحة الإشعارات: 28-11-2026 — اكتب كلمة المرور لقراءة حالة الأجهزة.</div>
+    <div class="stats"><div class="stat"><span>أجهزة PWA المسجلة</span><b id="webCount">—</b></div><div class="stat"><span>أجهزة Android المسجلة</span><b id="androidCount">—</b></div><div class="stat"><span>آخر إرسال ناجح</span><b id="lastSent">—</b></div><div class="stat"><span>آخر فشل</span><b id="lastFailed">—</b></div></div><div class="row"><button id="send" type="submit">إرسال الإشعار للجميع</button><button id="test" type="button" class="test">إرسال تجريبي</button></div><button id="refreshStats" type="button" class="test" style="margin-top:10px">تحديث إحصائيات الأجهزة</button><div id="s" class="status">جاهز للإرسال.</div><div id="history" class="history">نسخة لوحة الإشعارات: 28-11-2026 — اكتب كلمة المرور لقراءة حالة الأجهزة.</div><div style="margin-top:12px;text-align:center"><a href="https://aehamtech.top/dolary/commercial-admin.html" style="color:#6ee7f9;font-weight:800;text-decoration:none">فتح لوحة الإعلانات التجارية ←</a></div>
     <div class="hint">المفتاح لا يُحفظ في الصفحة. الإرسال يتم عبر Worker آمن باستخدام Secret.</div>
     </main><script>
       (() => {

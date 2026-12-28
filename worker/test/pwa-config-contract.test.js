@@ -15,14 +15,14 @@ test("PWA supports developer config and preview", () => {
 });
 
 test("PWA service worker caches the live PWA asset versions", () => {
-  assert.ok(indexHtml.includes("./pwa-app.js?v=65"));
-  assert.ok(serviceWorker.includes("dolary-pwa-brand-27"));
-  assert.ok(serviceWorker.includes("./pwa-app.js?v=65"));
-  assert.ok(indexHtml.includes("./pwa-app.css?v=23"));
+  assert.ok(indexHtml.includes("./pwa-app.js?v=68"));
+  assert.ok(serviceWorker.includes("dolary-pwa-brand-31"));
+  assert.ok(serviceWorker.includes("./pwa-app.js?v=68"));
+  assert.ok(indexHtml.includes("./pwa-app.css?v=27"));
   assert.ok(indexHtml.includes("./calculator.js?v=4"));
   assert.ok(indexHtml.includes("./pwa-push-config.js?v=3"));
   assert.ok(indexHtml.includes("./pwa-push.js?v=12"));
-  assert.ok(serviceWorker.includes("./pwa-app.css?v=23"));
+  assert.ok(serviceWorker.includes("./pwa-app.css?v=27"));
   assert.ok(serviceWorker.includes("./calculator.js?v=4"));
   assert.ok(serviceWorker.includes("./pwa-push-config.js?v=3"));
   assert.ok(serviceWorker.includes("./pwa-push.js?v=12"));
@@ -40,7 +40,7 @@ test("PWA service worker caches the live PWA asset versions", () => {
   assert.ok(serviceWorker.includes("./pwa-icon-512.png?v=brand-2"));
   assert.ok(indexHtml.includes("./manifest.webmanifest?v=launch-4"));
   assert.ok(indexHtml.includes("./service-worker.js?v=25"));
-  assert.ok(pwaApp.includes('pwa-launch-splash-logo" src="./branding/dolary-master.svg?v=brand-20"'));
+  assert.ok(pwaApp.includes('pwa-launch-splash-logo" src="./pwa-icon-192.png?v=brand-2"'));
   const launchStart=pwaApp.indexOf("Premium PWA launch screen:");
   const launchEnd=pwaApp.indexOf("var cfg=window.DOLARY_CONFIG||{};");
   assert.ok(launchStart>=0&&launchEnd>launchStart);

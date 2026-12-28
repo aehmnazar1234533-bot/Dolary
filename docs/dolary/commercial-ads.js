@@ -1,0 +1,218 @@
+(function(){
+  'use strict';
+
+  var API='https://dolary.aehmnazar-1234533.workers.dev/api/v1';
+  var CATEGORY_NAMES={};
+  var provinceNames={};
+  var labelMap={
+    clothing:'ملابس وأزياء',perfume:'عطور',electronics:'إلكترونيات وموبايلات',
+    restaurant:'مطاعم وكافيهات',beauty:'تجميل وعناية',furniture:'أثاث ومفروشات',
+    automotive:'سيارات وخدمات سيارات',retail:'متاجر وتجزئة',services:'خدمات',other:'أخرى'
+  };
+
+  function escUrl(value){
+    var s=String(value||'').trim();
+    if(!/^https?:\\/\\//i.test(s)) return null;
+    return s;
+  }
+
+  async function api(path,options){
+    var r=await fetch(API+path,Object.assign({cache:'no-store',credentials:'omit'},options||{}));
+    var data=null;
+    try{data=await r.json();}catch(_){}
+    if(!r.ok||!data||data.ok===false) throw new Error(data&&data.error?data.error:'commercial_request_failed');
+    return data;
+  }
+
+  function trackEvent(metric,entityId,province){
+    api('/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      events:[{metric:metric,entity_type:'campaign',entity_id:String(entityId||''),province_slug:String(province||'')||null,value:1}]
+    })}).catch(function(){});
+  }
+
+  function categoryName(slug){return CATEGORY_NAMES[slug]||labelMap[slug]||'نشاط تجاري';}
+  function makeLogo(ad){
+    var box=document.createElement('div');box.className='commercial-ad-logo';
+    var url=escUrl(ad.business_logo_url);
+    if(url){
+      var img=document.createElement('img');img.src=url;img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=function(){box.textContent=(ad.business_name||'د').slice(0,1);};box.appendChild(img);
+    }else box.textContent=(ad.business_name||'د').slice(0,1);
+    return box;
+  }
+  function makeCard(ad,province){
+    var card=document.createElement('article');card.className='commercial-ad-card';card.setAttribute('data-commercial-campaign',ad.id);
+    var copy=document.createElement('div');copy.className='commercial-ad-copy';
+    var title=document.createElement('strong');title.textContent=ad.business_name||'إعلان تجاري';
+    var meta=document.createElement('small');meta.textContent=categoryName(ad.business_type)+(ad.target_district?' • '+ad.target_district:'');
+    var desc=document.createElement('span');desc.className='commercial-ad-desc';desc.textContent=ad.name||'اكتشف هذا النشاط التجاري داخل دولاري';
+    copy.append(title,meta,desc);
+    var cta=document.createElement('span');cta.className='commercial-ad-cta';cta.textContent='عرض';
+    card.append(makeLogo(ad),copy,cta);
+    card.addEventListener('click',function(){
+      trackEvent('ad_click',ad.id,province);
+      if(ad.business_slug){
+        var target=new URL('./business.html?slug='+encodeURIComponent(ad.business_slug),location.href);
+        window.open(target.toString(),'_blank','noopener,noreferrer');
+      }
+    },{passive:true});
+    return card;
+  }
+  function renderAds(container,ads,province){
+    container.replaceChildren();
+    if(!ads||!ads.length){
+      var empty=document.createElement('div');empty.className='commercial-ad-empty';empty.textContent='لا توجد إعلانات تجارية مميزة في هذه الخانة حالياً.';container.appendChild(empty);return;
+    }
+    ads.slice(0,3).forEach(function(ad){container.appendChild(makeCard(ad,province));});
+    if('IntersectionObserver' in window){
+      var observer=new IntersectionObserver(function(entries){
+        entries.forEach(function(entry){
+          if(!entry.isIntersecting)return;
+          var id=entry.target.getAttribute('data-commercial-campaign');
+          var ad=ads.find(function(item){return String(item.id)===String(id);});
+          if(ad){trackEvent('ad_impression',ad.id,province);}
+          observer.unobserve(entry.target);
+        });
+      },{threshold:.35});
+      container.querySelectorAll('[data-commercial-campaign]').forEach(function(el){observer.observe(el);});
+    }else ads.slice(0,3).forEach(function(ad){trackEvent('ad_impression',ad.id,province);});
+  }
+  async function loadAdsInto(container,placement,province){
+    if(!container)return;
+    try{
+      var q='?placement='+encodeURIComponent(placement)+'&platform=web';
+      if(province)q+='&province='+encodeURIComponent(province);
+      var data=await api('/ads'+q);
+      renderAds(container,data.ads||[],province);
+    }catch(_){
+      container.replaceChildren();
+      var empty=document.createElement('div');empty.className='commercial-ad-empty';empty.textContent='تعذر تحميل الإعلانات التجارية الآن.';container.appendChild(empty);
+    }
+  }
+
+  function initWebAds(){
+    var section=document.getElementById('commercialWebAds');
+    var list=document.getElementById('commercialWebAdsList');
+    if(!section||!list)return;
+    var province=document.getElementById('provinceSelect');
+    var current=function(){return province&&province.value?province.value:'baghdad';};
+    loadAdsInto(list,'home_middle',current());
+    if(province)province.addEventListener('change',function(){loadAdsInto(list,'province_top',current());});
+  }
+
+  function fillCategorySelect(select,categories){
+    if(!select)return;
+    select.replaceChildren();
+    categories.forEach(function(item){
+      CATEGORY_NAMES[item.slug]=item.name_ar||labelMap[item.slug]||item.slug;
+      var opt=document.createElement('option');opt.value=item.slug;opt.textContent=item.name_ar||labelMap[item.slug]||item.slug;select.appendChild(opt);
+    });
+    if(!categories.length){
+      Object.keys(labelMap).forEach(function(slug){var opt=document.createElement('option');opt.value=slug;opt.textContent=labelMap[slug];select.appendChild(opt);});
+    }
+  }
+
+  async function initPlans(){
+    var select=document.getElementById('commercialJoinPlan');
+    if(!select)return;
+    try{
+      var data=await api('/plans');
+      select.replaceChildren();
+      (data.plans||[]).forEach(function(plan){
+        var opt=document.createElement('option');
+        opt.value=plan.id;
+        opt.textContent=plan.name+' — '+Number(plan.price_iqd||0).toLocaleString('en-US')+' د.ع / '+(plan.billing_period==='yearly'?'سنة':'شهر');
+        select.appendChild(opt);
+      });
+      if(!select.options.length){
+        select.innerHTML='<option value="">لا توجد خطط متاحة حالياً</option>';
+      }
+    }catch(_){
+      select.innerHTML='<option value="">تعذر تحميل الخطط</option>';
+    }
+  }
+
+  async function initJoinForm(){
+    var form=document.getElementById('commercialJoinForm');if(!form)return;
+    var typeSelect=document.getElementById('commercialJoinType'),province=document.getElementById('commercialJoinProvince'),planSelect=document.getElementById('commercialJoinPlan'),status=document.getElementById('commercialJoinStatus'),button=form.querySelector('button[type=submit]');
+    try{
+      var cfg=await api('/config');
+      fillCategorySelect(typeSelect,cfg.business_categories||[]);
+    }catch(_){fillCategorySelect(typeSelect,Object.keys(labelMap).map(function(slug){return{slug:slug,name_ar:labelMap[slug]};}));}
+    var provinceSource=document.getElementById('provinceSelect');
+    if(provinceSource&&province){
+      function syncJoinProvinces(){
+        var current=provinceSource.value||'baghdad';
+        province.replaceChildren();
+        Array.prototype.slice.call(provinceSource.options).forEach(function(opt){province.appendChild(opt.cloneNode(true));});
+        if(province.options.length)province.value=Array.prototype.some.call(province.options,function(opt){return opt.value===current;})?current:province.options[0].value;
+      }
+      syncJoinProvinces();
+      provinceSource.addEventListener('change',function(){province.value=provinceSource.value;});
+      if('MutationObserver' in window){
+        var po=new MutationObserver(syncJoinProvinces);
+        po.observe(provinceSource,{childList:true});
+      }
+    }
+    form.addEventListener('submit',async function(e){
+      e.preventDefault();
+      status.textContent='جارٍ إرسال الطلب…';button.disabled=true;
+      var fd=new FormData(form);
+      var payload={
+        name:String(fd.get('name')||'').trim(),
+        type:String(fd.get('type')||'').trim(),
+        province_slug:String(fd.get('province_slug')||'').trim(),
+        district:String(fd.get('district')||'').trim(),
+        address:String(fd.get('address')||'').trim(),
+        phone:String(fd.get('phone')||'').trim(),
+        whatsapp:String(fd.get('whatsapp')||'').trim(),
+        requested_plan_id:String(fd.get('requested_plan_id')||'').trim(),
+        contact_name:String(fd.get('contact_name')||'').trim()
+      };
+      try{
+        var result=await api('/businesses/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        status.textContent='تم استلام طلبك. الدفع والتفعيل يتمان عبر واتساب بعد مراجعة الطلب.';form.reset();
+        if(provinceSource)province.value=provinceSource.value;
+        if(window.dolaryTrack)window.dolaryTrack('commercial_join_submitted',{business_type:payload.type});
+      }catch(err){
+        status.textContent='تعذر إرسال الطلب حالياً. تأكد من البيانات وحاول مرة ثانية.';
+      }finally{button.disabled=false;}
+    });
+  }
+
+  function makePwaSlot(beforeId,id,placement){
+    var before=document.getElementById(beforeId);
+    if(!before||document.getElementById(id))return null;
+    var wrap=document.createElement('section');wrap.className='commercial-ad-section';wrap.id=id;
+    wrap.innerHTML='<div class="commercial-ad-shell"><div class="commercial-ad-kicker"><strong>إعلانات محلية</strong><span class="commercial-ad-badge">إعلان مباشر</span></div><div class="commercial-ad-list"></div></div>';
+    before.parentNode.insertBefore(wrap,before);
+    loadAdsInto(wrap.querySelector('.commercial-ad-list'),placement,(document.getElementById('pwaProvinceSelect')||{}).value||'baghdad');
+    return wrap;
+  }
+
+  function initPwaAds(){
+    if(!document.getElementById('pwaApp'))return;
+    var home=makePwaSlot('pwaAdHome','pwaCommercialAdHome','home_top');
+    var fav=makePwaSlot('pwaAdFavorites','pwaCommercialAdFavorites','favorites');
+    var select=document.getElementById('pwaProvinceSelect');
+    if(select){
+      select.addEventListener('change',function(){
+        var province=select.value||'baghdad';
+        if(home)loadAdsInto(home.querySelector('.commercial-ad-list'),'home_top',province);
+        if(fav)loadAdsInto(fav.querySelector('.commercial-ad-list'),'favorites',province);
+      });
+    }
+  }
+
+  function boot(){
+    initWebAds();initJoinForm();initPlans();
+    if(document.getElementById('pwaApp'))initPwaAds();
+    else{
+      var observer=new MutationObserver(function(){
+        if(document.getElementById('pwaApp')){initPwaAds();observer.disconnect();}
+      });
+      observer.observe(document.body||document.documentElement,{childList:true,subtree:true});
+      setTimeout(function(){observer.disconnect();},10000);
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();

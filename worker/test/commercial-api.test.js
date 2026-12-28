@@ -1,0 +1,107 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("commercial API source is versioned and isolated from push storage", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /\/api\/v1\/businesses/);
+  assert.match(source, /DOLARY_DB/);
+  assert.doesNotMatch(source, /PUSH_STORE/);
+});
+
+test("commercial migration contains required foundation tables", async () => {
+  const sql = await readFile(new URL("../migrations/0001_commercial_foundation.sql", import.meta.url), "utf8");
+  for (const table of ["businesses","business_join_requests","plans","ad_campaigns","subscriptions","analytics_daily","audit_log"]) {
+    assert.match(sql, new RegExp("CREATE TABLE IF NOT EXISTS " + table));
+  }
+});
+
+
+test("commercial join requests require WhatsApp contact and a valid plan", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../migrations/0005_whatsapp_manual_ad_requests.sql", import.meta.url), "utf8");
+  assert.match(source, /requested_plan_id/);
+  assert.match(source, /whatsapp/);
+  assert.match(source, /payment_mode: "whatsapp_manual"/);
+  assert.match(source, /'whatsapp'/);
+  assert.match(migration, /ADD COLUMN requested_plan_id/);
+});
+
+test("commercial categories exclude exchange-office specific types", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /clothing/);
+  assert.match(source, /perfume/);
+  assert.match(source, /restaurant/);
+  assert.doesNotMatch(source, /new Set\(\["exchange", "gold"/);
+});
+
+
+test("commercial API keeps analytics metrics bounded", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /ad_impression/);
+  assert.match(source, /ad_click/);
+  assert.match(source, /business_view/);
+  assert.match(source, /phone_click/);
+  assert.match(source, /whatsapp_click/);
+  assert.doesNotMatch(source, /if \(!metric \|\| !\/\^\[a-z0-9_\.\\-\]\+\$\/.test\(metric\)\)/);
+});
+
+test("commercial ads require an approved business", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /business_id_required/);
+  assert.match(source, /business_not_approved/);
+  assert.match(source, /target_district/);
+});
+
+test("commercial admin workflow supports join approvals, campaign status and analytics", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /join-requests.*status/);
+  assert.match(source, /join_request_already_processed/);
+  assert.match(source, /campaignStatus/);
+  assert.match(source, /campaign_status_changed/);
+  assert.ok(source.includes("/api/v1/admin/analytics"));
+});
+
+test("commercial ads include approved business context and public detail route", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /INNER JOIN businesses b/);
+  assert.match(source, /b\.status = 'approved'/);
+  assert.match(source, /business_name/);
+  assert.match(source, /business_slug/);
+});
+
+test("commercial subscriptions are gated and admin-controlled", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../migrations/0003_subscription_lifecycle.sql", import.meta.url), "utf8");
+  assert.match(source, /INNER JOIN subscriptions s/);
+  assert.match(source, /s\.status = 'active'/);
+  assert.match(source, /admin\/subscriptions/);
+  assert.match(source, /active_subscription_exists/);
+  assert.match(source, /payment_reference/);
+  assert.match(migration, /ALTER TABLE subscriptions ADD COLUMN payment_method/);
+  assert.match(migration, /ALTER TABLE subscriptions ADD COLUMN payment_reference/);
+  assert.match(migration, /idx_subscriptions_status_window/);
+});
+
+test("commercial campaign activation requires an active subscription", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /subscription_required/);
+  assert.match(source, /has_active_subscription/);
+});
+
+test("commercial dashboard supports WhatsApp contact and manual activation", async () => {
+  const dashboard = await readFile(new URL("../../docs/dolary/commercial-admin.html", import.meta.url), "utf8");
+  const ads = await readFile(new URL("../../docs/dolary/commercial-ads.js", import.meta.url), "utf8");
+  assert.match(dashboard, /X-Dolary-Admin-Password/);
+  assert.match(dashboard, /wa.me/);
+  assert.match(dashboard, /payment_method:'whatsapp'/);
+  assert.match(ads, /function initPlans/);
+  assert.match(ads, /requested_plan_id/);
+});
+
+test("commercial payment activation honors yearly billing periods", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /billing_period === "yearly"/);
+  assert.match(source, /setUTCFullYear/);
+  assert.match(source, /activateSubscriptionFromPayment/);
+});

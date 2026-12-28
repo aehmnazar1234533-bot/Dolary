@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>دولاري | لوحة الإعلانات التجارية</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#f7f9ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;padding:18px}
+.wrap{width:min(1100px,100%);margin:auto}
+.card{background:#141b2d;border:1px solid #27314a;border-radius:22px;padding:18px;box-shadow:0 20px 70px #0005;margin-bottom:14px}
+h1,h2{margin:0 0 8px}.muted{color:#9da9bf}.small{font-size:12px;color:#8f9bb2}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:#0f1626;border:1px solid #242d43;border-radius:16px;padding:14px}.stat b{display:block;font-size:24px;margin-top:4px}
+input,button{font:inherit}input{width:100%;padding:12px 13px;border-radius:13px;border:1px solid #33405b;background:#0e1524;color:#fff;outline:none}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:12px;padding:10px 13px;background:#6ee7f9;color:#06121c;font-weight:800;cursor:pointer;text-decoration:none}
+button.secondary,.btn.secondary{background:#26324c;color:#e9efff}.danger{background:#522431!important;color:#fff!important}.success{background:#1d6b4b!important;color:#fff!important}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.top{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.top .grow{flex:1;min-width:250px}
+.item{background:#0f1626;border:1px solid #263049;border-radius:18px;padding:14px;margin-top:10px}
+.item-head{display:flex;justify-content:space-between;gap:10px;align-items:start}.title{font-weight:900;font-size:17px}
+.badge{display:inline-flex;padding:4px 8px;border-radius:999px;background:#202b43;color:#b8c8e8;font-size:11px}
+.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.meta div{background:#121a2b;border-radius:12px;padding:9px}.meta span{display:block;font-size:11px;color:#8490a6}.meta b{display:block;margin-top:3px}
+.status{padding:10px 12px;border-radius:12px;background:#0e1524;color:#b8c2d6;white-space:pre-wrap;margin-top:10px}
+.hidden{display:none!important}
+@media(max-width:760px){.grid{grid-template-columns:1fr 1fr}.meta{grid-template-columns:1fr}.item-head{flex-direction:column}}
+@media(max-width:480px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<section class="card">
+  <h1>دولاري — لوحة الإعلانات التجارية</h1>
+  <p class="muted">طلبات الإعلان والدفع اليدوي عبر واتساب. هذه اللوحة منفصلة عن نظام الإشعارات.</p>
+  <div class="top">
+    <div class="grow"><label class="small" for="password">كلمة مرور الإدارة</label><input id="password" type="password" autocomplete="current-password" placeholder="كلمة مرور الإدارة"></div>
+    <button id="login">دخول وتحديث</button>
+    <button id="logout" class="secondary">مسح كلمة المرور</button>
+  </div>
+  <div id="status" class="status">أدخل كلمة المرور ثم اضغط دخول وتحديث.</div>
+</section>
+
+<section id="dashboard" class="hidden">
+  <div class="card">
+    <h2>ملخص</h2>
+    <div class="grid">
+      <div class="stat"><span class="small">طلبات بانتظار المراجعة</span><b id="pendingRequests">—</b></div>
+      <div class="stat"><span class="small">اشتراكات بانتظار الدفع</span><b id="pendingSubscriptions">—</b></div>
+      <div class="stat"><span class="small">اشتراكات مفعّلة</span><b id="activeSubscriptions">—</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div><h2>طلبات الإعلان</h2><div class="small">الرقم المطلوب للتواصل والدفع يظهر هنا، مع زر فتح واتساب مباشرة.</div></div>
+      <button id="refresh" class="secondary">تحديث</button>
+    </div>
+    <div id="requests"></div>
+  </div>
+
+  <div class="card">
+    <h2>الاشتراكات</h2>
+    <div class="small">بعد استلام الدفع عبر واتساب، اضغط «تفعيل بعد الدفع» حتى تبدأ الحملة بالظهور.</div>
+    <div id="subscriptions"></div>
+  </div>
+</section>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var API='https://dolary.aehmnazar-1234533.workers.dev/api/v1';
+  var key='dolaryCommercialAdminPassword';
+  var password=document.getElementById('password');
+  var dashboard=document.getElementById('dashboard');
+  var status=document.getElementById('status');
+  var requestsEl=document.getElementById('requests');
+  var subsEl=document.getElementById('subscriptions');
+
+  function esc(v){return String(v==null?'':v);}
+  function money(v){return Number(v||0).toLocaleString('en-US')+' د.ع';}
+  function waNumber(v){
+    var s=String(v||'').replace(/[^0-9]/g,'');
+    if(s.indexOf('964')===0)return s;
+    if(s.indexOf('0')===0)return '964'+s.slice(1);
+    return s;
+  }
+  function waLink(v,name,plan){
+    var n=waNumber(v); if(!n)return '#';
+    var msg='هلا بيك، بخصوص إعلان '+(name||'نشاطك التجاري')+' داخل دولاري.\nالخطة المطلوبة: '+(plan||'غير محددة')+'\nنكمل إجراءات الدفع والتفعيل هنا.';
+    return 'https://wa.me/'+n+'?text='+encodeURIComponent(msg);
+  }
+  async function api(path,options){
+    var opts=Object.assign({cache:'no-store',credentials:'omit',headers:{}},options||{});
+    opts.headers=Object.assign({},opts.headers,{'X-Dolary-Admin-Password':password.value.trim()});
+    var r=await fetch(API+path,opts);
+    var d=null; try{d=await r.json();}catch(_){}
+    if(!r.ok||!d||d.ok===false) throw new Error(d&&d.error||('HTTP '+r.status));
+    return d;
+  }
+  function setStatus(msg){status.textContent=msg;}
+  function button(label,cls,fn){
+    var b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.addEventListener('click',fn);return b;
+  }
+
+  async function changeJoin(id,next){
+    setStatus('جارٍ تحديث الطلب…');
+    await api('/admin/join-requests/'+encodeURIComponent(id)+'/status',{
+      method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:next})
+    });
+    await load();
+  }
+
+  async function activateSubscription(id){
+    setStatus('جارٍ تفعيل الاشتراك…');
+    await api('/admin/subscriptions/'+encodeURIComponent(id)+'/status',{
+      method:'PATCH',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({status:'active',payment_method:'whatsapp',payment_reference:'manual_whatsapp'})
+    });
+    await load();
+  }
+
+  function renderRequests(rows){
+    requestsEl.replaceChildren();
+    if(!rows.length){requestsEl.innerHTML='<div class="status">لا توجد طلبات حالياً.</div>';return;}
+    rows.forEach(function(r){
+      var item=document.createElement('article');item.className='item';
+      var head=document.createElement('div');head.className='item-head';
+      var left=document.createElement('div');var title=document.createElement('div');title.className='title';title.textContent=r.name||'نشاط تجاري';
+      var type=document.createElement('div');type.className='small';type.textContent=(r.requested_plan_name||'خطة غير محددة')+' • '+(r.province_slug||'');left.append(title,type);
+      var badge=document.createElement('span');badge.className='badge';badge.textContent=r.status||'pending';head.append(left,badge);item.appendChild(head);
+      var meta=document.createElement('div');meta.className='meta';
+      [[ 'اسم المسؤول',r.contact_name ],[ 'واتساب',r.whatsapp||'—' ],[ 'الهاتف',r.phone||'—' ],[ 'الخطة',(r.requested_plan_name||'—')+' — '+money(r.requested_plan_price_iqd) ]].forEach(function(p){
+        var d=document.createElement('div'),s=document.createElement('span'),b=document.createElement('b');s.textContent=p[0];b.textContent=p[1];d.append(s,b);meta.appendChild(d);
+      });
+      item.appendChild(meta);
+      var row=document.createElement('div');row.className='row';
+      if(r.whatsapp){var a=document.createElement('a');a.className='btn';a.target='_blank';a.rel='noopener noreferrer';a.href=waLink(r.whatsapp,r.name,r.requested_plan_name);a.textContent='فتح واتساب';row.appendChild(a);}
+      if(r.status==='pending'){
+        row.appendChild(button('موافقة وتحضير الاشتراك','success',function(){changeJoin(r.id,'approved').catch(function(e){setStatus(e.message);});}));
+        row.appendChild(button('رفض','danger',function(){changeJoin(r.id,'rejected').catch(function(e){setStatus(e.message);});}));
+      }
+      item.appendChild(row);requestsEl.appendChild(item);
+    });
+  }
+
+  function renderSubscriptions(rows){
+    subsEl.replaceChildren();
+    if(!rows.length){subsEl.innerHTML='<div class="status">لا توجد اشتراكات حالياً.</div>';return;}
+    rows.forEach(function(s){
+      var item=document.createElement('article');item.className='item';
+      var head=document.createElement('div');head.className='item-head';
+      var title=document.createElement('div');title.className='title';title.textContent=s.business_name||s.business_id;
+      var badge=document.createElement('span');badge.className='badge';badge.textContent=s.status;
+      head.append(title,badge);item.appendChild(head);
+      var meta=document.createElement('div');meta.className='meta';
+      [[ 'الخطة',s.plan_name||s.plan_slug ],[ 'السعر',money(s.price_iqd) ],[ 'طريقة الدفع',s.payment_method||'—' ],[ 'رقم المرجع',s.payment_reference||'—' ]].forEach(function(p){
+        var d=document.createElement('div'),sp=document.createElement('span'),b=document.createElement('b');sp.textContent=p[0];b.textContent=p[1];d.append(sp,b);meta.appendChild(d);
+      });
+      item.appendChild(meta);
+      var row=document.createElement('div');row.className='row';
+      if(s.status==='pending')row.appendChild(button('تفعيل بعد الدفع','success',function(){activateSubscription(s.id).catch(function(e){setStatus(e.message);});}));
+      if(s.status==='active'){
+        var info=document.createElement('span');info.className='small';info.textContent='ينتهي: '+(s.ends_at||'—');row.appendChild(info);
+      }
+      item.appendChild(row);subsEl.appendChild(item);
+    });
+  }
+
+  async function load(){
+    var pass=password.value.trim(); if(!pass){setStatus('أدخل كلمة المرور.');return;}
+    try{
+      setStatus('جارٍ تحميل لوحة الإعلانات…');
+      var pair=await Promise.all([
+        api('/admin/join-requests'),
+        api('/admin/subscriptions')
+      ]);
+      var requests=pair[0].requests||[],subs=pair[1].subscriptions||[];
+      sessionStorage.setItem(key,pass);
+      dashboard.classList.remove('hidden');
+      document.getElementById('pendingRequests').textContent=requests.filter(function(x){return x.status==='pending';}).length;
+      document.getElementById('pendingSubscriptions').textContent=subs.filter(function(x){return x.status==='pending';}).length;
+      document.getElementById('activeSubscriptions').textContent=subs.filter(function(x){return x.status==='active';}).length;
+      renderRequests(requests);renderSubscriptions(subs);
+      setStatus('تم التحديث. الدفع اليدوي يتم عبر واتساب.');
+    }catch(e){
+      dashboard.classList.add('hidden');
+      setStatus('فشل الدخول أو تعذر تحميل البيانات: '+e.message);
+    }
+  }
+
+  document.getElementById('login').addEventListener('click',load);
+  document.getElementById('refresh').addEventListener('click',load);
+  document.getElementById('logout').addEventListener('click',function(){sessionStorage.removeItem(key);password.value='';dashboard.classList.add('hidden');setStatus('تم مسح كلمة المرور.');});
+  var saved=sessionStorage.getItem(key);if(saved){password.value=saved;load();}
+})();
+</script>
+</body>
+</html>
