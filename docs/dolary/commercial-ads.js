@@ -160,15 +160,48 @@
     if(!select.options.length)select.innerHTML='<option value="">لا توجد خطط متاحة حالياً</option>';
   }
 
+  function renderPlanCards(plans){
+    var list=document.getElementById('commercialPlansList');
+    if(!list)return;
+    list.replaceChildren();
+    var items=(plans&&plans.length)?plans:FALLBACK_PLANS;
+    items.forEach(function(plan){
+      var card=document.createElement('article');
+      card.className='commercial-plan-card';
+      var head=document.createElement('div');
+      head.className='commercial-plan-head';
+      var name=document.createElement('strong');
+      name.textContent=plan.name||'خطة إعلان';
+      var price=document.createElement('b');
+      price.textContent=Number(plan.price_iqd||0).toLocaleString('en-US')+' د.ع / '+(plan.billing_period==='yearly'?'سنة':'شهر');
+      head.append(name,price);
+      var features=document.createElement('div');
+      features.className='commercial-plan-features';
+      var feature=document.createElement('span');
+      feature.textContent='إعلان تجاري داخل دولاري';
+      features.appendChild(feature);
+      var targeting=document.createElement('span');
+      targeting.textContent='استهداف حسب المحافظة';
+      features.appendChild(targeting);
+      var note=document.createElement('small');
+      note.textContent='الدفع والتفعيل يتمان يدوياً عبر واتساب بعد مراجعة الطلب.';
+      card.append(head,features,note);
+      list.appendChild(card);
+    });
+  }
+
   async function initPlans(){
     var select=document.getElementById('commercialJoinPlan');
-    if(!select)return;
-    renderPlans(select,FALLBACK_PLANS);
+    renderPlanCards(FALLBACK_PLANS);
+    if(select)renderPlans(select,FALLBACK_PLANS);
     try{
       var data=await api('/plans');
-      renderPlans(select,(data.plans&&data.plans.length)?data.plans:FALLBACK_PLANS);
+      var plans=(data.plans&&data.plans.length)?data.plans:FALLBACK_PLANS;
+      renderPlanCards(plans);
+      if(select)renderPlans(select,plans);
     }catch(_){
-      renderPlans(select,FALLBACK_PLANS);
+      renderPlanCards(FALLBACK_PLANS);
+      if(select)renderPlans(select,FALLBACK_PLANS);
     }
   }
 
