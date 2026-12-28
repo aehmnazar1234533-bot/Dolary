@@ -2,6 +2,7 @@
 .pwa-only{display:none}
 html.pwa-mode{background:#080d1b}
 html.pwa-mode body{min-height:100vh;min-height:100svh;background:#080d1b!important;overflow-x:hidden}
+html.pwa-calculator-locked,html.pwa-calculator-locked body{overflow:hidden!important;overscroll-behavior:none!important;touch-action:none!important}
 html.pwa-mode body>header.nav,
 html.pwa-mode body>main,
 html.pwa-mode body>footer,
@@ -653,6 +654,7 @@ html.pwa-mode body{background:var(--bg)!important;color:var(--text)!important}
 #pwaCalculatorScreen .pwa-native-calc{gap:8px}
 #pwaCalculatorScreen .pwa-calc-primary{min-height:92px;height:92px;flex-basis:92px;padding:10px 15px;box-sizing:border-box}
 #pwaCalculatorScreen .pwa-calc-primary .calculator-summary-card{height:100%}
+#pwaCalculatorScreen{overflow:hidden!important;touch-action:none!important;overscroll-behavior:none!important}
 #pwaCalculatorScreen .pwa-calc-primary-value{min-height:52px}
 #pwaCalculatorScreen .pwa-calc-primary-value strong{font-size:34px}
 #pwaCalculatorScreen .pwa-calc-secondary-wrap{height:68px}
