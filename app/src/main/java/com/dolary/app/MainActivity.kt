@@ -1308,10 +1308,6 @@ class MainActivity : AppCompatActivity() {
                 }
                 adView?.visibility = if (normalAdLoaded) View.VISIBLE else View.GONE
                 adContainer.visibility = View.INVISIBLE
-                webView.evaluateJavascript(
-                    "window.requestNativeAdSlotSync && window.requestNativeAdSlotSync();",
-                    null
-                )
             }
         }
 
