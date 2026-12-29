@@ -253,6 +253,26 @@ button:focus-visible,.nav-item:focus-visible{outline:3px solid rgba(23,105,255,.
   pointer-events:none;
 }
 .theme-dark .screen-ad-slot::before{opacity:.07}
+ .screen-ad-slot.commercial-ad-ready{
+  display:block;
+  height:auto;
+  min-height:0;
+  padding:0;
+  margin:14px 0 16px;
+  border-color:transparent;
+  background:transparent;
+  box-shadow:none;
+  overflow:visible;
+}
+.screen-ad-slot.commercial-ad-ready::before,
+.screen-ad-slot.commercial-ad-ready .screen-ad-label,
+.screen-ad-slot.commercial-ad-ready .screen-ad-placeholder{
+  display:none!important;
+}
+.screen-ad-slot.commercial-ad-ready .commercial-android-ad-shell{
+  width:100%;
+  margin:0;
+}
 .screen-ad-label{
   position:absolute;
   top:7px;
@@ -1181,7 +1201,6 @@ button:disabled {
           <span class="screen-ad-placeholder">مساحة إعلانية</span>
         </div>
 
-        <div id="commercialAndroidHomeAdSlot" class="commercial-android-ad-slot" aria-label="إعلان تجاري"></div>
 
         <section class="daily-share-section" aria-labelledby="dailyShareTitle">
           <div class="daily-share-heading">
@@ -1240,7 +1259,6 @@ button:disabled {
           <span class="screen-ad-label">إعلان</span>
           <span class="screen-ad-placeholder">مساحة إعلانية</span>
         </div>
-        <div id="commercialAndroidFavoritesAdSlot" class="commercial-android-ad-slot" aria-label="إعلان تجاري"></div>
         <div class="seg" id="favoritesSort" role="group" aria-label="ترتيب المحافظات المفضلة"><button type="button" data-sort="high" class="active">الأعلى سعراً</button><button type="button" data-sort="low">الأقل سعراً</button><button type="button" data-sort="name">حسب الاسم</button></div>
         <div id="favoritesList" class="rate-list empty-aware"></div>
       </section>
@@ -2201,6 +2219,172 @@ document.getElementById("provinceModal").addEventListener("click", e => {
   }
 });
 
+const commercialAdState={
+  home_middle:{slotId:"homeAdSlot",payload:null},
+  favorites:{slotId:"favoritesAdSlot",payload:null}
+};
+const commercialImpressions={};
+
+function commercialText(value){return String(value==null?"":value).trim();}
+function commercialUrl(value){
+  const url=commercialText(value);
+  return /^https?:\/\//i.test(url)?url:"";
+}
+function commercialTrack(ad,metric,province){
+  try{
+    if(window.AndroidBridge&&typeof window.AndroidBridge.trackCommercialAdEvent==="function"){
+      window.AndroidBridge.trackCommercialAdEvent(commercialText(ad&&ad.id),metric,commercialText(province)||"baghdad");
+    }
+  }catch(_){}
+}
+function commercialOpen(ad,province){
+  let destination=commercialUrl(ad&&ad.destination_url);
+  if(!destination&&ad&&ad.business_slug){
+    destination="https://aehamtech.top/dolary/business.html?slug="+encodeURIComponent(ad.business_slug);
+  }
+  if(!destination)return;
+  commercialTrack(ad,"ad_click",province);
+  try{
+    if(window.AndroidBridge&&typeof window.AndroidBridge.openCommercialAd==="function"){
+      window.AndroidBridge.openCommercialAd(destination);
+    }
+  }catch(_){}
+}
+function commercialObserveImpression(slot,ad,province){
+  const id=commercialText(ad&&ad.id);
+  if(!id)return;
+  const key=slot.id+":"+id;
+  if(commercialImpressions[key])return;
+  const mark=()=>{
+    if(commercialImpressions[key])return;
+    commercialImpressions[key]=true;
+    commercialTrack(ad,"ad_impression",province);
+  };
+  if("IntersectionObserver" in window){
+    const observer=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{
+        if(entry.isIntersecting&&entry.intersectionRatio>=0.35){
+          observer.disconnect();
+          mark();
+        }
+      });
+    },{threshold:[0.35]});
+    observer.observe(slot);
+  }else mark();
+}
+function commercialRender(slot,data){
+  if(!slot)return;
+  slot.replaceChildren();
+  slot.dataset.commercialAdReady="0";
+  slot.classList.remove("commercial-ad-ready");
+
+  let payload=data;
+  if(typeof payload==="string"){
+    try{payload=JSON.parse(payload);}catch(_){payload=null;}
+  }
+  const ads=payload&&Array.isArray(payload.ads)?payload.ads:[];
+  const province=commercialText(payload&&payload.province)||"baghdad";
+  const ad=ads[0];
+  if(!ad)return;
+
+  slot.dataset.commercialAdReady="1";
+  slot.classList.add("commercial-ad-ready");
+
+  const shell=document.createElement("div");
+  shell.className="commercial-android-ad-shell";
+
+  const head=document.createElement("div");
+  head.className="commercial-android-ad-kicker";
+  head.innerHTML="<b>إعلان تجاري</b><span class=\"commercial-android-ad-badge\">داخل التطبيق</span>";
+
+  const card=document.createElement("a");
+  card.className="commercial-android-ad-card";
+  card.href="#";
+  card.addEventListener("click",event=>{
+    event.preventDefault();
+    commercialOpen(ad,province);
+  });
+
+  if(commercialUrl(ad.creative_url)){
+    const media=document.createElement("div");
+    media.className="commercial-android-ad-media";
+    const img=document.createElement("img");
+    img.src=commercialUrl(ad.creative_url);
+    img.alt="إعلان "+(commercialText(ad.business_name)||"تجاري");
+    img.loading="lazy";
+    img.referrerPolicy="no-referrer";
+    img.addEventListener("error",()=>media.remove(),{once:true});
+    media.appendChild(img);
+    card.appendChild(media);
+  }
+
+  const body=document.createElement("div");
+  body.className="commercial-android-ad-body";
+
+  const logo=document.createElement("div");
+  logo.className="commercial-android-ad-logo";
+  logo.textContent=(commercialText(ad.business_name)||"د").slice(0,1);
+
+  const copy=document.createElement("div");
+  copy.className="commercial-android-ad-copy";
+
+  const title=document.createElement("strong");
+  title.textContent=commercialText(ad.business_name)||"إعلان تجاري";
+
+  const meta=document.createElement("small");
+  meta.textContent=commercialText(ad.business_type)||"نشاط تجاري";
+
+  const desc=document.createElement("span");
+  desc.textContent=commercialText(ad.name)||"إعلان تجاري داخل دولاري";
+
+  copy.append(title,meta,desc);
+
+  const cta=document.createElement("span");
+  cta.className="commercial-android-ad-cta";
+  cta.textContent="عرض";
+
+  body.append(logo,copy,cta);
+  card.appendChild(body);
+  shell.append(head,card);
+  slot.appendChild(shell);
+
+  commercialObserveImpression(slot,ad,province);
+}
+function commercialSyncNativeOverride(){
+  const active=document.querySelector(".screen.active");
+  let placement=null;
+  if(active&&active.id==="homeScreen") placement="home_middle";
+  else if(active&&active.id==="favoritesScreen") placement="favorites";
+
+  const state=placement?commercialAdState[placement]:null;
+  const activeSlot=state?document.getElementById(state.slotId):null;
+  const override=!!activeSlot&&activeSlot.dataset.commercialAdReady==="1";
+
+  try{
+    if(window.AndroidBridge&&typeof window.AndroidBridge.setCommercialAdOverride==="function"){
+      window.AndroidBridge.setCommercialAdOverride(override);
+    }
+  }catch(_){}
+}
+window.initCommercialAdSlots=function(){
+  Object.keys(commercialAdState).forEach(key=>{
+    const slot=document.getElementById(commercialAdState[key].slotId);
+    if(slot){
+      slot.dataset.commercialAdReady="0";
+      slot.classList.remove("commercial-ad-ready");
+    }
+  });
+  commercialSyncNativeOverride();
+};
+window.setCommercialAdData=function(placement,payload){
+  const state=commercialAdState[placement];
+  if(!state)return;
+  state.payload=payload;
+  commercialRender(document.getElementById(state.slotId),payload);
+  commercialSyncNativeOverride();
+  requestNativeAdSlotSync();
+};
+
 let nativeAdLoaded=false;
 let nativeAdHeightDp=60;
 window.setNativeAdHeight=function(heightDp){
@@ -2219,7 +2403,7 @@ window.setNativeAdLoaded=function(loaded){
     if(nativeAdLoaded){
       slot.style.setProperty("--native-ad-height",nativeAdHeightDp+"px");
     }
-    slot.classList.toggle("ad-ready",nativeAdLoaded && !!screen && screen.classList.contains("active"));
+    slot.classList.toggle("ad-ready",nativeAdLoaded && !!screen && screen.classList.contains("active") && slot.dataset.commercialAdReady!=="1");
   });
   requestNativeAdSlotSync();
   requestCalculatorAdSlotSync();
@@ -2285,7 +2469,7 @@ function syncNativeAdSlot(){
   try{
     document.querySelectorAll("[data-ad-slot]").forEach(slot=>{
       const screen=slot.closest(".screen");
-      slot.classList.toggle("ad-ready",nativeAdLoaded && !!screen && screen.classList.contains("active"));
+      slot.classList.toggle("ad-ready",nativeAdLoaded && !!screen && screen.classList.contains("active") && slot.dataset.commercialAdReady!=="1");
     });
     if(!window.AndroidBridge || !AndroidBridge.setAdSlotBounds) return;
     const active=document.querySelector(".screen.active");
@@ -2294,6 +2478,12 @@ function syncNativeAdSlot(){
       return;
     }
     const slot=active.querySelector("[data-ad-slot]");
+    const commercialOverride=slot && slot.dataset.commercialAdReady==="1";
+    commercialSyncNativeOverride();
+    if(commercialOverride){
+      AndroidBridge.setAdSlotBounds(0,0,0,0,false,0,0);
+      return;
+    }
     if(!slot || !nativeAdLoaded){
       AndroidBridge.setAdSlotBounds(0,0,0,0,false,0,0);
       return;
@@ -2385,6 +2575,7 @@ function activateScreen(nextId, options = {}){
 
   window.scrollTo(0, 0);
   setTimeout(()=>{
+    commercialSyncNativeOverride();
     requestNativeAdSlotSync();
     requestCalculatorAdSlotSync();
   }, 30);
