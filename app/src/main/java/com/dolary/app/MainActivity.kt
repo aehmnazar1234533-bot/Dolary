@@ -102,6 +102,7 @@ class MainActivity : AppCompatActivity() {
     private val commercialExecutor = Executors.newSingleThreadExecutor()
     private val ratesRequestLock = Any()
     @Volatile private var activeRatesConnection: HttpURLConnection? = null
+    private var pendingNotificationUrl: String? = null
 
     companion object {
         const val PREFS_NAME = "dolary_prefs"
@@ -153,6 +154,65 @@ class MainActivity : AppCompatActivity() {
                 .show()
         } catch (_: Exception) {
         }
+    }
+
+    private fun consumeNotificationIntent(intent: Intent?) {
+        val url = intent?.getStringExtra("notification_url")?.trim().orEmpty()
+        val notificationId = intent?.getStringExtra("notification_id")?.trim().orEmpty()
+        if (url.isBlank() && notificationId.isBlank()) return
+
+        if (url.isNotBlank()) pendingNotificationUrl = url
+        intent?.removeExtra("notification_url")
+        intent?.removeExtra("notification_id")
+
+        if (::webView.isInitialized && mainPageLoaded) {
+            openPendingNotificationTarget()
+        }
+    }
+
+    private fun openPendingNotificationTarget() {
+        val rawUrl = pendingNotificationUrl?.trim().orEmpty()
+        if (rawUrl.isBlank() || !::webView.isInitialized || !mainPageLoaded) return
+        pendingNotificationUrl = null
+
+        val uri = try {
+            Uri.parse(rawUrl)
+        } catch (_: Exception) {
+            null
+        } ?: return
+
+        val scheme = uri.scheme?.lowercase(Locale.ROOT).orEmpty()
+        if (scheme != "https" && scheme != "http") return
+
+        val host = uri.host?.lowercase(Locale.ROOT).orEmpty()
+        val isDolaryWebsite = host == "aehamtech.top" || host == "www.aehamtech.top"
+        val isNotificationsTarget =
+            isDolaryWebsite &&
+                uri.path?.trimEnd('/') == "/dolary" &&
+                (
+                    uri.getQueryParameter("pwa-notifications") == "1" ||
+                    uri.fragment.equals("pwa-notifications", ignoreCase = true)
+                )
+
+        if (isNotificationsTarget) {
+            webView.evaluateJavascript(
+                "window.activateScreen && window.activateScreen('notificationsScreen', {rememberPrevious:false});",
+                null
+            )
+            return
+        }
+
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+        } catch (_: Exception) {
+            Toast.makeText(this, "تعذر فتح رابط الإشعار", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeNotificationIntent(intent)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -310,6 +370,7 @@ class MainActivity : AppCompatActivity() {
                 fetchRates()
                 scheduleBackgroundUpdates()
                 registerFirebasePushToken()
+                openPendingNotificationTarget()
 
                 // Notification permission is requested after the startup surface is dismissed,
                 // never while the splash is covering the first screen.
@@ -335,6 +396,7 @@ class MainActivity : AppCompatActivity() {
         })
 
         webView.loadUrl("file:///android_asset/index.html")
+        consumeNotificationIntent(intent)
     }
 
 
