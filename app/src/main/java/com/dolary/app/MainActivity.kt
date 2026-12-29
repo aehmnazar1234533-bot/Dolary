@@ -239,10 +239,214 @@ class MainActivity : AppCompatActivity() {
                 loadAdsWhenReady()
                 webView.evaluateJavascript("(function(){try{if(window.posthog&&window.posthog.register){window.posthog.register({platform:'android_app',app_name:'dolary'});}}catch(e){}})();", null)
                 webView.evaluateJavascript("(function(){try{var m=document.getElementById('provinceModal');if(m){m.classList.add('hidden');m.classList.remove('closing');m.style.pointerEvents='none';}}catch(e){}})();", null)
-                webView.evaluateJavascript(
-                    "window.DolaryCommercialAds && window.DolaryCommercialAds.init();",
-                    null
-                ) } catch (_: Exception) {
+                webView.evaluateJavascript("""
+                    (function(){
+                        try{
+                            var list=document.getElementById('commercialAndroidHomeAdSlot');
+                            if(!list){
+                                var main=document.querySelector('main');
+                                if(!main)return;
+                                list=document.createElement('div');
+                                list.id='commercialAndroidHomeAdSlot';
+                                list.className='commercial-android-ad-slot';
+                                list.setAttribute('aria-label','إعلان تجاري');
+                                var stats=main.querySelector('.stats-row');
+                                if(stats&&stats.parentNode)stats.insertAdjacentElement('afterend',list);
+                                else main.insertBefore(list,main.firstChild);
+                            }
+                            function safeUrl(v){
+                                var s=String(v||'').trim();
+                                return /^https?:\\/\\//i.test(s)?s:null;
+                            }
+                            function text(v){return String(v==null?'':v);}
+                            function track(id,metric,province){
+                                try{
+                                    if(window.AndroidBridge&&typeof window.AndroidBridge.trackCommercialAdEvent==='function'){
+                                        window.AndroidBridge.trackCommercialAdEvent(text(id),text(metric),text(province));
+                                    }
+                                }catch(_){}
+                            }
+                            function openAd(url){
+                                if(!url)return;
+                                try{
+                                    if(window.AndroidBridge&&typeof window.AndroidBridge.openCommercialAd==='function'){
+                                        window.AndroidBridge.openCommercialAd(url);
+                                        return;
+                                    }
+                                }catch(_){}
+                            }
+                            window.__dolaryRenderCommercialAds=function(payload){
+                                try{
+                                    var data=typeof payload==='string'?JSON.parse(payload):payload;
+                                    var ads=(data&&Array.isArray(data.ads))?data.ads:[];
+                                    var province=(data&&data.province)?text(data.province):'baghdad';
+                                    list.replaceChildren();
+                                    list.style.display = ads.length ? 'block' : 'none';
+                                    ads.slice(0,3).forEach(function(ad){
+                                        var card=document.createElement('article');
+                                        card.className='commercial-ad-card';
+                                        card.setAttribute('data-commercial-campaign',text(ad.id));
+                                        var destination=safeUrl(ad.destination_url);
+                                        if(!destination&&ad.business_slug)destination='./business.html?slug='+encodeURIComponent(ad.business_slug);
+                                        if(ad.creative_url){
+                                            var media=document.createElement('div');media.className='commercial-ad-media';
+                                            var img=document.createElement('img');img.src=text(ad.creative_url);img.alt='صورة الإعلان';img.loading='lazy';img.referrerPolicy='no-referrer';
+                                            img.onerror=function(){media.remove();};
+                                            media.appendChild(img);
+                                            card.appendChild(media);
+                                            media.addEventListener('click',function(){track(ad.id,'ad_click',province);openAd(destination);});
+                                            media.style.cursor=destination?'pointer':'default';
+                                        }
+                                        var copy=document.createElement('div');copy.className='commercial-ad-copy';
+                                        var title=document.createElement('strong');title.textContent=text(ad.business_name)||'إعلان تجاري';
+                                        var meta=document.createElement('small');meta.textContent=text(ad.business_type)||'نشاط تجاري';
+                                        var desc=document.createElement('span');desc.className='commercial-ad-desc';desc.textContent=text(ad.name)||'إعلان تجاري داخل دولاري';
+                                        copy.append(title,meta,desc);
+                                        var cta=document.createElement('button');cta.type='button';cta.className='commercial-ad-cta';cta.textContent='عرض';
+                                        cta.addEventListener('click',function(e){e.stopPropagation();track(ad.id,'ad_click',province);openAd(destination);});
+                                        card.append(copy,cta);
+                                        list.appendChild(card);
+                                        track(ad.id,'ad_impression',province);
+                                    });
+                                    if(!ads.length){
+                                        var empty=document.createElement('div');empty.className='commercial-ad-empty';empty.textContent='لا توجد إعلانات تجارية مميزة حالياً.';list.appendChild(empty);
+                                    }
+                                }catch(_){
+                                    try{
+                                        list.replaceChildren();
+                                        var empty=document.createElement('div');empty.className='commercial-ad-empty';empty.textContent='تعذر تحميل الإعلانات التجارية الآن.';list.appendChild(empty);
+                                    }catch(__){}
+                                }
+                            };
+                            var provinceEl=document.getElementById('provinceSelect');
+                            if(provinceEl&&provinceEl.dataset.nativeCommercialBound!=='1'){
+                                provinceEl.dataset.nativeCommercialBound='1';
+                                provinceEl.addEventListener('change',function(){
+                                    try{if(window.AndroidBridge&&typeof window.AndroidBridge.reloadCommercialAds==='function')window.AndroidBridge.reloadCommercialAds();}catch(_){}
+                                });
+                            }
+                        }catch(_){}
+                    })();
+                """.trimIndent(), null)
+                loadCommercialAds()
+                pushCachedDataToWebView()
+
+                // Android-only hardening for the daily-card share button.
+                // The APK owns this fallback so sharing does not depend on a dynamic JS listener
+                // that may be missed during WebView startup. It replaces only that button's
+                // existing listeners after the bundled page has loaded.
+                webView.evaluateJavascript("""
+                    (function(){
+                        try{
+                            var oldButton=document.getElementById('shareDailyCard');
+                            if(!oldButton || oldButton.dataset.nativeAndroidShareBound==='1') return;
+                            var button=oldButton.cloneNode(true);
+                            button.dataset.nativeAndroidShareBound='1';
+                            oldButton.parentNode.replaceChild(button,oldButton);
+                            button.addEventListener('click',function(){
+                                try{
+                                    var canvas=document.getElementById('dailyShareCanvas');
+                                    if(!canvas) throw new Error('canvas_missing');
+                                    var dataUrl=canvas.toDataURL('image/jpeg',0.92);
+                                    if(!dataUrl || dataUrl.indexOf('data:image/jpeg;base64,')!==0){
+                                        throw new Error('jpeg_encode_failed');
+                                    }
+                                    var info=window.__dailyCardInfo||{};
+                                    var province=String(info.province||'العراق');
+                                    var rate=Number(info.rate);
+                                    if(!Number.isFinite(rate)||rate<=0) throw new Error('rate_missing');
+                                    var caption='الدولار اليوم في '+province+': '+Math.round(rate).toLocaleString('en-US')+' د.ع لكل 100 دولار. تابع دولاري: https://aehamtech.top/dolary/';
+                                    if(!window.AndroidBridge || typeof window.AndroidBridge.shareDailyCard!=='function'){
+                                        throw new Error('android_bridge_missing');
+                                    }
+                                    window.AndroidBridge.shareDailyCard(dataUrl,caption);
+                                }catch(error){
+                                    try{
+                                        if(window.AndroidBridge && typeof window.AndroidBridge.showShareDailyCardError==='function'){
+                                            window.AndroidBridge.showShareDailyCardError(String(error&&error.message||'share_failed'));
+                                        }
+                                    }catch(_){}
+                                }
+                            });
+                        }catch(error){
+                            try{
+                                if(window.AndroidBridge && typeof window.AndroidBridge.showShareDailyCardError==='function'){
+                                    window.AndroidBridge.showShareDailyCardError(String(error&&error.message||'bind_failed'));
+                                }
+                            }catch(_){}
+                        }
+                    })();
+                """.trimIndent(), null)
+                // If the device is offline, use the last valid cached rates so the app can open.
+                // When online, keep waiting for the fresh XEIQD response before dismissing splash.
+                if (!hasInternetConnection()) {
+                    val cached = prefs.getString(KEY_LAST_JSON, null)
+                    if (!cached.isNullOrBlank()) {
+                        try {
+                            if (hasUsableRates(JSONObject(cached))) {
+                                liveRatesReady = true
+                                finishSplashWhenReady()
+                            }
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
+                fetchRates()
+                scheduleBackgroundUpdates()
+                registerFirebasePushToken()
+
+                // Notification permission is requested after the startup surface is dismissed,
+                // never while the splash is covering the first screen.
+            }
+        }
+
+        webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (nativeCalculatorVisible) {
+                    nativeCalculatorVisible = false
+                    nativeCalculatorContainer.visibility = View.GONE
+                    webView.evaluateJavascript("window.activateScreen && window.activateScreen('homeScreen')", null)
+                    return
+                }
+                webView.evaluateJavascript("(window.handleBack && window.handleBack()) === true") { result ->
+                    if (result != "true") {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                }
+            }
+        })
+
+        webView.loadUrl("file:///android_asset/index.html")
+    }
+
+
+    @Suppress("DEPRECATION")
+    private fun registerFirebasePushToken() {
+        try {
+            FirebaseMessaging.getInstance().token
+                .addOnSuccessListener { token ->
+                    if (token.isNullOrBlank()) return@addOnSuccessListener
+                    Thread {
+                        try {
+                            val connection = (URL("https://dolary.aehmnazar-1234533.workers.dev/api/android/register").openConnection() as HttpURLConnection).apply {
+                                requestMethod = "POST"
+                                connectTimeout = 8000
+                                readTimeout = 8000
+                                doOutput = true
+                                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                                setRequestProperty("Accept", "application/json")
+                                setRequestProperty("Origin", "https://aehamtech.top")
+                            }
+                            val payload = JSONObject().apply {
+                                put("token", token)
+                                put("app", "dolary-android")
+                            }.toString()
+                            connection.outputStream.use { it.write(payload.toByteArray(StandardCharsets.UTF_8)) }
+                            connection.responseCode
+                            connection.disconnect()
+                        } catch (_: Exception) {
                         }
                     }.start()
                 }
@@ -258,7 +462,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun loadCommercialAds() {
         if (!mainPageLoaded || isFinishing || isDestroyed) return
-
         val requestId = synchronized(this) {
             latestCommercialRequestId += 1
             latestCommercialRequestId
@@ -268,8 +471,7 @@ class MainActivity : AppCompatActivity() {
             "(function(){var e=document.getElementById('provinceSelect');return (e&&e.value)||'baghdad';})()"
         ) { rawProvince ->
             if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@evaluateJavascript
-
-            val province = (rawProvince ?: ""baghdad"")
+            val province = (rawProvince ?: "\"baghdad\"")
                 .trim()
                 .let { value ->
                     if (value.length >= 2 && value.first() == '"' && value.last() == '"') {
@@ -280,69 +482,50 @@ class MainActivity : AppCompatActivity() {
                 }
                 .ifBlank { "baghdad" }
 
-            val placements = listOf(
-                "home_middle",
-                "favorites"
-            )
-
-            webView.evaluateJavascript(
-                "(function(){if(window.DolaryCommercialAds){window.DolaryCommercialAds.setLoading('home_middle',true);window.DolaryCommercialAds.setLoading('favorites',true);}})();",
-                null
-            )
-
             commercialExecutor.execute {
-                placements.forEach { placement ->
-                    if (requestId != latestCommercialRequestId) return@forEach
-
+                try {
+                    val url = URL(
+                        COMMERCIAL_ADS_URL +
+                            "?placement=home_middle&platform=android&province=" +
+                            Uri.encode(province)
+                    )
+                    val connection = (url.openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 10000
+                        readTimeout = 12000
+                        useCaches = false
+                        setRequestProperty("Accept", "application/json")
+                        setRequestProperty("Cache-Control", "no-cache")
+                        setRequestProperty("User-Agent", "Dolary Android App/1.6")
+                    }
                     try {
-                        val url = URL(
-                            COMMERCIAL_ADS_URL +
-                                "?placement=" + Uri.encode(placement) +
-                                "&platform=android&province=" + Uri.encode(province)
-                        )
-
-                        val connection = (url.openConnection() as HttpURLConnection).apply {
-                            requestMethod = "GET"
-                            connectTimeout = 10000
-                            readTimeout = 12000
-                            useCaches = false
-                            setRequestProperty("Accept", "application/json")
-                            setRequestProperty("Cache-Control", "no-cache")
-                            setRequestProperty("User-Agent", "Dolary Android App/1.6")
-                        }
-
-                        try {
-                            val code = connection.responseCode
-                            if (code !in 200..299) throw IllegalStateException("HTTP " + code)
-
-                            val response = BufferedReader(
-                                InputStreamReader(connection.inputStream, StandardCharsets.UTF_8)
-                            ).use { it.readText() }
-
-                            val json = JSONObject(response)
-                            json.put("province", province)
-                            val payload = json.toString()
-
-                            mainHandler.post {
-                                if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@post
-                                val quoted = JSONObject.quote(payload)
-                                webView.evaluateJavascript(
-                                    "(function(p){try{if(window.DolaryCommercialAds){window.DolaryCommercialAds.setData('"+placement+"',p);}}catch(e){}})("+quoted+");",
-                                    null
-                                )
-                            }
-                        } finally {
-                            connection.disconnect()
-                        }
-                    } catch (error: Exception) {
-                        Log.w("DolaryCommercial", "loadCommercialAds " + placement + " failed: " + error.message)
+                        val code = connection.responseCode
+                        if (code !in 200..299) throw IllegalStateException("HTTP $code")
+                        val response = BufferedReader(
+                            InputStreamReader(connection.inputStream, StandardCharsets.UTF_8)
+                        ).use { it.readText() }
+                        val json = JSONObject(response)
+                        json.put("province", province)
+                        val payload = json.toString()
                         mainHandler.post {
                             if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@post
+                            val quoted = JSONObject.quote(payload)
                             webView.evaluateJavascript(
-                                "(function(){if(window.DolaryCommercialAds){window.DolaryCommercialAds.clear('"+placement+"');}})();",
+                                "(function(p){try{var d=JSON.parse(p);var slot=document.getElementById('commercialAndroidHomeAdSlot');if(!slot)return;var ads=Array.isArray(d.ads)?d.ads:[];slot.replaceChildren();slot.style.display=ads.length?'block':'none';if(!ads.length)return;ads.slice(0,1).forEach(function(ad){var shell=document.createElement('div');shell.className='commercial-android-ad-shell';var head=document.createElement('div');head.className='commercial-android-ad-kicker';head.innerHTML='<b>إعلان تجاري</b><span class=\\\"commercial-android-ad-badge\\\">موقع + تطبيق</span>';shell.appendChild(head);var card=document.createElement('a');card.className='commercial-android-ad-card';card.href=ad.destination_url||'#';card.target='_blank';card.rel='noopener noreferrer';if(ad.creative_url){var media=document.createElement('div');media.className='commercial-android-ad-media';var img=document.createElement('img');img.src=ad.creative_url;img.alt='صورة الإعلان';media.appendChild(img);card.appendChild(media);}var body=document.createElement('div');body.className='commercial-android-ad-body';var logo=document.createElement('div');logo.className='commercial-android-ad-logo';logo.textContent=String(ad.business_name||'د').slice(0,1);var copy=document.createElement('div');copy.className='commercial-android-ad-copy';var title=document.createElement('strong');title.textContent=ad.business_name||'إعلان تجاري';var meta=document.createElement('small');meta.textContent=ad.business_type||'نشاط تجاري';var desc=document.createElement('span');desc.textContent=ad.name||'إعلان تجاري داخل دولاري';copy.append(title,meta,desc);var cta=document.createElement('span');cta.className='commercial-android-ad-cta';cta.textContent='عرض';body.append(logo,copy,cta);card.appendChild(body);shell.appendChild(card);slot.appendChild(shell);});}catch(e){}})($quoted);",
                                 null
                             )
                         }
+                    } finally {
+                        connection.disconnect()
+                    }
+                } catch (error: Exception) {
+                    Log.w("DolaryCommercial", "loadCommercialAds failed: ${error.message}")
+                    mainHandler.post {
+                        if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@post
+                        webView.evaluateJavascript(
+                            "(function(){var l=document.getElementById('commercialAndroidHomeAdSlot');if(l){l.replaceChildren();l.style.display='none';}})();",
+                            null
+                        )
                     }
                 }
             }
