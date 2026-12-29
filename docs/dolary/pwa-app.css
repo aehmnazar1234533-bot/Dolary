@@ -1086,7 +1086,7 @@ html.pwa-calculator-locked body{
   line-height:1.15;
 }
 #pwaCalculatorScreen .pwa-title-row p{
-  margin:calc(var(--calc-title-font) * .22) 0 0;
+  margin:var(--calc-title-submargin) 0 0;
   font-size:var(--calc-title-subfont);
   line-height:1.2;
 }
