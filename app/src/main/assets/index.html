@@ -2230,10 +2230,30 @@ function commercialUrl(value){
   const url=commercialText(value);
   return /^https?:\/\//i.test(url)?url:"";
 }
+function commercialEventId(ad,metric,province){
+  const campaign=commercialText(ad&&ad.id)||"unknown";
+  const metricName=commercialText(metric)||"event";
+  const provinceSlug=commercialText(province)||"baghdad";
+  let nonce="";
+  try{
+    nonce=(window.crypto&&typeof window.crypto.randomUUID==="function")
+      ? window.crypto.randomUUID()
+      : Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
+  }catch(_){
+    nonce=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
+  }
+  return "android-"+campaign+"-"+metricName+"-"+provinceSlug+"-"+nonce;
+}
 function commercialTrack(ad,metric,province){
   try{
     if(window.AndroidBridge&&typeof window.AndroidBridge.trackCommercialAdEvent==="function"){
-      window.AndroidBridge.trackCommercialAdEvent(commercialText(ad&&ad.id),metric,commercialText(province)||"baghdad");
+      const eventId=commercialEventId(ad,metric,province);
+      window.AndroidBridge.trackCommercialAdEvent(
+        commercialText(ad&&ad.id),
+        metric,
+        commercialText(province)||"baghdad",
+        eventId
+      );
     }
   }catch(_){}
 }
