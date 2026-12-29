@@ -145,7 +145,7 @@ async function renewSubscriptionFromPayment(env, subscriptionId, now) {
   if (subscription.billing_period === "yearly") end.setUTCFullYear(end.getUTCFullYear() + 1);
   else end.setUTCMonth(end.getUTCMonth() + 1);
   await env.DOLARY_DB.prepare(
-    "UPDATE subscriptions SET status = 'active', starts_at = COALESCE(starts_at, ?), ends_at = ?, paid_at = ?, activated_at = COALESCE(activated_at, ?), cancelled_at = NULL, updated_at = ? WHERE id = ? AND status IN ('active','past_due')"
+    "UPDATE subscriptions SET status = 'active', starts_at = COALESCE(starts_at, ?), ends_at = ?, paid_at = ?, activated_at = COALESCE(activated_at, ?), cancelled_at = NULL, updated_at = ? WHERE id = ? AND status IN ('active','past_due','expired')"
   ).bind(now, end.toISOString(), now, now, now, subscriptionId).run();
   await updateCommercialOrder(env, subscriptionId, "active");
   await notifyBusiness(env, subscription.business_id, {
