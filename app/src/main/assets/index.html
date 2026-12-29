@@ -3311,7 +3311,78 @@ setTimeout(() => {
 </script>
 
 
-<link rel="stylesheet" href="./commercial-ads-android.css?v=1">
-<script src="./commercial-ads-android.js?v=1" defer></script>
+<style>
+.commercial-android-ad-slot{display:none;margin:14px 0;padding:0}
+.commercial-android-ad-shell{position:relative;overflow:hidden;border:1px solid rgba(103,232,249,.14);border-radius:18px;background:linear-gradient(145deg,rgba(103,200,255,.10),rgba(255,255,255,.035));box-shadow:0 14px 34px rgba(0,0,0,.20)}
+.commercial-android-ad-kicker{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-bottom:1px solid rgba(255,255,255,.07);color:#9eb0c9;font-size:9px}
+.commercial-android-ad-kicker b{color:#67e8f9;font-size:10px}
+.commercial-android-ad-badge{padding:4px 7px;border-radius:999px;background:rgba(246,213,139,.08);color:#f6d58b;border:1px solid rgba(246,213,139,.16);font-size:8px}
+.commercial-android-ad-card{display:block;color:inherit;text-decoration:none}
+.commercial-android-ad-media{width:100%;aspect-ratio:16/8;overflow:hidden;background:#0a1224}
+.commercial-android-ad-media img{width:100%;height:100%;display:block;object-fit:cover}
+.commercial-android-ad-body{display:flex;align-items:center;gap:9px;padding:11px}
+.commercial-android-ad-logo{width:38px;height:38px;flex:0 0 38px;border-radius:11px;display:grid;place-items:center;background:rgba(103,232,249,.10);color:#67e8f9;font-weight:900}
+.commercial-android-ad-copy{min-width:0;flex:1}
+.commercial-android-ad-copy strong{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.commercial-android-ad-copy small{display:block;margin-top:3px;color:#8d9cb4;font-size:8px}
+.commercial-android-ad-copy span{display:block;margin-top:4px;color:#c4d1e1;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.commercial-android-ad-cta{padding:8px 10px;border-radius:10px;background:linear-gradient(110deg,#67e8f9,#a5b4fc);color:#07111d;font-size:9px;font-weight:900;white-space:nowrap}
+</style>
+<script>
+(function(){
+  'use strict';
+  var API='https://dolary.aehmnazar-1234533.workers.dev/api/v1';
+  var provinceMap={بغداد:'baghdad',البصرة:'basra',الموصل:'mosul',أربيل:'erbil',السليمانية:'slemani',دهوك:'duhok',كركوك:'kirkuk','الأنبار':'anbar',ديالى:'diyala','صلاح الدين':'saladin',النجف:'najaf',كربلاء:'karbala',بابل:'babylon',واسط:'wasit',القادسية:'qadisiyah',ميسان:'maysan','ذي قار':'dhi-qar',المثنى:'muthanna',حلبجة:'halabja'};
+  function escUrl(v){var s=String(v||'').trim();return /^https?:\\/\\//i.test(s)?s:'';}
+  function currentProvince(){var el=document.getElementById('selectedProvinceName');return provinceMap[(el&&el.textContent||'بغداد').trim()]||'baghdad';}
+  function eventId(){return (crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));}
+  function track(metric,ad,province){fetch(API+'/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({events:[{event_id:eventId(),metric:metric,entity_type:'campaign',entity_id:String(ad.id||''),province_slug:province||null,value:1}]})}).catch(function(){});}
+  function render(slot,data,province){
+    if(!slot)return;
+    slot.innerHTML='';
+    var ads=(data&&Array.isArray(data.ads)?data.ads:[]).slice(0,1);
+    if(!ads.length){slot.style.display='none';return;}
+    var ad=ads[0];
+    var shell=document.createElement('div');shell.className='commercial-android-ad-shell';
+    var kicker=document.createElement('div');kicker.className='commercial-android-ad-kicker';
+    kicker.innerHTML='<b>إعلان تجاري</b><span class="commercial-android-ad-badge">موقع + تطبيق</span>';
+    shell.appendChild(kicker);
+    var card=document.createElement('a');card.className='commercial-android-ad-card';card.href=ad.business_slug?'https://aehamtech.top/dolary/business.html?slug='+encodeURIComponent(ad.business_slug):'#';
+    if(ad.creative_url){
+      var media=document.createElement('div');media.className='commercial-android-ad-media';
+      var img=document.createElement('img');img.loading='lazy';img.alt='صورة الإعلان';img.src=escUrl(ad.creative_url);img.onerror=function(){media.remove();};
+      media.appendChild(img);card.appendChild(media);
+    }
+    var body=document.createElement('div');body.className='commercial-android-ad-body';
+    var logo=document.createElement('div');logo.className='commercial-android-ad-logo';logo.textContent=String(ad.business_name||'د').slice(0,1);
+    var copy=document.createElement('div');copy.className='commercial-android-ad-copy';
+    var title=document.createElement('strong');title.textContent=ad.business_name||'إعلان تجاري';
+    var meta=document.createElement('small');meta.textContent=String(ad.business_type||'نشاط تجاري')+(ad.target_district?' • '+ad.target_district:'');
+    var desc=document.createElement('span');desc.textContent=ad.name||'اكتشف هذا النشاط التجاري داخل دولاري';
+    copy.append(title,meta,desc);
+    var cta=document.createElement('span');cta.className='commercial-android-ad-cta';cta.textContent='عرض';
+    body.append(logo,copy,cta);card.appendChild(body);shell.appendChild(card);slot.appendChild(shell);slot.style.display='block';
+    track('ad_impression',ad,province);
+    card.addEventListener('click',function(){track('ad_click',ad,province);},{passive:true});
+  }
+  function load(slot,placement,province){
+    fetch(API+'/ads?placement='+encodeURIComponent(placement)+'&platform=android&province='+encodeURIComponent(province),{cache:'no-store',credentials:'omit'})
+      .then(function(r){return r.json().then(function(d){if(!r.ok||!d||d.ok===false)throw new Error();return d;});})
+      .then(function(d){render(slot,d,province);})
+      .catch(function(){if(slot)slot.style.display='none';});
+  }
+  function refresh(){
+    var province=currentProvince();
+    load(document.getElementById('commercialAndroidHomeAdSlot'),'home_middle',province);
+    load(document.getElementById('commercialAndroidFavoritesAdSlot'),'favorites',province);
+  }
+  var last='';
+  function boot(){
+    if(window.AndroidBridge&&typeof window.AndroidBridge.reloadCommercialAds==='function') return;
+    refresh();last=currentProvince();window.setInterval(function(){var now=currentProvince();if(now!==last){last=now;refresh();}},1200);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+</script>
 </body>
 </html>
