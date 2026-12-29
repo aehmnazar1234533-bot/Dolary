@@ -422,6 +422,7 @@
   function initPwaCalculator(){
     var screen=document.getElementById('pwaCalculatorScreen');
     if(!screen||screen.dataset.calculatorReady==='1')return;
+    initPwaCalculatorViewport();
     screen.dataset.calculatorReady='1';
     screen.querySelectorAll('[data-pwa-key]').forEach(function(button){
       button.addEventListener('click',function(){
@@ -438,6 +439,179 @@
     });
     renderPwaCalculator();
   }
+  /* Runtime calculator viewport engine: measure the real visual viewport and
+     actual PWA chrome, then scale the complete calculator proportionally. */
+  var pwaCalcViewportState={installed:false,raf:0,safeProbe:null};
+
+  function pwaCalcPx(value){
+    return Number(value).toFixed(3)+'px';
+  }
+
+  function getPwaSafeAreaInsets(){
+    if(!pwaCalcViewportState.safeProbe){
+      var probe=document.createElement('div');
+      probe.setAttribute('aria-hidden','true');
+      probe.style.cssText='position:fixed;left:-9999px;top:0;width:0;height:0;visibility:hidden;pointer-events:none;overflow:hidden;';
+      var top=document.createElement('i');
+      var bottom=document.createElement('i');
+      top.style.cssText='display:block;width:0;height:0;padding-top:env(safe-area-inset-top);';
+      bottom.style.cssText='display:block;width:0;height:0;padding-bottom:env(safe-area-inset-bottom);';
+      probe.appendChild(top);
+      probe.appendChild(bottom);
+      (document.documentElement||document.body).appendChild(probe);
+      pwaCalcViewportState.safeProbe={probe:probe,top:top,bottom:bottom};
+    }
+    var p=pwaCalcViewportState.safeProbe;
+    var topPx=parseFloat(getComputedStyle(p.top).paddingTop)||0;
+    var bottomPx=parseFloat(getComputedStyle(p.bottom).paddingBottom)||0;
+    return {top:topPx,bottom:bottomPx};
+  }
+
+  function setPwaCalculatorScale(app,scale){
+    var s=Number.isFinite(scale)?Math.max(0.01,Math.min(1,scale)):1;
+    var set=function(name,value){app.style.setProperty(name,pwaCalcPx(value*s));};
+    app.style.setProperty('--calc-scale',s.toFixed(4));
+    set('--calc-title-margin-top',4);
+    set('--calc-title-margin-bottom',12);
+    set('--calc-title-submargin',4);
+    set('--calc-title-icon',50);
+    set('--calc-title-radius',17);
+    set('--calc-title-icon-svg',23);
+    set('--calc-title-font',18);
+    set('--calc-title-subfont',12);
+
+    set('--calc-gap',8);
+    set('--calc-primary-height',92);
+    set('--calc-primary-pad-y',10);
+    set('--calc-primary-pad-x',15);
+    set('--calc-primary-value-min',52);
+    set('--calc-font-result',34);
+    set('--calc-font-unit',10);
+
+    set('--calc-secondary-height',68);
+    set('--calc-secondary-gap',6);
+    set('--calc-mini-pad-y',8);
+    set('--calc-mini-pad-x',12);
+    set('--calc-mini-radius',18);
+    set('--calc-mini-head-height',18);
+    set('--calc-font-mini-head',9.5);
+    set('--calc-font-mini-meta',8);
+    set('--calc-mini-value-margin',3);
+    set('--calc-font-mini-value',17);
+    set('--calc-mini-small-margin',3);
+    set('--calc-font-mini-small',7.8);
+
+    set('--calc-input-height',74);
+    set('--calc-input-pad-y',8);
+    set('--calc-input-pad-x',14);
+    set('--calc-input-radius',18);
+    set('--calc-input-head-height',18);
+    set('--calc-input-head-gap',8);
+    set('--calc-font-input-label',10);
+    set('--calc-input-badge-y',5);
+    set('--calc-input-badge-x',9);
+    set('--calc-font-input-badge',9);
+    set('--calc-input-control-height',38);
+    set('--calc-input-control-margin',1);
+    set('--calc-input-control-pad-x',10);
+    set('--calc-font-input',31);
+
+    set('--calc-quick-height',42);
+    set('--calc-quick-gap',6);
+    set('--calc-font-quick',14);
+
+    set('--calc-keypad-margin',2);
+    set('--calc-keypad-gap',8);
+    set('--calc-key-size',72);
+    set('--calc-keypad-height',312);
+    set('--calc-key-inner-gap',2);
+    set('--calc-font-key',19);
+    set('--calc-key-pair-gap',5);
+    set('--calc-font-key-pair',18);
+    set('--calc-font-key-swap-icon',14);
+    set('--calc-font-key-label',6.5);
+  }
+
+  function syncPwaCalculatorViewport(){
+    var app=document.getElementById('pwaApp');
+    var screen=document.getElementById('pwaCalculatorScreen');
+    var main=app&&app.querySelector('.pwa-main');
+    var top=app&&app.querySelector('.pwa-topbar');
+    var bottom=app&&app.querySelector('.pwa-bottom-nav');
+    if(!app||!screen||!main||!top||!bottom)return;
+
+    var vv=window.visualViewport;
+    var viewportHeight=(vv&&Number.isFinite(vv.height)&&vv.height>0)?vv.height:window.innerHeight;
+    var viewportWidth=(vv&&Number.isFinite(vv.width)&&vv.width>0)?vv.width:window.innerWidth;
+    var safe=getPwaSafeAreaInsets();
+
+    var topRect=top.getBoundingClientRect();
+    var bottomRect=bottom.getBoundingClientRect();
+    app.style.setProperty('--pwa-viewport-height',pwaCalcPx(viewportHeight));
+    app.style.setProperty('--pwa-viewport-width',pwaCalcPx(viewportWidth));
+    app.style.setProperty('--pwa-topbar-height',pwaCalcPx(Math.max(0,topRect.height)));
+    app.style.setProperty('--pwa-bottomnav-height',pwaCalcPx(Math.max(0,bottomRect.height)));
+    app.style.setProperty('--pwa-safe-top',pwaCalcPx(safe.top));
+    app.style.setProperty('--pwa-safe-bottom',pwaCalcPx(safe.bottom));
+
+    var mainStyle=getComputedStyle(main);
+    var mainPadTop=parseFloat(mainStyle.paddingTop)||0;
+    var mainPadBottom=parseFloat(mainStyle.paddingBottom)||0;
+    var mainRect=main.getBoundingClientRect();
+
+    var contentTop=Math.max(topRect.bottom,mainRect.top+mainPadTop);
+    var contentBottom=Math.min(bottomRect.top,viewportHeight-mainPadBottom);
+    var availableHeight=Math.max(0,contentBottom-contentTop);
+    var availableWidth=Math.max(0,screen.clientWidth);
+
+    app.style.setProperty('--pwa-calculator-height',pwaCalcPx(availableHeight));
+
+    setPwaCalculatorScale(app,1);
+    var naturalHeight=screen.scrollHeight;
+    var naturalWidth=screen.scrollWidth;
+    var heightScale=naturalHeight>0&&availableHeight>0?availableHeight/naturalHeight:1;
+    var widthScale=naturalWidth>0&&availableWidth>0?availableWidth/naturalWidth:1;
+    var scale=Math.min(1,heightScale,widthScale);
+
+    for(var i=0;i<3;i++){
+      setPwaCalculatorScale(app,scale);
+      var measuredHeight=screen.scrollHeight;
+      var measuredWidth=screen.scrollWidth;
+      var next=scale;
+      if(measuredHeight>availableHeight&&measuredHeight>0)next=Math.min(next,scale*(availableHeight/measuredHeight));
+      if(measuredWidth>availableWidth&&measuredWidth>0)next=Math.min(next,scale*(availableWidth/measuredWidth));
+      if(!(next<scale-0.0005))break;
+      scale=next;
+    }
+    setPwaCalculatorScale(app,scale);
+  }
+
+  function schedulePwaCalculatorViewportSync(){
+    if(pwaCalcViewportState.raf)cancelAnimationFrame(pwaCalcViewportState.raf);
+    pwaCalcViewportState.raf=requestAnimationFrame(function(){
+      pwaCalcViewportState.raf=0;
+      syncPwaCalculatorViewport();
+    });
+  }
+
+  function initPwaCalculatorViewport(){
+    if(pwaCalcViewportState.installed)return;
+    pwaCalcViewportState.installed=true;
+    var schedule=schedulePwaCalculatorViewportSync;
+    window.addEventListener('resize',schedule,{passive:true});
+    window.addEventListener('orientationchange',schedule,{passive:true});
+    if(window.visualViewport){
+      window.visualViewport.addEventListener('resize',schedule,{passive:true});
+      window.visualViewport.addEventListener('scroll',schedule,{passive:true});
+    }
+    window.addEventListener('pageshow',schedule,{passive:true});
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)schedule();},{passive:true});
+    if(document.fonts&&document.fonts.ready){
+      document.fonts.ready.then(schedule).catch(function(){});
+    }
+    schedule();
+  }
+
   var FAV_KEY='dolary.pwaFavorites.v1',UNREAD_KEY='dolary.pwaUnread.v1',HISTORY_KEY='dolary.priceAlertHistory.v1',ALERT_KEY='dolary.priceAlert.v1',KNOWN_KEY='dolary.pwaKnownNotification.v1',RATES_CACHE_KEY='dolary.pwaRatesCache.v1';
   var firstHistoryCheck=true,lastHistorySig='';
 
@@ -482,7 +656,7 @@
     if(id==='pwaSettingsScreen'){renderAlertForm();}
     if(id==='pwaFavoritesScreen')mountPwaAd('pwaAdFavorites','5250465748');
     if(id==='pwaHomeScreen')mountPwaAd('pwaAdHome','1698680658');
-    if(id==='pwaCalculatorScreen'){initPwaCalculator();renderPwaCalculator();try{window.dispatchEvent(new CustomEvent('dolary-calculator-opened'));}catch(_){} }
+    if(id==='pwaCalculatorScreen'){initPwaCalculator();renderPwaCalculator();schedulePwaCalculatorViewportSync();requestAnimationFrame(function(){requestAnimationFrame(schedulePwaCalculatorViewportSync);});try{window.dispatchEvent(new CustomEvent('dolary-calculator-opened'));}catch(_){} }
   }
   // Android system Back: navigate within the PWA first; return false to let Android exit the Activity.
   window.handleBack=function(){
@@ -573,6 +747,7 @@
   async function loadRates(){try{var shared=window.__dolaryRatesData;if(shared&&Array.isArray(shared.cities)){applyRatesData(shared,false);try{localStorage.setItem(RATES_CACHE_KEY,JSON.stringify({data:shared,savedAt:new Date().toISOString()}));}catch(_){}return;}}catch(_){}try{var r=await fetch('https://dolary.aehmnazar-1234533.workers.dev/api/rates',{cache:'no-store',headers:{Accept:'application/json'}});if(!r.ok)throw new Error('rates');var data=await r.json();applyRatesData(data,false);try{localStorage.setItem(RATES_CACHE_KEY,JSON.stringify({data:data,savedAt:new Date().toISOString()}));}catch(_){}return;}catch(_){ }var cached=readJson(RATES_CACHE_KEY,null);if(cached&&cached.data){try{applyRatesData(cached.data,true);return;}catch(__){}}appState.rateError=true;appState.updatedAt=null;renderHome();renderFavorites();renderAlertForm();notifyCalculatorState();}
   document.querySelectorAll('.pwa-nav-item').forEach(function(b){b.addEventListener('click',function(){var screen=b.getAttribute('data-pwa-screen');showScreen(screen);});});
   initPwaCalculator();
+  initPwaCalculatorViewport();
   document.querySelectorAll('[data-pwa-go]').forEach(function(b){b.addEventListener('click',function(){showScreen(b.getAttribute('data-pwa-go'));});});
   document.getElementById('pwaNotificationBell').addEventListener('click',function(){showScreen('pwaNotificationsScreen');});
   document.getElementById('pwaNotificationsBack').addEventListener('click',function(){showScreen('pwaHomeScreen');});
