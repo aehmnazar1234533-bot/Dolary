@@ -130,6 +130,12 @@ test("commercial payment activation honors yearly billing periods", async () => 
   assert.match(source, /activateSubscriptionFromPayment/);
 });
 
+test("expired commercial subscriptions can be reactivated after successful renewal payment", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.match(source, /renewSubscriptionFromPayment/);
+  assert.match(source, /WHERE id = \? AND status IN \('active',\s*'past_due',\s*'expired'\)/);
+});
+
 
 test("commercial promotion plan runs automatic subscription and campaign lifecycle", async () => {
   const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
