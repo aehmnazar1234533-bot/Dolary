@@ -441,6 +441,13 @@ class MainActivity : AppCompatActivity() {
     private fun loadCommercialAds() {
         if (!mainPageLoaded || isFinishing || isDestroyed) return
 
+        // Reset the previous commercial state before refetching. If the new province
+        // has no matching campaign, the normal AdMob slot is allowed to recover.
+        webView.evaluateJavascript(
+            "window.initCommercialAdSlots && window.initCommercialAdSlots();",
+            null
+        )
+
         val requestId = synchronized(this) {
             latestCommercialRequestId += 1
             latestCommercialRequestId
@@ -1451,6 +1458,7 @@ class MainActivity : AppCompatActivity() {
             prefs.edit().putString(KEY_SELECTED_PROVINCE, name).apply()
             runOnUiThread {
                 if (::nativeCalculator.isInitialized && nativeCalculatorVisible) nativeCalculator.refreshFromPrefs()
+                if (mainPageLoaded) loadCommercialAds()
             }
         }
 
@@ -1981,7 +1989,23 @@ class MainActivity : AppCompatActivity() {
             scheduleBackgroundUpdates()
             if (mainPageLoaded) {
                 pushCachedDataToWebView()
+
+                // Recover the ad pipeline after background/foreground transitions.
+                // Do not show the consent UI while the startup splash is still visible.
+                if (!adConsentStarted &&
+                    ::splashOverlay.isInitialized &&
+                    splashOverlay.visibility != View.VISIBLE
+                ) {
+                    startAdConsentAfterStartup()
+                }
+
                 loadAdsWhenReady()
+                loadCommercialAds()
+                webView.evaluateJavascript(
+                    "window.requestNativeAdSlotSync && window.requestNativeAdSlotSync();" +
+                        "window.requestCalculatorAdSlotSync && window.requestCalculatorAdSlotSync();",
+                    null
+                )
             }
             webView.evaluateJavascript(
                 "window.refreshNotificationPermissionStatus && window.refreshNotificationPermissionStatus();",
