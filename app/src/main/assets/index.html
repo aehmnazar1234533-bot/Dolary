@@ -2247,12 +2247,12 @@ function commercialEventId(ad,metric,province){
 function commercialTrack(ad,metric,province){
   try{
     if(window.AndroidBridge&&typeof window.AndroidBridge.trackCommercialAdEvent==="function"){
-      const eventId=commercialEventId(ad,metric,province);
+      const eventPayload={event_id:commercialEventId(ad,metric,province)};
       window.AndroidBridge.trackCommercialAdEvent(
         commercialText(ad&&ad.id),
         metric,
         commercialText(province)||"baghdad",
-        eventId
+        eventPayload.event_id
       );
     }
   }catch(_){}
