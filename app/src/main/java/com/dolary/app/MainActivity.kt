@@ -389,7 +389,7 @@ class MainActivity : AppCompatActivity() {
         ) { rawProvince ->
             if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@evaluateJavascript
 
-            val province = (rawProvince ?: ""baghdad"")
+            val province = (rawProvince ?: "\"baghdad\"")
                 .trim()
                 .let { value ->
                     if (value.length >= 2 && value.first() == '"' && value.last() == '"') {
@@ -464,7 +464,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun postCommercialEvent(campaignId: String, metric: String, province: String) {
+    private fun postCommercialEvent(
+        campaignId: String,
+        metric: String,
+        province: String,
+        suppliedEventId: String
+    ) {
         try {
             val connection = (URL("https://dolary.aehmnazar-1234533.workers.dev/api/v1/events").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
@@ -475,7 +480,9 @@ class MainActivity : AppCompatActivity() {
                 setRequestProperty("Accept", "application/json")
             }
             try {
-                val eventId = System.currentTimeMillis().toString() + "-" + campaignId
+                val eventId = suppliedEventId.ifBlank {
+                    System.currentTimeMillis().toString() + "-" + campaignId
+                }
                 val payload = JSONObject().apply {
                     put(
                         "events",
@@ -1472,14 +1479,20 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun trackCommercialAdEvent(campaignId: String?, metric: String?, province: String?) {
+        fun trackCommercialAdEvent(
+            campaignId: String?,
+            metric: String?,
+            province: String?,
+            eventId: String?
+        ) {
             val idValue = campaignId?.trim().orEmpty()
             val metricValue = metric?.trim().orEmpty()
             val provinceValue = province?.trim().orEmpty()
+            val eventIdValue = eventId?.trim().orEmpty()
             if (idValue.isBlank()) return
             if (metricValue != "ad_impression" && metricValue != "ad_click") return
             commercialExecutor.execute {
-                postCommercialEvent(idValue, metricValue, provinceValue)
+                postCommercialEvent(idValue, metricValue, provinceValue, eventIdValue)
             }
         }
 
