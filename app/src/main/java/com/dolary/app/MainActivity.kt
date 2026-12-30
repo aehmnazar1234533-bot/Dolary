@@ -378,7 +378,7 @@ class MainActivity : AppCompatActivity() {
                     })();
                 """.trimIndent(), null)
                 // Push cached data first; fresh rates and all network work continue in the background.
-                fetchRates()
+                fetchRates(showProgress = false)
                 scheduleBackgroundUpdates()
                 registerFirebasePushToken()
                 openPendingNotificationTarget()
@@ -1681,17 +1681,17 @@ class MainActivity : AppCompatActivity() {
     // A newer manual/automatic request always wins; slow older responses cannot overwrite it.
     @Volatile private var latestRatesRequestId = 0
 
-    private fun fetchRates() {
+    private fun fetchRates(showProgress: Boolean = true) {
         val requestId = synchronized(ratesRequestLock) {
             latestRatesRequestId += 1
             activeRatesConnection?.disconnect()
             activeRatesConnection = null
             latestRatesRequestId
         }
-        if (startupState != StartupState.APP_STARTING) {
-            progressBar.visibility = View.VISIBLE
+        progressBar.visibility = if (showProgress && startupState != StartupState.APP_STARTING) {
+            View.VISIBLE
         } else {
-            progressBar.visibility = View.GONE
+            View.GONE
         }
         ratesExecutor.execute {
             if (requestId != latestRatesRequestId || isFinishing || isDestroyed) return@execute
