@@ -9,8 +9,8 @@ self.addEventListener('install', event => {
     const cache = await caches.open(CACHE_NAME);
     await cache.add(new Request(APP_SHELL, { cache: 'reload' }));
     await cache.add(new Request('./manifest.webmanifest?v=launch-5', { cache: 'reload' }));
-    await cache.add(new Request('./pwa-app.css?v=28', { cache: 'reload' }));
-    await cache.add(new Request('./pwa-app.js?v=68', { cache: 'reload' }));
+    await cache.add(new Request('./pwa-app.css?v=29', { cache: 'reload' }));
+    await cache.add(new Request('./pwa-app.js?v=70', { cache: 'reload' }));
     await cache.add(new Request('./calculator.js?v=4', { cache: 'reload' }));
     await cache.add(new Request('./pwa-push-config.js?v=3', { cache: 'reload' }));
     await cache.add(new Request('./pwa-push.js?v=12', { cache: 'reload' }));
