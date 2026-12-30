@@ -12,7 +12,7 @@
     "standalone",
     "minimal-ui"
   ],
-  "background_color": "#080d1b",
+  "background_color": "#09111E",
   "theme_color": "#606094",
   "orientation": "portrait-primary",
   "prefer_related_applications": false,

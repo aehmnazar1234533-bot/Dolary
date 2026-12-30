@@ -47,6 +47,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.view.WindowCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -64,20 +65,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adContainer: FrameLayout
     private lateinit var nativeCalculatorContainer: FrameLayout
     private lateinit var nativeCalculator: NativeCalculatorView
-    private lateinit var splashOverlay: View
-    private lateinit var splashLogo: View
-    private lateinit var splashTitle: View
-    private lateinit var splashSubtitle: View
-    private lateinit var splashGlow: View
-    private lateinit var splashOrbit: View
-    private lateinit var splashInnerRing: View
-    private lateinit var splashShimmer: View
-    private lateinit var splashDot1: View
-    private lateinit var splashDot2: View
-    private lateinit var splashDot3: View
-    private var splashStartedAt: Long = 0L
-    private var splashFinishScheduled = false
-    @Volatile private var liveRatesReady = false
+    private enum class StartupState {
+        APP_STARTING,
+        APP_READY,
+        APP_OFFLINE_READY,
+        APP_ERROR
+    }
+
+    @Volatile private var startupState = StartupState.APP_STARTING
     private var adView: AdView? = null
     private var adFrameLabel: TextView? = null
     private var normalAdFrameDark: Boolean? = null
@@ -217,7 +212,36 @@ class MainActivity : AppCompatActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+
+        splashScreen.setKeepOnScreenCondition {
+            startupState == StartupState.APP_STARTING
+        }
+        splashScreen.setOnExitAnimationListener { provider ->
+            val splashView = provider.view
+            val iconView = provider.iconView
+            val interpolator = android.view.animation.PathInterpolator(0.20f, 0.90f, 0.30f, 1.00f)
+
+            iconView?.animate()
+                ?.alpha(0f)
+                ?.scaleX(0.96f)
+                ?.scaleY(0.96f)
+                ?.setDuration(220L)
+                ?.setInterpolator(interpolator)
+                ?.start()
+
+            splashView.animate()
+                .alpha(0f)
+                .setDuration(250L)
+                .setInterpolator(interpolator)
+                .withEndAction {
+                    provider.remove()
+                    startAdConsentAfterStartup()
+                }
+                .start()
+        }
+
         installReleaseCrashCapture()
         setContentView(R.layout.main_screen)
         showPreviousReleaseCrashIfAny()
@@ -231,27 +255,6 @@ class MainActivity : AppCompatActivity() {
         nativeCalculatorContainer = findViewById(R.id.nativeCalculatorContainer)
         nativeCalculator = NativeCalculatorView(this)
         nativeCalculatorContainer.addView(nativeCalculator, FrameLayout.LayoutParams(-1, -1))
-        splashOverlay = findViewById(R.id.splashOverlay)
-        splashLogo = findViewById(R.id.splashLogo)
-        splashTitle = findViewById(R.id.splashTitle)
-        splashSubtitle = findViewById(R.id.splashSubtitle)
-        splashGlow = findViewById(R.id.splashGlow)
-        splashOrbit = findViewById(R.id.splashOrbit)
-        splashInnerRing = findViewById(R.id.splashInnerRing)
-        splashShimmer = findViewById(R.id.splashShimmer)
-        splashDot1 = findViewById(R.id.splashDot1)
-        splashDot2 = findViewById(R.id.splashDot2)
-        splashDot3 = findViewById(R.id.splashDot3)
-        splashStartedAt = System.currentTimeMillis()
-        // Never let a decorative splash animation prevent the main app from opening.
-        try {
-            startSplashAnimation()
-        } catch (error: Exception) {
-            Log.e("DolarySplash", "Splash animation failed; continuing to app", error)
-            splashOverlay.clearAnimation()
-            splashOverlay.visibility = View.GONE
-            splashOverlay.alpha = 1f
-        }
         adMobConsentManager = AdMobConsentManager(this)
         appOpenAdManager = AppOpenAdManager(prefs)
         setupAds()
@@ -282,6 +285,17 @@ class MainActivity : AppCompatActivity() {
         webView.setBackgroundColor(Color.TRANSPARENT)
 
         webView.webViewClient = object : WebViewClient() {
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: android.webkit.WebResourceError?
+            ) {
+                if (request?.isForMainFrame == true && startupState == StartupState.APP_STARTING) {
+                    updateSystemBars()
+                    startupState = StartupState.APP_ERROR
+                }
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 // The UI is fully local: never navigate away from the bundled page.
                 val uri = request?.url ?: return true
@@ -293,10 +307,20 @@ class MainActivity : AppCompatActivity() {
                 return !isBundledPage
             }
 
+            override fun onPageCommitVisible(view: WebView?, url: String?) {
+                if (startupState == StartupState.APP_STARTING) {
+                    updateSystemBars()
+                    startupState = if (hasInternetConnection()) {
+                        StartupState.APP_READY
+                    } else {
+                        StartupState.APP_OFFLINE_READY
+                    }
+                }
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 progressBar.visibility = View.GONE
                 mainPageLoaded = true
-                // Keep the premium splash visible until a valid live rate payload is ready.
                 loadAdsWhenReady()
                 webView.evaluateJavascript("(function(){try{if(window.posthog&&window.posthog.register){window.posthog.register({platform:'android_app',app_name:'dolary'});}}catch(e){}})();", null)
                 webView.evaluateJavascript("(function(){try{var m=document.getElementById('provinceModal');if(m){m.classList.add('hidden');m.classList.remove('closing');m.style.pointerEvents='none';}}catch(e){}})();", null)
@@ -353,27 +377,19 @@ class MainActivity : AppCompatActivity() {
                         }
                     })();
                 """.trimIndent(), null)
-                // If the device is offline, use the last valid cached rates so the app can open.
-                // When online, keep waiting for the fresh XEIQD response before dismissing splash.
-                if (!hasInternetConnection()) {
-                    val cached = prefs.getString(KEY_LAST_JSON, null)
-                    if (!cached.isNullOrBlank()) {
-                        try {
-                            if (hasUsableRates(JSONObject(cached))) {
-                                liveRatesReady = true
-                                finishSplashWhenReady()
-                            }
-                        } catch (_: Exception) {
-                        }
-                    }
-                }
-                fetchRates()
+                // Push cached data first; fresh rates and all network work continue in the background.
+                fetchRates(showProgress = false)
                 scheduleBackgroundUpdates()
                 registerFirebasePushToken()
                 openPendingNotificationTarget()
 
-                // Notification permission is requested after the startup surface is dismissed,
-                // never while the splash is covering the first screen.
+                // Align system bars with the user's last selected theme before the startup splash exits.
+                updateSystemBars()
+                startupState = if (hasInternetConnection()) {
+                    StartupState.APP_READY
+                } else {
+                    StartupState.APP_OFFLINE_READY
+                }
             }
         }
 
@@ -553,189 +569,6 @@ class MainActivity : AppCompatActivity() {
         } catch (error: Exception) {
             Log.d("DolaryCommercial", "postCommercialEvent failed: ${error.message}")
         }
-    }
-
-    private fun startSplashAnimation() {
-        splashOverlay.visibility = View.VISIBLE
-        splashOverlay.alpha = 1f
-
-        // Stable premium splash: no infinite animator and no competing property animations.
-        // This keeps startup smooth while avoiding animation-related startup crashes.
-        val enter = android.view.animation.PathInterpolator(0.20f, 0.90f, 0.30f, 1.00f)
-        val fade = android.view.animation.PathInterpolator(0.22f, 1.00f, 0.36f, 1.00f)
-
-        splashGlow.alpha = 0.16f
-        splashGlow.scaleX = 0.82f
-        splashGlow.scaleY = 0.82f
-
-        splashOrbit.alpha = 0f
-        splashOrbit.scaleX = 0.92f
-        splashOrbit.scaleY = 0.92f
-        splashOrbit.rotation = -5f
-
-        splashInnerRing.alpha = 0f
-        splashInnerRing.scaleX = 0.90f
-        splashInnerRing.scaleY = 0.90f
-        splashInnerRing.rotation = 5f
-
-        splashShimmer.alpha = 0f
-        splashShimmer.translationX = -150f
-
-        splashLogo.alpha = 0f
-        splashLogo.scaleX = 0.94f
-        splashLogo.scaleY = 0.94f
-        splashLogo.translationY = 8f
-
-        splashTitle.alpha = 0f
-        splashTitle.translationY = 10f
-        splashSubtitle.alpha = 0f
-        splashSubtitle.translationY = 8f
-
-        splashDot1.alpha = 0.22f
-        splashDot2.alpha = 0.22f
-        splashDot3.alpha = 0.22f
-
-        splashGlow.animate()
-            .alpha(0.72f)
-            .scaleX(1f)
-            .scaleY(1f)
-            .setDuration(700L)
-            .setInterpolator(enter)
-            .start()
-
-        splashOrbit.animate()
-            .alpha(0.38f)
-            .scaleX(1f)
-            .scaleY(1f)
-            .rotation(0f)
-            .setDuration(760L)
-            .setInterpolator(enter)
-            .start()
-
-        splashInnerRing.animate()
-            .alpha(0.52f)
-            .scaleX(1f)
-            .scaleY(1f)
-            .rotation(0f)
-            .setStartDelay(60L)
-            .setDuration(720L)
-            .setInterpolator(enter)
-            .start()
-
-        splashLogo.animate()
-            .alpha(1f)
-            .scaleX(1.01f)
-            .scaleY(1.01f)
-            .translationY(0f)
-            .setStartDelay(80L)
-            .setDuration(620L)
-            .setInterpolator(enter)
-            .withEndAction {
-                splashLogo.animate()
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .setDuration(220L)
-                    .setInterpolator(fade)
-                    .start()
-            }
-            .start()
-
-        splashTitle.animate()
-            .alpha(1f)
-            .translationY(0f)
-            .setStartDelay(180L)
-            .setDuration(480L)
-            .setInterpolator(fade)
-            .start()
-
-        splashSubtitle.animate()
-            .alpha(1f)
-            .translationY(0f)
-            .setStartDelay(260L)
-            .setDuration(460L)
-            .setInterpolator(fade)
-            .start()
-
-        // One clean light sweep, rather than a continuously running effect.
-        splashShimmer.animate()
-            .alpha(0.11f)
-            .translationX(150f)
-            .setStartDelay(260L)
-            .setDuration(620L)
-            .setInterpolator(fade)
-            .withEndAction {
-                splashShimmer.animate()
-                    .alpha(0f)
-                    .setDuration(180L)
-                    .start()
-            }
-            .start()
-
-        animateSplashDot(splashDot1, 420L)
-        animateSplashDot(splashDot2, 540L)
-        animateSplashDot(splashDot3, 660L)
-    }
-
-    private fun animateSplashDot(dot: View, delay: Long) {
-        dot.animate()
-            .alpha(0.95f)
-            .scaleX(1.22f)
-            .scaleY(1.22f)
-            .setStartDelay(delay)
-            .setDuration(300L)
-            .setInterpolator(android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f))
-            .withEndAction {
-                dot.animate()
-                    .alpha(0.32f)
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .setDuration(360L)
-                    .setInterpolator(android.view.animation.PathInterpolator(0.33f, 1f, 0.68f, 1f))
-                    .start()
-            }
-            .start()
-    }
-
-    private fun finishSplashWhenReady() {
-        if (!mainPageLoaded || !liveRatesReady || splashFinishScheduled) return
-        splashFinishScheduled = true
-
-        // Give the splash a little more breathing room even when the rates arrive quickly.
-        val minimumSplashDuration = 1600L
-        val elapsed = System.currentTimeMillis() - splashStartedAt
-        val remaining = (minimumSplashDuration - elapsed).coerceAtLeast(0L)
-
-        mainHandler.postDelayed({
-            if (isFinishing || isDestroyed) return@postDelayed
-            hideSplash()
-        }, remaining)
-    }
-
-    private fun hideSplash() {
-        if (!::splashOverlay.isInitialized || splashOverlay.visibility != View.VISIBLE) return
-        (splashOverlay.getTag(android.R.id.content) as? android.animation.ValueAnimator)?.cancel()
-
-        val smoothOut = android.view.animation.PathInterpolator(0.33f, 1f, 0.68f, 1f)
-
-        splashLogo.animate()
-            .scaleX(1.01f)
-            .scaleY(1.01f)
-            .alpha(1f)
-            .setDuration(180L)
-            .setInterpolator(smoothOut)
-            .start()
-
-        splashOverlay.animate()
-            .alpha(0f)
-            .setDuration(360L)
-            .setInterpolator(smoothOut)
-            .withEndAction {
-                splashOverlay.visibility = View.GONE
-                splashOverlay.alpha = 1f
-                updateSystemBars()
-                startAdConsentAfterStartup()
-            }
-            .start()
     }
 
     private fun styleNormalAdContainer() {
@@ -1848,14 +1681,18 @@ class MainActivity : AppCompatActivity() {
     // A newer manual/automatic request always wins; slow older responses cannot overwrite it.
     @Volatile private var latestRatesRequestId = 0
 
-    private fun fetchRates() {
+    private fun fetchRates(showProgress: Boolean = true) {
         val requestId = synchronized(ratesRequestLock) {
             latestRatesRequestId += 1
             activeRatesConnection?.disconnect()
             activeRatesConnection = null
             latestRatesRequestId
         }
-        progressBar.visibility = View.VISIBLE
+        progressBar.visibility = if (showProgress && startupState != StartupState.APP_STARTING) {
+            View.VISIBLE
+        } else {
+            View.GONE
+        }
         ratesExecutor.execute {
             if (requestId != latestRatesRequestId || isFinishing || isDestroyed) return@execute
             var connection: HttpURLConnection? = null
@@ -1891,9 +1728,6 @@ class MainActivity : AppCompatActivity() {
                     prefs.edit().putString(KEY_LAST_JSON, response).apply()
                     if (::nativeCalculator.isInitialized && nativeCalculatorVisible) nativeCalculator.refreshFromPrefs()
                     progressBar.visibility = View.GONE
-                    // Only release the splash after the live response contains a usable price.
-                    liveRatesReady = true
-                    finishSplashWhenReady()
                     webView.evaluateJavascript(
                         "window.setLiveRates(${JSONObject.quote(response)}, false, false);",
                         null
@@ -1970,10 +1804,7 @@ class MainActivity : AppCompatActivity() {
 
                 // Recover the ad pipeline after background/foreground transitions.
                 // Do not show the consent UI while the startup splash is still visible.
-                if (!adConsentStarted &&
-                    ::splashOverlay.isInitialized &&
-                    splashOverlay.visibility != View.VISIBLE
-                ) {
+                if (!adConsentStarted && startupState != StartupState.APP_STARTING) {
                     startAdConsentAfterStartup()
                 }
 

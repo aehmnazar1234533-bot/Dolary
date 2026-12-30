@@ -95,8 +95,11 @@ test("admin notification stats refresh replaces stale requests and has a bounded
   assert.ok(start >= 0 && end > start, "stats refresh block must be present");
   const statsBlock = worker.slice(start, end);
   assert.match(statsBlock, /const requestId=\+\+statsSequence/);
-  assert.match(statsBlock, /Promise\.race\(\[responsePromise,controllerPromise\]\)/);
-  assert.doesNotMatch(statsBlock, /AbortController|statsController/);
+  assert.match(statsBlock, /const requestId=\+\+statsSequence/);
+  assert.match(statsBlock, /const controller=new AbortController\(\)/);
+  assert.match(statsBlock, /setTimeout\(\(\)=>controller\.abort\(\),STATS_TIMEOUT_MS\)/);
+  assert.match(statsBlock, /signal:controller\.signal/);
+  assert.match(statsBlock, /if\(statsController===controller\)statsController=null/);
   assert.match(worker, /const MAX_CLIENT_IMAGE_BYTES=5\*1024\*1024/);
   assert.match(worker, /sessionStorage\.setItem\("dolary_admin_password",password\)/);
 });

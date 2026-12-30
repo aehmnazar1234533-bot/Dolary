@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = "dolary-pwa-brand-34";
+const CACHE_NAME = "dolary-pwa-brand-35";
 const APP_SHELL = './';
 const DOLARY_PUSH_API_ORIGIN = 'https://dolary.aehmnazar-1234533.workers.dev';
 const NOTIFICATION_IMAGE_PATH = /^\/api\/admin\/notification-image\/[a-f0-9-]{36}\.(jpg|png|webp)$/i;
@@ -8,9 +8,9 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.add(new Request(APP_SHELL, { cache: 'reload' }));
-    await cache.add(new Request('./manifest.webmanifest?v=launch-4', { cache: 'reload' }));
-    await cache.add(new Request('./pwa-app.css?v=28', { cache: 'reload' }));
-    await cache.add(new Request('./pwa-app.js?v=68', { cache: 'reload' }));
+    await cache.add(new Request('./manifest.webmanifest?v=launch-5', { cache: 'reload' }));
+    await cache.add(new Request('./pwa-app.css?v=29', { cache: 'reload' }));
+    await cache.add(new Request('./pwa-app.js?v=70', { cache: 'reload' }));
     await cache.add(new Request('./calculator.js?v=4', { cache: 'reload' }));
     await cache.add(new Request('./pwa-push-config.js?v=3', { cache: 'reload' }));
     await cache.add(new Request('./pwa-push.js?v=12', { cache: 'reload' }));
@@ -40,18 +40,28 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith((async () => {
-      try {
-        const response = await fetch(request, { cache: 'no-store' });
-        if (response && response.ok) {
-          const cache = await caches.open(CACHE_NAME);
+    const cachedShellPromise = caches.match(request).then(hit => hit || caches.match(APP_SHELL));
+    const refreshPromise = fetch(request, { cache: 'no-store' }).then(response => {
+      if (response && response.ok) {
+        return caches.open(CACHE_NAME).then(cache => {
           cache.put(APP_SHELL, response.clone()).catch(() => {});
-        }
-        return response;
+          return response;
+        });
+      }
+      return response;
+    });
+
+    event.respondWith((async () => {
+      const cached = await cachedShellPromise;
+      if (cached) return cached;
+      try {
+        return await refreshPromise;
       } catch (_) {
-        return (await caches.match(request)) || (await caches.match(APP_SHELL)) || Response.error();
+        return Response.error();
       }
     })());
+
+    event.waitUntil(refreshPromise.catch(() => {}));
     return;
   }
 
