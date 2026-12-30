@@ -91,6 +91,8 @@ test("admin image picker preserves JS state and does not treat transient empty D
   assert.ok(worker.includes(".png$/.test(name))return \"image/png\""));
   assert.ok(worker.includes(".webp$/.test(name))return \"image/webp\""));
   assert.ok(worker.includes("const handleNotificationImageChange=event=>"));
+  assert.ok(worker.includes('imageInput.addEventListener("change",handleNotificationImageChange,false)'));
+  assert.ok(worker.includes('imageInput.addEventListener("input",handleNotificationImageChange,false)'));
   assert.ok(worker.includes('form.addEventListener("change",handleNotificationImageChange,true)'));
   assert.ok(worker.includes('form.addEventListener("input",handleNotificationImageChange,true)'));
   assert.ok(worker.includes('if(!input || input.id!=="notificationImage")return;'));
