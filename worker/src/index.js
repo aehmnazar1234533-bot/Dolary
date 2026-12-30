@@ -1439,22 +1439,39 @@ async function api(request, env) {
           showImagePreview(f);
         }
         if(imageInput){
+          let notificationImagePickerPoll=null;
           const captureNotificationImageSelection=event=>{
             const file=event?.currentTarget?.files?.[0]||event?.target?.files?.[0]||imageInput.files?.[0]||null;
             if(file){syncNotificationImageSelection(file);return;}
-            setTimeout(()=>syncNotificationImageSelection(imageInput.files?.[0]||null),0);
-            setTimeout(()=>syncNotificationImageSelection(imageInput.files?.[0]||null),200);
-            setTimeout(()=>syncNotificationImageSelection(imageInput.files?.[0]||null),700);
+            clearInterval(notificationImagePickerPoll);
+            let ticks=0;
+            notificationImagePickerPoll=setInterval(()=>{
+              const picked=imageInput.files?.[0]||null;
+              if(picked){
+                clearInterval(notificationImagePickerPoll);
+                notificationImagePickerPoll=null;
+                syncNotificationImageSelection(picked);
+                return;
+              }
+              if(++ticks>=24){
+                clearInterval(notificationImagePickerPoll);
+                notificationImagePickerPoll=null;
+              }
+            },250);
           };
           ["change","input"].forEach(type=>imageInput.addEventListener(type,captureNotificationImageSelection));
+          imageInput.addEventListener("click",()=>captureNotificationImageSelection({currentTarget:imageInput}),{passive:true});
           const recoverNotificationImageSelection=()=> {
             if(document.hidden)return;
-            syncNotificationImageSelection(imageInput.files?.[0]||null);
-            setTimeout(()=>syncNotificationImageSelection(imageInput.files?.[0]||null),150);
-            setTimeout(()=>syncNotificationImageSelection(imageInput.files?.[0]||null),500);
+            const file=imageInput.files?.[0]||null;
+            if(file)syncNotificationImageSelection(file);
           };
           window.addEventListener("focus",recoverNotificationImageSelection,{passive:true});
           document.addEventListener("visibilitychange",()=>{if(!document.hidden)recoverNotificationImageSelection()});
+          form.addEventListener("submit",()=> {
+            const file=imageInput.files?.[0]||null;
+            if(file)syncNotificationImageSelection(file);
+          },{capture:true});
         }
         removeImage&&removeImage.addEventListener("click",clearSelectedImage);
         test.addEventListener("click",async()=>{
