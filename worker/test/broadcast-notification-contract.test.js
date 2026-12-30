@@ -41,6 +41,8 @@ test("notification image upload is isolated, authenticated and type-validated", 
   assert.match(worker, /unsupported_image_extension/);
   assert.match(worker, /declaredExtension !== format\.ext/);
   assert.match(worker, /notificationImageExists/);
+  assert.match(worker, /COMMERCIAL_AD_ASSETS\.get\(key, "arrayBuffer"\)/);
+  assert.doesNotMatch(worker, /COMMERCIAL_AD_ASSETS\.head\(key\)/);
   assert.match(worker, /notification_image_not_found/);
 });
 
