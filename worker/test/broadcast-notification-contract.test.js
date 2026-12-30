@@ -95,3 +95,14 @@ test("notification KV prefixes and delivery marker helper are defined at runtime
   assert.match(worker, /const MAX_LIST_SIZE = 1000/);
   assert.match(worker, /function deliveryKey\(broadcastId, recipientKey\)/);
 });
+
+
+test("legacy PWA subscription and scheduled-rate helper definitions remain present", () => {
+  assert.match(worker, /function allowedPushEndpoint\(endpoint\)/);
+  assert.match(worker, /function cleanSubscription\(input\)/);
+  assert.match(worker, /function cleanRule\(input\)/);
+  assert.match(worker, /const CURSOR_KEY = "meta:last-key"/);
+  assert.match(worker, /const MAX_SUBSCRIPTIONS_PER_TICK = 4/);
+  assert.match(worker, /const subscription = cleanSubscription\(body && body\.subscription\)/);
+  assert.match(worker, /const rule = cleanRule\(body\.rule\)/);
+});
