@@ -1372,7 +1372,7 @@ async function api(request, env) {
             if(!candidate)throw new Error("الخادم لم يُرجع imageUrl.");
             let parsed;
             try{parsed=new URL(candidate,window.location.origin)}catch(_){throw new Error("imageUrl غير صالح.")}
-            if(parsed.origin!==window.location.origin||!/^\\/api\\/admin\\/notification-image\\/[a-f0-9-]{36}\\.(jpg|png|webp)$/i.test(parsed.pathname))throw new Error("imageUrl غير صالح.");
+            if(parsed.origin!==window.location.origin||!new RegExp("^/api/admin/notification-image/[a-f0-9-]{36}[.](jpg|png|webp)$","i").test(parsed.pathname))throw new Error("imageUrl غير صالح.");
             uploadedImageUrl=parsed.toString();
             uploadedImageFingerprint=fingerprint;
             const imageUrlField=document.getElementById("notificationImageUrl");
