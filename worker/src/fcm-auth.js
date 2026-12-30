@@ -121,6 +121,10 @@ async function fetchWithTimeout(url, init = {}, timeoutMs = FETCH_TIMEOUT_MS) {
 
 async function exchangeAccessToken(env) {
   const serviceAccount = await getServiceAccount(env);
+  const configuredProject = String(env?.FIREBASE_ANDROID_PROJECT_ID || "").trim();
+  if (configuredProject && serviceAccount.projectId !== configuredProject) {
+    throw fcmError("project_mismatch");
+  }
   const assertion = await createServiceAccountJwt(serviceAccount);
   const body = new URLSearchParams({
     grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
