@@ -1410,7 +1410,7 @@ async function api(request, env) {
             if(!r.ok||!d.ok){history.textContent="تعذر قراءة الإحصائيات ("+r.status+"): "+(d.error||"خطأ غير معروف");return}
             try{sessionStorage.setItem("dolary_admin_password",password)}catch(_){}
             webCount.textContent=String(d.webSubscriptions??0);androidCount.textContent=String(d.androidSubscriptions??0);const x=d.lastBroadcast;lastSent.textContent=x?String((x.webSent||0)+(x.androidSent||0)):"—";lastFailed.textContent=x?String(x.failed||0):"—";
-            history.textContent=x?"آخر إرسال: "+new Date(x.completedAt||x.createdAt).toLocaleString("ar-IQ")+"\nالجمهور: "+targetLabel(x.target||"all")+" | "+(x.imageUrl?"مع صورة":"بدون صورة")+"\nالناجحة: "+((x.webSent||0)+(x.androidSent||0))+" | الفاشلة: "+(x.failed||0)+" | المحذوفة: "+((x.webRemoved||0)+(x.androidRemoved||0))+"\nBroadcast ID: "+String(x.id||"—"):"لا توجد عمليات إرسال بعد.";
+            history.textContent=x?["آخر إرسال: "+new Date(x.completedAt||x.createdAt).toLocaleString("ar-IQ"),"الجمهور: "+targetLabel(x.target||"all"),x.imageUrl?"مع صورة":"بدون صورة","الناجحة: "+((x.webSent||0)+(x.androidSent||0)),"الفاشلة: "+(x.failed||0),"المحذوفة: "+((x.webRemoved||0)+(x.androidRemoved||0)),"Broadcast ID: "+String(x.id||"—")].join(" | "):"لا توجد عمليات إرسال بعد.";
           }catch(error){
             if(requestId!==statsSequence)return;
             if(error?.name==="AbortError"){
