@@ -1,6 +1,8 @@
 'use strict';
 const CACHE_NAME = "dolary-pwa-brand-34";
 const APP_SHELL = './';
+const DOLARY_PUSH_API_ORIGIN = 'https://dolary.aehmnazar-1234533.workers.dev';
+const NOTIFICATION_IMAGE_PATH = /^\/api\/admin\/notification-image\/[a-f0-9-]{36}\.(jpg|png|webp)$/i;
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -128,7 +130,7 @@ self.addEventListener('push',event=>{ event.waitUntil((async()=>{ let data={}; t
   const options={body:data.body||'لديك تنبيه جديد من دولاري.',icon:'./branding/dolary-master.svg?v=brand',badge:'./dolary-notification.png',tag:broadcastId,renotify:false,data:{url:data.url||new URL('./?pwa-notifications=1#pwa-notifications',self.location.href).href}};
   const rawImageUrl=typeof data.imageUrl==='string'?data.imageUrl.trim():'';
   let imageUrl='';
-  if(rawImageUrl){try{const candidate=new URL(rawImageUrl,self.location.href);if((candidate.protocol==='https:'||candidate.protocol==='http:')&&candidate.origin===self.location.origin)imageUrl=candidate.href}catch(_){}}
+  if(rawImageUrl){try{const candidate=new URL(rawImageUrl,self.location.href);const trustedOrigin=candidate.origin===self.location.origin||candidate.origin===DOLARY_PUSH_API_ORIGIN;if((candidate.protocol==='https:'||candidate.protocol==='http:')&&trustedOrigin&&NOTIFICATION_IMAGE_PATH.test(candidate.pathname))imageUrl=candidate.href}catch(_){}}
   if(imageUrl)options.image=imageUrl;
   const record={id:broadcastId,title:String(data.title||title),body:String(data.body||'لديك تنبيه جديد من دولاري.'),province:data.province?String(data.province):'',rate:Number.isFinite(Number(data.rate))?Number(data.rate):null,message:String(data.message||data.body||'تنبيه جديد من دولاري'),at:String(data.at||new Date().toISOString()),url:options.data.url,imageUrl:imageUrl};
   try{await self.registration.showNotification(title,options);}catch(_){if(options.image){try{const fallback={...options};delete fallback.image;await self.registration.showNotification(title,fallback)}catch(__){return}}else{return}}
