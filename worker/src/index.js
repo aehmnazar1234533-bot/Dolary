@@ -145,6 +145,11 @@ async function uploadNotificationImage(request, env, origin) {
     return json({ ok: false, error: "notification_image_storage_unavailable" }, 503, origin, env);
   }
 
+  const declaredRequestSize = Number(request.headers.get("Content-Length") || 0);
+  if (Number.isFinite(declaredRequestSize) && declaredRequestSize > NOTIFICATION_IMAGE_MAX_BYTES + 64 * 1024) {
+    return json({ ok: false, error: "image_request_too_large", max_bytes: NOTIFICATION_IMAGE_MAX_BYTES }, 413, origin, env);
+  }
+
   let form;
   try {
     form = await request.formData();
@@ -1091,6 +1096,7 @@ async function api(request, env) {
      </div></fieldset>
      <label>صورة الإشعار — اختياري</label><div class="notification-image-box">
        <input id="notificationImage" name="notificationImage" type="file" accept="image/jpeg,image/png,image/webp">
+       <input id="notificationImageUrl" name="imageUrl" type="hidden" value="">
        <div id="notificationImagePreviewWrap" class="notification-image-preview hidden"><img id="notificationImagePreview" alt="معاينة صورة الإشعار"></div>
        <div class="notification-image-meta"><span id="notificationImageMeta">لم يتم اختيار صورة.</span><button id="removeNotificationImage" type="button" class="test secondary-button">حذف الصورة</button></div>
        <small class="hint">JPG أو PNG أو WebP، بحد أقصى 5MB. تُرفع الصورة كـasset منفصل ولا تدخل داخل JSON.</small>
@@ -1194,9 +1200,9 @@ async function api(request, env) {
           const fd=new FormData();fd.append("image",file,file.name||"notification");
           const r=await fetch("/api/admin/notification-image",{method:"POST",headers:{"X-Dolary-Admin-Password":password},body:fd,cache:"no-store"});
           const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||"فشل رفع صورة الإشعار.");
-          uploadedImageUrl=String(d.imageUrl||"");imageMeta.textContent="تم رفع الصورة — "+Math.max(1,Math.round((d.size||file.size)/1024))+"KB";return uploadedImageUrl;
+          uploadedImageUrl=String(d.imageUrl||"");const imageUrlField=document.getElementById("notificationImageUrl");if(imageUrlField)imageUrlField.value=uploadedImageUrl;imageMeta.textContent="تم رفع الصورة — "+Math.max(1,Math.round((d.size||file.size)/1024))+"KB";return uploadedImageUrl;
         }
-        function clearSelectedImage(){selectedImageFile=null;uploadedImageUrl="";imageInput.value="";showImagePreview(null);}
+        function clearSelectedImage(){selectedImageFile=null;uploadedImageUrl="";imageInput.value="";const imageUrlField=document.getElementById("notificationImageUrl");if(imageUrlField)imageUrlField.value="";showImagePreview(null);}
         function savePending(payload){try{sessionStorage.setItem("dolary_pending_broadcast",JSON.stringify(payload))}catch(_){}}
         function readPending(){try{return JSON.parse(sessionStorage.getItem("dolary_pending_broadcast")||"null")}catch(_){return null}}
         function clearPending(){try{sessionStorage.removeItem("dolary_pending_broadcast")}catch(_){}}
