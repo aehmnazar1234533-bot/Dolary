@@ -46,8 +46,8 @@ test("PWA service worker caches the live PWA asset versions", () => {
   assert.ok(!serviceWorker.includes("./pwa-app.js?v=54"));
   assert.ok(!serviceWorker.includes("./pwa-app.css?v=12"));
   assert.ok(!serviceWorker.includes("./calculator.js?v=3"));
-  assert.ok(!indexHtml.includes("./pwa-app.js?v=7"));
-  assert.ok(!serviceWorker.includes("./pwa-app.js?v=7"));
+  assert.ok(!indexHtml.includes("./pwa-app.js?v=7\""));
+  assert.ok(!serviceWorker.includes("./pwa-app.js?v=7\""));
 });
 
 test("PWA rates use the Dolary Worker proxy", () => {
