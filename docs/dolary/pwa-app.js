@@ -282,24 +282,8 @@
   }
   upgradePwaUi();
 
-  // Premium PWA launch screen: short, polished handoff from the system splash.
-  // The system splash cannot be removed by web code, so this layer is intentionally
-  // compact and uses the lightweight master mark instead of the large visual card.
-  var launchSplash=document.createElement('div');
-  launchSplash.className='pwa-launch-splash';
-  launchSplash.setAttribute('aria-label','دولاري');
-  launchSplash.innerHTML='<div class="pwa-launch-splash-inner"><span class="pwa-launch-orbit" aria-hidden="true"></span><span class="pwa-launch-orbit-inner" aria-hidden="true"></span><img class="pwa-launch-splash-logo" src="./pwa-icon-192.png?v=brand-2" alt="دولاري"><div class="pwa-launch-splash-name">دولاري</div><small class="pwa-launch-splash-subtitle">أسعار السوق في العراق</small></div>';
-  (document.body||document.documentElement).appendChild(launchSplash);
-  var launchReduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var launchIn=launchReduced?220:700;
-  var launchExit=launchReduced?80:220;
-  window.setTimeout(function(){
-    if(!launchSplash.parentNode)return;
-    launchSplash.classList.add('is-exiting');
-    window.setTimeout(function(){
-      if(launchSplash.parentNode)launchSplash.parentNode.removeChild(launchSplash);
-    },launchExit);
-  },launchIn);
+  // Do not add a second time-based splash over the browser/installed-PWA launch surface.
+  // The manifest and cached app shell own the launch experience.
   var cfg=window.DOLARY_CONFIG||{};
   try{
     var brand=app.querySelector('.pwa-brand-copy strong');if(brand)brand.textContent=cfg.branding&&cfg.branding.appName||'دولاري';
