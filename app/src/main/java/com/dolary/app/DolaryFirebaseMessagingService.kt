@@ -122,7 +122,7 @@ class DolaryFirebaseMessagingService : FirebaseMessagingService() {
         if (candidate.isBlank()) return ""
         return try {
             val parsed = URL(candidate)
-            if (parsed.protocol.equals("https", ignoreCase = true) || parsed.protocol.equals("http", ignoreCase = true)) {
+            if (parsed.protocol.equals("https", ignoreCase = true)) {
                 candidate.take(2000)
             } else {
                 ""
