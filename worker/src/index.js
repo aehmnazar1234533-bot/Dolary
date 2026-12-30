@@ -1293,6 +1293,13 @@ async function api(request, env) {
         const MAX_CLIENT_IMAGE_BYTES=5*1024*1024;
         const STATS_TIMEOUT_MS=8000;
         let statsTimer=null,statsController=null,statsSequence=0,imageObjectUrl="",selectedImageFile=null,selectedImageFingerprint="",uploadedImageUrl="",uploadedImageFingerprint="";
+        if(imageInput){
+          imageInput.addEventListener("change",event=>{
+            const file=event.currentTarget?.files?.[0]||null;
+            if(!file){clearSelectedImage();return;}
+            syncNotificationImageSelection(file);
+          },false);
+        }
         const targetInputs=()=>[...form.querySelectorAll('input[name="target"]')];
         const selectedTarget=()=>targetInputs().find(x=>x.checked)?.value||"all";
         const targetLabel=v=>v==="android"?"Android":v==="pwa"?"PWA":"الكل";
@@ -1439,22 +1446,6 @@ async function api(request, env) {
           if(imageUrlField)imageUrlField.value="";
           showImagePreview(f);
         }
-        const handleNotificationImageChange=event=>{
-          const input=event?.target;
-          if(!input || input.id!=="notificationImage")return;
-          const file=input.files?.[0]||null;
-          if(!file){
-            clearSelectedImage();
-            return;
-          }
-          syncNotificationImageSelection(file);
-        };
-        if(imageInput){
-          imageInput.addEventListener("change",handleNotificationImageChange,false);
-          imageInput.addEventListener("input",handleNotificationImageChange,false);
-        }
-        form.addEventListener("change",handleNotificationImageChange,true);
-        form.addEventListener("input",handleNotificationImageChange,true);
         removeImage&&removeImage.addEventListener("click",clearSelectedImage);
         t.addEventListener("input",()=>updateNotificationLivePreview(selectedImageFile));b.addEventListener("input",()=>updateNotificationLivePreview(selectedImageFile));updateNotificationLivePreview(null);
         test.addEventListener("click",async()=>{
