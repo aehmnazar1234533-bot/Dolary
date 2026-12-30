@@ -692,10 +692,10 @@ class MainActivity : AppCompatActivity() {
                             ?.coerceAtLeast((40f * resources.displayMetrics.density).toInt())
                             ?: normalAdHeightPx.coerceAtLeast((40f * resources.displayMetrics.density).toInt())
                         normalAdLoaded = true
-                        if (!calculatorAdActive) {
+                        if (!calculatorAdActive && !adSuppressedByModal) {
                             styleNormalAdContainer()
                             banner.visibility = View.VISIBLE
-                            adContainer.visibility = View.INVISIBLE
+                            adContainer.visibility = View.VISIBLE
                         }
                     }
                 }
