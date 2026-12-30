@@ -696,6 +696,16 @@ class MainActivity : AppCompatActivity() {
                             styleNormalAdContainer()
                             banner.visibility = View.VISIBLE
                             adContainer.visibility = View.VISIBLE
+                            adContainer.post {
+                                if (!isFinishing && !isDestroyed && normalAdLoaded && !calculatorAdActive && !adSuppressedByModal) {
+                                    layoutNormalBanner(
+                                        banner = banner,
+                                        slotWidthPx = adContainer.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels,
+                                        slotHeightPx = adContainer.height.takeIf { it > 0 } ?: normalAdHeightPx,
+                                        adHeightPx = normalAdHeightPx
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -969,18 +979,38 @@ class MainActivity : AppCompatActivity() {
             clipTop: Float,
             clipBottom: Float
         ) {
+            // Compatibility bridge only. The native AdMob banner now lives in a real
+            // Android layout slot below the WebView, so WebView coordinates must never
+            // move, hide, or re-position the banner during scrolling.
             runOnUiThread {
                 if (calculatorAdActive) return@runOnUiThread
                 val adSlotFrame = findViewById<View>(R.id.adSlotFrame)
-                adSlotFrame.visibility = if (visible) View.VISIBLE else View.GONE
+                adSlotFrame.visibility = View.VISIBLE
                 adContainer.visibility =
-                    if (visible && normalAdLoaded && !adSuppressedByModal) View.VISIBLE else View.INVISIBLE
+                    if (normalAdLoaded && !adSuppressedByModal) View.VISIBLE else View.INVISIBLE
+                adView?.let { banner ->
+                    if (normalAdLoaded && !adSuppressedByModal) {
+                        banner.visibility = View.VISIBLE
+                        val availableWidth = adContainer.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+                        val availableHeight = adContainer.height.takeIf { it > 0 } ?: normalAdHeightPx
+                        layoutNormalBanner(
+                            banner = banner,
+                            slotWidthPx = availableWidth,
+                            slotHeightPx = availableHeight.coerceAtLeast(normalAdHeightPx),
+                            adHeightPx = normalAdHeightPx
+                        )
+                    } else {
+                        banner.visibility = View.GONE
+                    }
+                }
             }
         }
 
         @JavascriptInterface
         fun setCommercialAdOverride(active: Boolean) {
             runOnUiThread {
+                // Commercial ads are rendered independently inside the WebView.
+                // They must never suppress, move, or otherwise control the native AdMob slot.
                 commercialAdOverrideActive = active
                 if (!calculatorAdActive && !adSuppressedByModal) {
                     adContainer.visibility =
@@ -1006,9 +1036,15 @@ class MainActivity : AppCompatActivity() {
                     calculatorAdView?.visibility = View.GONE
                     adContainer.visibility = View.INVISIBLE
                 } else {
+                    // This callback is retained for compatibility with older page code.
+                    // Its visibility argument is intentionally ignored so scrolling or
+                    // partial slot intersection cannot flicker the native banner.
+                    findViewById<View>(R.id.adSlotFrame).visibility = View.VISIBLE
                     adContainer.visibility =
-                        if (visible && normalAdLoaded && !adSuppressedByModal) View.VISIBLE else View.INVISIBLE
-                    if (visible && adView != null && adConsentReady && !adsRequested) {
+                        if (normalAdLoaded && !adSuppressedByModal) View.VISIBLE else View.INVISIBLE
+                    adView?.visibility =
+                        if (normalAdLoaded && !adSuppressedByModal) View.VISIBLE else View.GONE
+                    if (adView != null && adConsentReady && !adsRequested) {
                         loadAdsWhenReady()
                     }
                 }
