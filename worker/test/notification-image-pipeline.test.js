@@ -124,8 +124,8 @@ test("JPG upload stores the object and broadcast persists its exact imageUrl", a
   assert.equal(uploadResult.response.status, 201);
   assert.equal(uploadResult.data.ok, true);
   assert.match(uploadResult.data.imageUrl, /^https:\/\/dolary\.test\/api\/admin\/notification-image\/[a-f0-9-]{36}\.jpg$/i);
-  assert.ok(env.COMMERCIAL_AD_ASSETS.has(uploadResult.data.imageUrl.split("/").pop().replace(/\?.*$/, ""))
-    || [...["notifications"]].length >= 1);
+  const uploadedFilename = uploadResult.data.imageUrl.split("/").pop();
+  assert.ok(env.COMMERCIAL_AD_ASSETS.has("notifications/" + uploadedFilename));
 
   const id = "broadcast-with-jpg";
   const response = await broadcast(env, {
