@@ -1219,15 +1219,15 @@ async function api(request, env) {
         function readPending(){try{return JSON.parse(sessionStorage.getItem("dolary_pending_broadcast")||"null")}catch(_){return null}}
         function clearPending(){try{sessionStorage.removeItem("dolary_pending_broadcast")}catch(_){}}
         async function stats(){
-          const password=p.value.trim();if(!password){history.textContent="اكتب كلمة مرور الإدارة حتى تظهر إحصائيات الأجهزة.";return}
+          const password=p.value.trim();
+          if(!password){history.textContent="اكتب كلمة مرور الإدارة حتى تظهر إحصائيات الأجهزة.";return}
           const requestId=++statsSequence;
-          if(statsController){try{statsController.abort()}catch(_){}}
-          const controller=new AbortController();
-          statsController=controller;
-          const timeoutId=setTimeout(()=>controller.abort(),STATS_TIMEOUT_MS);
           history.textContent="جاري تحديث إحصائيات الأجهزة...";
+          let timeoutId=null;
           try{
-            const r=await fetch("/api/admin/stats",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","X-Dolary-Admin-Password":password},body:JSON.stringify({password}),cache:"no-store",signal:controller.signal});
+            const controllerPromise=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error("stats_timeout")),STATS_TIMEOUT_MS)});
+            const responsePromise=fetch("/api/admin/stats",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","X-Dolary-Admin-Password":password},body:JSON.stringify({password}),cache:"no-store"});
+            const r=await Promise.race([responsePromise,controllerPromise]);
             const d=await r.json().catch(()=>({}));
             if(requestId!==statsSequence)return;
             if(r.status===401||d.error==="admin_not_authorized"){history.textContent="كلمة مرور الإدارة غير صحيحة.";webCount.textContent="—";androidCount.textContent="—";lastSent.textContent="—";lastFailed.textContent="—";return}
@@ -1237,14 +1237,9 @@ async function api(request, env) {
             history.textContent=x?"آخر إرسال: "+new Date(x.completedAt||x.createdAt).toLocaleString("ar-IQ")+"\nالجمهور: "+targetLabel(x.target||"all")+" | "+(x.imageUrl?"مع صورة":"بدون صورة")+"\nالناجحة: "+((x.webSent||0)+(x.androidSent||0))+" | الفاشلة: "+(x.failed||0)+" | المحذوفة: "+((x.webRemoved||0)+(x.androidRemoved||0))+"\nBroadcast ID: "+String(x.id||"—"):"لا توجد عمليات إرسال بعد.";
           }catch(error){
             if(requestId!==statsSequence)return;
-            if(error?.name==="AbortError"){
-              history.textContent="تعذر تحديث الإحصائيات خلال 8 ثوانٍ. اضغط «تحديث إحصائيات الأجهزة» للمحاولة مرة أخرى.";
-            }else{
-              history.textContent="تعذر الاتصال بخدمة الإحصائيات.";
-            }
+            history.textContent=error?.message==="stats_timeout"?"تعذر تحديث الإحصائيات خلال 8 ثوانٍ. اضغط «تحديث إحصائيات الأجهزة» للمحاولة مرة أخرى.":"تعذر الاتصال بخدمة الإحصائيات.";
           }finally{
-            clearTimeout(timeoutId);
-            if(statsController===controller)statsController=null;
+            if(timeoutId)clearTimeout(timeoutId);
           }
         }
         function scheduleStats(){clearTimeout(statsTimer);statsTimer=setTimeout(stats,250)}
