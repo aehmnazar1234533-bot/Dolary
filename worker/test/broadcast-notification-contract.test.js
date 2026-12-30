@@ -56,6 +56,8 @@ test("admin UI exposes target, optional image and click URL without changing the
 test("PWA broadcast images are optional, same-origin and have a text fallback", () => {
   assert.match(serviceWorker, /if\(imageUrl\)options\.image=imageUrl/);
   assert.match(serviceWorker, /candidate\.origin===self\.location\.origin/);
+  assert.match(serviceWorker, /DOLARY_PUSH_API_ORIGIN/);
+  assert.match(serviceWorker, /NOTIFICATION_IMAGE_PATH/);
   assert.match(serviceWorker, /delete fallback\.image/);
   assert.match(serviceWorker, /imageUrl:imageUrl/);
   assert.match(serviceWorker, /tag:broadcastId/);
