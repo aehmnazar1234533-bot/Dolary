@@ -1258,10 +1258,19 @@ async function api(request, env) {
           if(!file){imagePreviewWrap.classList.add("hidden");imagePreview.removeAttribute("src");imageMeta.textContent="لم يتم اختيار صورة.";return;}
           imageObjectUrl=URL.createObjectURL(file);imagePreview.src=imageObjectUrl;imagePreviewWrap.classList.remove("hidden");imageMeta.textContent=file.name+" — "+Math.max(1,Math.round(file.size/1024))+"KB";
         }
+        function notificationImageType(file){
+          const mime=String(file?.type||"").toLowerCase();
+          if(["image/jpeg","image/png","image/webp"].includes(mime))return mime;
+          const name=String(file?.name||"").toLowerCase();
+          if(/\\.jpe?g$/.test(name))return "image/jpeg";
+          if(/\\.png$/.test(name))return "image/png";
+          if(/\\.webp$/.test(name))return "image/webp";
+          return "";
+        }
         async function prepareNotificationImage(file){
           if(!file)return null;
-          const type=String(file.type||"").toLowerCase();
-          if(!["image/jpeg","image/png","image/webp"].includes(type))throw new Error("اختار JPG أو PNG أو WebP فقط.");
+          const type=notificationImageType(file);
+          if(!type)throw new Error("اختار JPG أو PNG أو WebP فقط.");
           if(file.size>MAX_CLIENT_IMAGE_BYTES)throw new Error("حجم الصورة أكبر من 5MB.");
           if(file.size<=2*1024*1024)return file;
           try{
@@ -1314,7 +1323,38 @@ async function api(request, env) {
         }
         function scheduleStats(){clearTimeout(statsTimer);statsTimer=setTimeout(stats,250)}
         refreshStats&&refreshStats.addEventListener("click",stats);p.addEventListener("change",stats);p.addEventListener("blur",stats);p.addEventListener("input",scheduleStats);p.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();stats()}});targetInputs().forEach(x=>x.addEventListener("change",setSendLabel));stats();setInterval(stats,30000);setSendLabel();
-        imageInput&&imageInput.addEventListener("change",()=>{const f=imageInput.files?.[0]||null;selectedImageFile=f;uploadedImageUrl="";showImagePreview(f);if(f&&f.size>MAX_CLIENT_IMAGE_BYTES){clearSelectedImage();imageMeta.textContent="الصورة أكبر من 5MB."}});
+        function syncNotificationImageSelection(){
+          const f=imageInput?.files?.[0]||null;
+          if(!f){
+            selectedImageFile=null;
+            uploadedImageUrl="";
+            showImagePreview(null);
+            return;
+          }
+          if(!notificationImageType(f)){
+            selectedImageFile=null;
+            uploadedImageUrl="";
+            showImagePreview(null);
+            imageMeta.textContent="اختار JPG أو PNG أو WebP فقط.";
+            return;
+          }
+          if(Number(f.size)>MAX_CLIENT_IMAGE_BYTES){
+            selectedImageFile=null;
+            uploadedImageUrl="";
+            showImagePreview(null);
+            imageMeta.textContent="الصورة أكبر من 5MB.";
+            return;
+          }
+          selectedImageFile=f;
+          uploadedImageUrl="";
+          showImagePreview(f);
+        }
+        if(imageInput){
+          ["change","input"].forEach(type=>imageInput.addEventListener(type,()=>setTimeout(syncNotificationImageSelection,0)));
+          imageInput.addEventListener("click",()=>setTimeout(syncNotificationImageSelection,0));
+          window.addEventListener("focus",()=>setTimeout(syncNotificationImageSelection,0),{passive:true});
+          document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(syncNotificationImageSelection,50)});
+        }
         removeImage&&removeImage.addEventListener("click",clearSelectedImage);
         test.addEventListener("click",async()=>{
           if(!p.value.trim()){s.textContent="أدخل كلمة مرور الإدارة أولاً.";return}
