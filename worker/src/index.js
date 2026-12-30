@@ -36,6 +36,51 @@ const MARKET_CITY_MAP = {
   Halabja: { slug: "halabja", name_ar: "حلبجة" }
 };
 
+function allowedPushEndpoint(endpoint) {
+  let url;
+  try {
+    url = new URL(endpoint);
+  } catch (_) {
+    return false;
+  }
+  if (url.protocol !== "https:" || url.username || url.password) return false;
+  const host = url.hostname.toLowerCase();
+  return host === "web.push.apple.com" ||
+    host.endsWith(".push.apple.com") ||
+    host === "fcm.googleapis.com" ||
+    host === "updates.push.services.mozilla.com" ||
+    host.endsWith(".push.services.mozilla.com") ||
+    host.endsWith(".notify.windows.com");
+}
+
+function cleanSubscription(input) {
+  if (!input || typeof input !== "object") return null;
+  if (typeof input.endpoint !== "string" || !allowedPushEndpoint(input.endpoint)) return null;
+  if (!input.keys || typeof input.keys.p256dh !== "string" || typeof input.keys.auth !== "string") return null;
+  if (input.keys.p256dh.length < 40 || input.keys.p256dh.length > 200 ||
+      input.keys.auth.length < 16 || input.keys.auth.length > 100) return null;
+  return {
+    endpoint: input.endpoint,
+    expirationTime: input.expirationTime || null,
+    keys: {
+      p256dh: input.keys.p256dh,
+      auth: input.keys.auth
+    }
+  };
+}
+
+function cleanRule(input) {
+  if (input == null) return null;
+  if (typeof input !== "object") return undefined;
+  const slug = String(input.slug || "").trim();
+  const province = String(input.province || "").trim().slice(0, 60);
+  const condition = input.condition === "below" ? "below" : input.condition === "above" ? "above" : "";
+  const target = Number(input.target);
+  if (!/^[a-z0-9-]{1,40}$/i.test(slug) || !province || !condition ||
+      !Number.isFinite(target) || target < 1000 || target > 10000000) return undefined;
+  return { slug, province, condition, target: Math.round(target) };
+}
+
 function cleanBroadcastId(value) {
   const id = String(value == null ? "" : value).trim();
   return /^[A-Za-z0-9_-]{1,100}$/.test(id) ? id : null;
@@ -55,6 +100,9 @@ const BROADCAST_PREFIX = "broadcast:";
 const DELIVERY_PREFIX = "delivery:";
 const MAX_ANDROID_LIST_SIZE = 1000;
 const MAX_LIST_SIZE = 1000;
+
+const CURSOR_KEY = "meta:last-key";
+const MAX_SUBSCRIPTIONS_PER_TICK = 4;
 
 const BROADCAST_TARGETS = new Set(["all", "android", "pwa"]);
 const NOTIFICATION_IMAGE_PREFIX = "notifications/";
