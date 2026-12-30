@@ -76,12 +76,14 @@ test("Android broadcast images use bounded download and BigPictureStyle with tex
 
 
 test("admin notification stats refresh replaces stale requests and has a bounded timeout", () => {
-  assert.match(worker, /const STATS_TIMEOUT_MS=8000/);
-  assert.match(worker, /const requestId=\+\+statsSequence/);
-  assert.match(worker, /statsController\.abort\(\)/);
-  assert.match(worker, /setTimeout\(\(\)=>controller\.abort\(\),STATS_TIMEOUT_MS\)/);
-  assert.match(worker, /signal:controller\.signal/);
-  assert.doesNotMatch(worker, /let statsTimer=null,statsBusy=false/);
+  const start = worker.indexOf("const STATS_TIMEOUT_MS=8000");
+  const end = worker.indexOf("function scheduleStats()", start);
+  assert.ok(start >= 0 && end > start, "stats refresh block must be present");
+  const statsBlock = worker.slice(start, end);
+  assert.match(statsBlock, /const requestId=\+\+statsSequence/);
+  assert.match(statsBlock, /Promise\.race\(\[responsePromise,controllerPromise\]\)/);
+  assert.doesNotMatch(statsBlock, /AbortController|statsController/);
+  assert.match(worker, /const MAX_CLIENT_IMAGE_BYTES=5\*1024\*1024/);
   assert.match(worker, /sessionStorage\.setItem\("dolary_admin_password",password\)/);
 });
 
