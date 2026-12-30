@@ -1,5 +1,6 @@
 import { commercialApi, runCommercialScheduler } from "./business-api.js";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
+import { classifyFcmResponse, cleanFcmToken, deliverFcm, fcmAccessToken, getFcmHealth } from "./fcm-auth.js";
 import { runWatchdog, getWatchdogStatus } from "./watchdog.js";
 import { checkAdminPassword, createDevSession, verifyDevSession, destroyDevSession } from "./dev-auth.js";
 import { sanitizeDolaryConfig, configToJs, DEFAULT_DOLARY_CONFIG } from "./dev-config.js";
@@ -100,6 +101,20 @@ const BROADCAST_PREFIX = "broadcast:";
 const DELIVERY_PREFIX = "delivery:";
 const MAX_ANDROID_LIST_SIZE = 1000;
 const MAX_LIST_SIZE = 1000;
+
+async function listAllPushKeys(env, prefix, pageSize = MAX_LIST_SIZE) {
+  if (!env.PUSH_STORE) return [];
+  const keys = [];
+  let cursor = undefined;
+  do {
+    const query = { prefix, limit: pageSize };
+    if (cursor) query.cursor = cursor;
+    const page = await env.PUSH_STORE.list(query);
+    keys.push(...page.keys);
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return keys;
+}
 
 const CURSOR_KEY = "meta:last-key";
 const MAX_SUBSCRIPTIONS_PER_TICK = 4;
@@ -593,28 +608,6 @@ async function fetchMarketRates({ crossCheck = false } = {}) {
   };
 }
 
-async function deliverFcm(token, data, env, auth = null) {
-  const resolvedAuth = auth || await fcmAccessToken(env);
-  const response = await fetchWithTimeout(
-    "https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(resolvedAuth.projectId) + "/messages:send",
-    {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + resolvedAuth.accessToken,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        message: {
-          token,
-          data: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value ?? "")]))
-        }
-      })
-    },
-    8000
-  );
-  return response;
-}
-
 async function fcmTokenId(token) {
   const bytes = new TextEncoder().encode(token);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -880,12 +873,15 @@ async function api(request, env) {
 
   const url = new URL(request.url);
   if (url.pathname === "/api/health" && request.method === "GET") {
+    const fcmHealth = await getFcmHealth(env);
     return json({
       ok: true,
       service: "dolary-push",
       storageReady: Boolean(env.PUSH_STORE),
       vapidReady: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT),
-      androidPushReady: Boolean(env.FCM_SERVICE_ACCOUNT_JSON),
+      androidPushReady: fcmHealth.ready,
+      androidPushStatus: fcmHealth.status,
+      androidProjectMatch: fcmHealth.projectMatch,
       schedule: "every 10 minutes"
     }, 200, origin, env);
   }
@@ -937,15 +933,28 @@ async function api(request, env) {
     }
     if (!env.ADMIN_PASSWORD || suppliedPassword !== env.ADMIN_PASSWORD) return json({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
     if (!env.PUSH_STORE) return json({ ok: false, error: "storage_not_configured" }, 503, origin, env);
-    const [webListed, androidListed, broadcasts] = await Promise.all([
-      env.PUSH_STORE.list({ prefix: SUB_PREFIX, limit: MAX_LIST_SIZE }),
-      env.PUSH_STORE.list({ prefix: ANDROID_PREFIX, limit: MAX_ANDROID_LIST_SIZE }),
+    const [webKeys, androidKeys, broadcasts] = await Promise.all([
+      listAllPushKeys(env, SUB_PREFIX, MAX_LIST_SIZE),
+      listAllPushKeys(env, ANDROID_PREFIX, MAX_ANDROID_LIST_SIZE),
       env.PUSH_STORE.list({ prefix: BROADCAST_PREFIX, limit: 1 })
     ]);
     const items = broadcasts.keys.length
       ? [await env.PUSH_STORE.get(broadcasts.keys[0].name, "json")].filter(Boolean)
       : [];
-    return json({ ok: true, diagnostics: { adminPasswordConfigured: Boolean(env.ADMIN_PASSWORD), pushStoreConfigured: Boolean(env.PUSH_STORE), vapidConfigured: Boolean(env.VAPID_PRIVATE_KEY && env.VAPID_PUBLIC_KEY && env.VAPID_SUBJECT) }, webSubscriptions: webListed.keys.length, androidSubscriptions: androidListed.keys.length, totalSubscriptions: webListed.keys.length + androidListed.keys.length, lastBroadcast: items[0] || null, recentBroadcasts: items.slice(0, 10) }, 200, origin, env);
+    return json({
+      ok: true,
+      diagnostics: {
+        adminPasswordConfigured: Boolean(env.ADMIN_PASSWORD),
+        pushStoreConfigured: Boolean(env.PUSH_STORE),
+        vapidConfigured: Boolean(env.VAPID_PRIVATE_KEY && env.VAPID_PUBLIC_KEY && env.VAPID_SUBJECT),
+        androidPushReady: Boolean(env.FCM_SERVICE_ACCOUNT_JSON)
+      },
+      webSubscriptions: webKeys.length,
+      androidSubscriptions: androidKeys.length,
+      totalSubscriptions: webKeys.length + androidKeys.length,
+      lastBroadcast: items[0] || null,
+      recentBroadcasts: items.slice(0, 10)
+    }, 200, origin, env);
   }
   if (url.pathname === "/api/config" && request.method === "GET") {
     return json({
@@ -986,22 +995,28 @@ async function api(request, env) {
   }
 
   if (url.pathname === "/api/android/register" && request.method === "POST") {
+    if (!env.PUSH_STORE) return json({ ok: false, error: "storage_not_configured" }, 503, origin, env);
     let body;
     try { body = await request.json(); }
     catch (_) { return json({ ok: false, error: "invalid_json" }, 400, origin, env); }
     const token = cleanFcmToken(body && body.token);
     if (!token) return json({ ok: false, error: "invalid_fcm_token" }, 400, origin, env);
+
     const id = await fcmTokenId(token);
-    await env.PUSH_STORE.put(ANDROID_PREFIX + id, JSON.stringify({
+    const key = ANDROID_PREFIX + id;
+    const previous = await env.PUSH_STORE.get(key, "json");
+    const now = new Date().toISOString();
+    await env.PUSH_STORE.put(key, JSON.stringify({
       token,
       app: "dolary-android",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+      createdAt: previous?.createdAt || now,
+      updatedAt: now
     }));
     return json({ ok: true, registered: true }, 201, origin, env);
   }
 
   if (url.pathname === "/api/android/unregister" && request.method === "POST") {
+    if (!env.PUSH_STORE) return json({ ok: false, error: "storage_not_configured" }, 503, origin, env);
     let body;
     try { body = await request.json(); }
     catch (_) { return json({ ok: false, error: "invalid_json" }, 400, origin, env); }
@@ -1429,12 +1444,12 @@ async function api(request, env) {
       type: "broadcast"
     };
 
-    const webListed = target === "android"
-      ? { keys: [] }
-      : await env.PUSH_STORE.list({ prefix: SUB_PREFIX, limit: MAX_LIST_SIZE });
-    const androidListed = target === "pwa"
-      ? { keys: [] }
-      : await env.PUSH_STORE.list({ prefix: ANDROID_PREFIX, limit: MAX_ANDROID_LIST_SIZE });
+    const [webKeys, androidKeys] = await Promise.all([
+      target === "android" ? Promise.resolve([]) : listAllPushKeys(env, SUB_PREFIX, MAX_LIST_SIZE),
+      target === "pwa" ? Promise.resolve([]) : listAllPushKeys(env, ANDROID_PREFIX, MAX_ANDROID_LIST_SIZE)
+    ]);
+    const webListed = { keys: webKeys };
+    const androidListed = { keys: androidKeys };
 
     let webSent = Number(broadcastRecord.webSent || 0);
     let webRemoved = Number(broadcastRecord.webRemoved || 0);
@@ -1483,55 +1498,102 @@ async function api(request, env) {
       if (!env.FCM_SERVICE_ACCOUNT_JSON) {
         failed += androidListed.keys.length;
         for (const item of androidListed.keys) {
-          failureDetails.push({ kind: "android", key: item.name, status: null, detail: "android_push_not_configured", at: new Date().toISOString() });
+          failureDetails.push({
+            kind: "android",
+            key: item.name,
+            status: null,
+            detail: "android_push_not_configured",
+            at: new Date().toISOString()
+          });
         }
       } else {
-      try {
-        const auth = await fcmAccessToken(env);
-        for (let i = 0; i < androidListed.keys.length; i += 20) {
-          const batch = androidListed.keys.slice(i, i + 20);
-          const results = await Promise.all(batch.map(async (item) => {
-            const key = item.name;
-            const record = await env.PUSH_STORE.get(key, "json");
-            if (!record || !record.token) return { skipped: true };
-            try {
-              const deliveryMarker = deliveryKey(notification.broadcastId, key);
-              if (await env.PUSH_STORE.get(deliveryMarker)) return { skipped: true };
-              const result = await deliverFcm(record.token, notification, env, auth);
-              if (result.status === 404 || result.status === 400) {
-                await env.PUSH_STORE.delete(key);
-                return { removed: true };
+        let auth = null;
+        try {
+          auth = await fcmAccessToken(env);
+        } catch (error) {
+          failed += androidListed.keys.length;
+          const detail = String(error?.code || "fcm_auth_failed").slice(0, 120);
+          for (const item of androidListed.keys) {
+            failureDetails.push({
+              kind: "android",
+              key: item.name,
+              status: error?.status ?? null,
+              detail,
+              at: new Date().toISOString()
+            });
+          }
+        }
+
+        if (auth) {
+          for (let i = 0; i < androidListed.keys.length; i += 20) {
+            const batch = androidListed.keys.slice(i, i + 20);
+            const results = await Promise.all(batch.map(async (item) => {
+              const key = item.name;
+              const record = await env.PUSH_STORE.get(key, "json");
+              if (!record || !record.token) return { key, skipped: true };
+
+              try {
+                const deliveryMarker = deliveryKey(notification.broadcastId, key);
+                if (await env.PUSH_STORE.get(deliveryMarker)) return { key, skipped: true };
+
+                const result = await deliverFcm(record.token, notification, env, auth);
+                const diagnosis = result.ok
+                  ? { ok: true, tokenInvalid: false }
+                  : await classifyFcmResponse(result);
+
+                if (result.ok) {
+                  await env.PUSH_STORE.put(deliveryMarker, JSON.stringify({
+                    broadcastId: notification.broadcastId,
+                    recipient: key,
+                    deliveredAt: new Date().toISOString()
+                  }));
+                  return { key, sent: true };
+                }
+
+                if (diagnosis.tokenInvalid) {
+                  await env.PUSH_STORE.delete(key);
+                  return {
+                    key,
+                    removed: true,
+                    status: diagnosis.status,
+                    detail: diagnosis.detail
+                  };
+                }
+
+                return {
+                  key,
+                  failed: true,
+                  status: diagnosis.status,
+                  detail: diagnosis.detail
+                };
+              } catch (error) {
+                return {
+                  key,
+                  failed: true,
+                  status: error?.status ?? null,
+                  detail: String(error?.code || error?.message || "fcm_send_failed").slice(0, 300)
+                };
               }
-              if (result.ok) {
-                await env.PUSH_STORE.put(deliveryMarker, JSON.stringify({
-                  broadcastId: notification.broadcastId,
-                  recipient: key,
-                  deliveredAt: new Date().toISOString()
-                }));
-                return { sent: true };
+            }));
+
+            for (const result of results) {
+              if (result.sent) {
+                androidSent++;
+              } else if (result.removed) {
+                androidRemoved++;
+              } else if (result.failed) {
+                failed++;
+                failureDetails.push({
+                  kind: "android",
+                  key: result.key,
+                  status: result.status ?? null,
+                  detail: result.detail || "failed",
+                  at: new Date().toISOString()
+                });
               }
-              return { failed: true, status: null, detail: "unknown_failure" };
-            } catch (error) {
-              return { failed: true, status: null, detail: String(error?.message || error || "unknown_error").slice(0, 300) };
-            }
-          }));
-          for (const result of results) {
-            if (result.sent) androidSent++;
-            else if (result.removed) androidRemoved++;
-            else if (result.failed) {
-              failed++;
-              failureDetails.push({
-                kind: "android",
-                key: batch[results.indexOf(result)]?.name || "android",
-                status: result.status ?? null,
-                detail: result.detail || "failed"
-              });
             }
           }
         }
-      } catch (_) {
-        failed += androidListed.keys.length;
-      }
       }
     }
 
