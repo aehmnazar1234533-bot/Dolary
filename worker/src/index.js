@@ -127,6 +127,12 @@ const NOTIFICATION_IMAGE_TYPES = new Map([
   ["image/png", "png"],
   ["image/webp", "webp"]
 ]);
+const NOTIFICATION_IMAGE_EXTENSIONS = new Map([
+  [".jpg", "jpg"],
+  [".jpeg", "jpg"],
+  [".png", "png"],
+  [".webp", "webp"]
+]);
 const NOTIFICATION_IMAGE_ROUTE = /^\/api\/admin\/notification-image\/([a-f0-9-]{36})\.(jpg|png|webp)$/i;
 
 function normalizeBroadcastTarget(value) {
@@ -165,6 +171,33 @@ function normalizeNotificationImageUrl(value, requestUrl) {
   } catch (_) {
     return null;
   }
+}
+
+function notificationImageStorageKey(value, requestUrl) {
+  const normalized = normalizeNotificationImageUrl(value, requestUrl);
+  if (normalized === "") return "";
+  if (!normalized) return null;
+  const candidate = new URL(normalized);
+  const match = candidate.pathname.match(NOTIFICATION_IMAGE_ROUTE);
+  if (!match) return null;
+  return NOTIFICATION_IMAGE_PREFIX + match[1].toLowerCase() + "." + match[2].toLowerCase();
+}
+
+async function notificationImageExists(value, requestUrl, env) {
+  if (!value) return true;
+  const key = notificationImageStorageKey(value, requestUrl);
+  if (!key || !env.COMMERCIAL_AD_ASSETS) return false;
+  try {
+    return Boolean(await env.COMMERCIAL_AD_ASSETS.head(key));
+  } catch (_) {
+    return false;
+  }
+}
+
+function notificationImageExtension(name) {
+  const raw = String(name || "").toLowerCase();
+  const index = raw.lastIndexOf(".");
+  return index >= 0 ? (NOTIFICATION_IMAGE_EXTENSIONS.get(raw.slice(index)) || "") : "";
 }
 
 function notificationImageFormat(bytes) {
@@ -241,6 +274,10 @@ async function uploadNotificationImage(request, env, origin) {
   }
 
   const declaredMime = String(file.type || "").toLowerCase();
+  const declaredExtension = notificationImageExtension(file.name);
+  if (!declaredExtension) {
+    return json({ ok: false, error: "unsupported_image_extension" }, 400, origin, env);
+  }
   if (declaredMime && !NOTIFICATION_IMAGE_TYPES.has(declaredMime)) {
     return json({ ok: false, error: "unsupported_image_type" }, 400, origin, env);
   }
@@ -252,7 +289,7 @@ async function uploadNotificationImage(request, env, origin) {
     return json({ ok: false, error: "invalid_image" }, 400, origin, env);
   }
   const format = notificationImageFormat(bytes);
-  if (!format || (declaredMime && declaredMime !== format.mime)) {
+  if (!format || declaredExtension !== format.ext || (declaredMime && declaredMime !== format.mime)) {
     return json({ ok: false, error: "invalid_image" }, 400, origin, env);
   }
 
@@ -262,8 +299,15 @@ async function uploadNotificationImage(request, env, origin) {
     const body = await file.arrayBuffer();
     await env.COMMERCIAL_AD_ASSETS.put(key, body);
   } catch (_) {
+    console.warn("[notification-image] storage failed");
     return json({ ok: false, error: "image_store_failed" }, 503, origin, env);
   }
+
+  console.info("[notification-image] stored", {
+    key,
+    size,
+    mimeType: format.mime
+  });
 
   const assetUrl = new URL(request.url);
   assetUrl.pathname = "/api/admin/notification-image/" + assetId + "." + format.ext;
@@ -1247,16 +1291,23 @@ async function api(request, env) {
         try { p.value=sessionStorage.getItem("dolary_admin_password")||""; } catch (_) { p.value=""; }
         const MAX_CLIENT_IMAGE_BYTES=5*1024*1024;
         const STATS_TIMEOUT_MS=8000;
-        let statsTimer=null,statsController=null,statsSequence=0,imageObjectUrl="",selectedImageFile=null,uploadedImageUrl="";
+        let statsTimer=null,statsController=null,statsSequence=0,imageObjectUrl="",selectedImageFile=null,selectedImageFingerprint="",uploadedImageUrl="",uploadedImageFingerprint="";
         const targetInputs=()=>[...form.querySelectorAll('input[name="target"]')];
         const selectedTarget=()=>targetInputs().find(x=>x.checked)?.value||"all";
         const targetLabel=v=>v==="android"?"Android":v==="pwa"?"PWA":"الكل";
         const targetButtonLabel=v=>v==="android"?"إرسال إلى Android":v==="pwa"?"إرسال إلى PWA":"إرسال للجميع";
         function setSendLabel(){if(!send.disabled)send.textContent=targetButtonLabel(selectedTarget());}
+        function notificationImageFingerprint(file){
+          if(!file)return "";
+          return [file.name||"",file.size||0,file.lastModified||0,String(file.type||"").toLowerCase()].join("\u0000");
+        }
         function showImagePreview(file){
           if(imageObjectUrl){URL.revokeObjectURL(imageObjectUrl);imageObjectUrl="";}
           if(!file){imagePreviewWrap.classList.add("hidden");imagePreview.removeAttribute("src");imageMeta.textContent="لم يتم اختيار صورة.";return;}
-          imageObjectUrl=URL.createObjectURL(file);imagePreview.src=imageObjectUrl;imagePreviewWrap.classList.remove("hidden");imageMeta.textContent=file.name+" — "+Math.max(1,Math.round(file.size/1024))+"KB";
+          imageObjectUrl=URL.createObjectURL(file);
+          imagePreview.src=imageObjectUrl;
+          imagePreviewWrap.classList.remove("hidden");
+          imageMeta.textContent="تم اختيار الصورة: "+file.name+" — "+Math.max(1,Math.round(file.size/1024))+"KB";
         }
         function notificationImageType(file){
           const mime=String(file?.type||"").toLowerCase();
@@ -1272,23 +1323,58 @@ async function api(request, env) {
           const type=notificationImageType(file);
           if(!type)throw new Error("اختار JPG أو PNG أو WebP فقط.");
           if(file.size>MAX_CLIENT_IMAGE_BYTES)throw new Error("حجم الصورة أكبر من 5MB.");
+          let signature;
+          try{signature=new Uint8Array(await file.slice(0,32).arrayBuffer())}catch(_){throw new Error("تعذر قراءة ملف الصورة.")}
+          let detected="";
+          if(signature.length>=8&&signature[0]===0x89&&signature[1]===0x50&&signature[2]===0x4E&&signature[3]===0x47&&signature[4]===0x0D&&signature[5]===0x0A&&signature[6]===0x1A&&signature[7]===0x0A)detected="image/png";
+          else if(signature.length>=3&&signature[0]===0xFF&&signature[1]===0xD8&&signature[2]===0xFF)detected="image/jpeg";
+          else if(signature.length>=12&&signature[0]===0x52&&signature[1]===0x49&&signature[2]===0x46&&signature[3]===0x46&&signature[8]===0x57&&signature[9]===0x45&&signature[10]===0x42&&signature[11]===0x50)detected="image/webp";
+          if(detected!==type)throw new Error("محتوى الصورة لا يطابق نوع الملف.");
           if(file.size<=2*1024*1024)return file;
           try{
             const image=await new Promise((resolve,reject)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(u);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(u);reject(new Error("تعذر قراءة الصورة."))};img.src=u});
             const maxSide=1600,iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height,scale=Math.min(1,maxSide/Math.max(iw,ih));
             const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(iw*scale));canvas.height=Math.max(1,Math.round(ih*scale));const ctx=canvas.getContext("2d");if(!ctx)return file;ctx.drawImage(image,0,0,canvas.width,canvas.height);
             const blob=await new Promise((resolve,reject)=>canvas.toBlob(x=>x?resolve(x):reject(new Error("تعذر ضغط الصورة.")),type,0.9));if(!blob||blob.size>=file.size)return file;return new File([blob],file.name,{type:blob.type||type,lastModified:Date.now()});
-          }catch(_){return file;}
+          }catch(error){throw error instanceof Error?error:new Error("تعذر قراءة الصورة.")}
         }
         async function uploadSelectedImage(password){
-          if(uploadedImageUrl)return uploadedImageUrl;if(!selectedImageFile)return "";
-          const file=await prepareNotificationImage(selectedImageFile);imageMeta.textContent="جاري رفع الصورة...";
-          const fd=new FormData();fd.append("image",file,file.name||"notification");
-          const r=await fetch("/api/admin/notification-image",{method:"POST",headers:{"X-Dolary-Admin-Password":password},body:fd,cache:"no-store"});
-          const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||"فشل رفع صورة الإشعار.");
-          uploadedImageUrl=String(d.imageUrl||"");const imageUrlField=document.getElementById("notificationImageUrl");if(imageUrlField)imageUrlField.value=uploadedImageUrl;imageMeta.textContent="تم رفع الصورة — "+Math.max(1,Math.round((d.size||file.size)/1024))+"KB";return uploadedImageUrl;
+          const fingerprint=notificationImageFingerprint(selectedImageFile);
+          if(!selectedImageFile)return "";
+          if(uploadedImageUrl&&uploadedImageFingerprint===fingerprint)return uploadedImageUrl;
+          uploadedImageUrl="";
+          uploadedImageFingerprint="";
+          let file;
+          try{
+            file=await prepareNotificationImage(selectedImageFile);
+            imageMeta.textContent="جاري رفع الصورة...";
+            const fd=new FormData();fd.append("image",file,file.name||"notification");
+            const r=await fetch("/api/admin/notification-image",{method:"POST",headers:{"X-Dolary-Admin-Password":password},body:fd,cache:"no-store"});
+            const d=await r.json().catch(()=>({}));
+            if(!r.ok||d.ok!==true)throw new Error(d.error||("فشل رفع صورة الإشعار ("+r.status+")."));
+            const candidate=String(d.imageUrl||"").trim();
+            if(!candidate)throw new Error("الخادم لم يُرجع imageUrl.");
+            let parsed;
+            try{parsed=new URL(candidate,window.location.origin)}catch(_){throw new Error("imageUrl غير صالح.")}
+            if(parsed.origin!==window.location.origin||!/^\/api\/admin\/notification-image\/[a-f0-9-]{36}\.(jpg|png|webp)$/i.test(parsed.pathname))throw new Error("imageUrl غير صالح.");
+            uploadedImageUrl=parsed.toString();
+            uploadedImageFingerprint=fingerprint;
+            const imageUrlField=document.getElementById("notificationImageUrl");
+            if(imageUrlField)imageUrlField.value=uploadedImageUrl;
+            imageMeta.textContent="تم رفع الصورة بنجاح — "+file.name+" — "+Math.max(1,Math.round((d.size||file.size)/1024))+"KB";
+            console.info("[notification-image] upload success",{name:file.name,size:file.size,type:file.type||"unknown"});
+            return uploadedImageUrl;
+          }catch(error){
+            uploadedImageUrl="";
+            uploadedImageFingerprint="";
+            const reason=String(error?.message||"خطأ غير معروف");
+            imageMeta.textContent="فشل رفع الصورة: "+reason;
+            const failure=new Error(reason);
+            failure.code="IMAGE_UPLOAD_FAILED";
+            throw failure;
+          }
         }
-        function clearSelectedImage(){selectedImageFile=null;uploadedImageUrl="";imageInput.value="";const imageUrlField=document.getElementById("notificationImageUrl");if(imageUrlField)imageUrlField.value="";showImagePreview(null);}
+        function clearSelectedImage(){selectedImageFile=null;selectedImageFingerprint="";uploadedImageUrl="";uploadedImageFingerprint="";imageInput.value="";const imageUrlField=document.getElementById("notificationImageUrl");if(imageUrlField)imageUrlField.value="";showImagePreview(null);}
         function savePending(payload){try{sessionStorage.setItem("dolary_pending_broadcast",JSON.stringify(payload))}catch(_){}}
         function readPending(){try{return JSON.parse(sessionStorage.getItem("dolary_pending_broadcast")||"null")}catch(_){return null}}
         function clearPending(){try{sessionStorage.removeItem("dolary_pending_broadcast")}catch(_){}}
@@ -1325,33 +1411,27 @@ async function api(request, env) {
         refreshStats&&refreshStats.addEventListener("click",stats);p.addEventListener("change",stats);p.addEventListener("blur",stats);p.addEventListener("input",scheduleStats);p.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();stats()}});targetInputs().forEach(x=>x.addEventListener("change",setSendLabel));stats();setInterval(stats,30000);setSendLabel();
         function syncNotificationImageSelection(){
           const f=imageInput?.files?.[0]||null;
-          if(!f){
-            selectedImageFile=null;
-            uploadedImageUrl="";
-            showImagePreview(null);
-            return;
-          }
+          if(!f)return;
           if(!notificationImageType(f)){
-            selectedImageFile=null;
-            uploadedImageUrl="";
-            showImagePreview(null);
             imageMeta.textContent="اختار JPG أو PNG أو WebP فقط.";
             return;
           }
           if(Number(f.size)>MAX_CLIENT_IMAGE_BYTES){
-            selectedImageFile=null;
-            uploadedImageUrl="";
-            showImagePreview(null);
             imageMeta.textContent="الصورة أكبر من 5MB.";
             return;
           }
+          const fingerprint=notificationImageFingerprint(f);
+          if(selectedImageFile&&selectedImageFingerprint===fingerprint)return;
           selectedImageFile=f;
+          selectedImageFingerprint=fingerprint;
           uploadedImageUrl="";
+          uploadedImageFingerprint="";
+          const imageUrlField=document.getElementById("notificationImageUrl");
+          if(imageUrlField)imageUrlField.value="";
           showImagePreview(f);
         }
         if(imageInput){
           ["change","input"].forEach(type=>imageInput.addEventListener(type,()=>setTimeout(syncNotificationImageSelection,0)));
-          imageInput.addEventListener("click",()=>setTimeout(syncNotificationImageSelection,0));
           window.addEventListener("focus",()=>setTimeout(syncNotificationImageSelection,0),{passive:true});
           document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(syncNotificationImageSelection,50)});
         }
@@ -1364,7 +1444,7 @@ async function api(request, env) {
             const payload={title:"اختبار دولاري",body:"هذا إشعار تجريبي للتأكد من عمل نظام الإشعارات.",target,imageUrl,url,broadcastId:id};
             const r=await fetch("/api/broadcast",{method:"POST",headers:{"Content-Type":"application/json","X-Dolary-Admin-Password":password},body:JSON.stringify(payload),cache:"no-store"});const d=await r.json().catch(()=>({}));
             s.textContent=r.ok&&d.ok?("تم الاختبار.\nالجمهور: "+targetLabel(target)+(imageUrl?" | مع صورة":" | بدون صورة")+"\nAndroid: "+(d.androidSent||0)+" | PWA: "+(d.webSent||0)+" | فشل: "+(d.failed||0)+" | محذوف: "+((d.androidRemoved||0)+(d.webRemoved||0))+"\nBroadcast ID: "+(d.broadcastId||id)):"فشل الاختبار: "+(d.error||r.status);await stats();
-          }catch(e){s.textContent="فشل الاختبار: "+(e.message||"خطأ غير معروف")}finally{test.disabled=false;test.textContent="إرسال تجريبي"}
+          }catch(e){s.textContent=e?.code==="IMAGE_UPLOAD_FAILED"?"تعذر رفع صورة الإشعار، لم يتم إرسال الإشعار.":"فشل الاختبار: "+(e.message||"خطأ غير معروف")}finally{test.disabled=false;test.textContent="إرسال تجريبي"}
         });
         form.addEventListener("submit",async e=>{
           e.preventDefault();if(send.disabled)return;send.disabled=true;send.textContent="جارٍ الإرسال...";s.textContent="جاري الإرسال...";
@@ -1376,7 +1456,7 @@ async function api(request, env) {
             if(r.status===401){s.textContent="كلمة مرور الإدارة غير صحيحة.";return}if(!r.ok||!d.ok){s.textContent="فشل الإرسال: "+(d.error||r.status);return}
             try{sessionStorage.setItem("dolary_admin_password",password)}catch(_){ }clearPending();
             s.textContent="تم الإرسال بنجاح.\nالجمهور: "+targetLabel(target)+"\n"+(target==="all"?"Android: "+d.androidSent+"\nPWA: "+d.webSent+"\nالفاشلة: "+d.failed+"\nالمحذوفة: "+((d.androidRemoved||0)+(d.webRemoved||0)):"المرسل: "+(target==="android"?(d.androidSent||0):(d.webSent||0))+"\nالفاشل: "+(d.failed||0)+"\nالمحذوف: "+((d.androidRemoved||0)+(d.webRemoved||0)))+"\n"+(imageUrl?"الصورة: مرفقة":"الصورة: بدون صورة")+"\nBroadcast ID: "+(d.broadcastId||pending.id);b.value="";clearSelectedImage();await stats();
-          }catch(e){s.textContent="تعذر الإرسال: "+(e.message||"خطأ غير معروف")}finally{send.disabled=false;setSendLabel()}
+          }catch(e){s.textContent=e?.code==="IMAGE_UPLOAD_FAILED"?"تعذر رفع صورة الإشعار، لم يتم إرسال الإشعار.":"تعذر الإرسال: "+(e.message||"خطأ غير معروف")}finally{send.disabled=false;setSendLabel()}
         });
       })();
     </script><script src="https://aehamtech.top/dolary/admin-commercial.js?v=5"></script></body></html>`, {headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
@@ -1433,6 +1513,13 @@ async function api(request, env) {
 
     const imageUrl = normalizeNotificationImageUrl(body && body.imageUrl, requestUrl);
     if (imageUrl === null) return json({ ok: false, error: "invalid_image_url" }, 400, origin, env);
+    if (imageUrl) {
+      const imageAvailable = await notificationImageExists(imageUrl, requestUrl, env);
+      if (!imageAvailable) {
+        console.warn("[notification-image] broadcast rejected; stored image missing");
+        return json({ ok: false, error: "notification_image_not_found" }, 409, origin, env);
+      }
+    }
 
     const requestedBroadcastId =
       cleanBroadcastId(body && (body.broadcastId ?? body.notificationId)) || newBroadcastId();
@@ -1648,6 +1735,11 @@ async function api(request, env) {
     broadcastRecord.url = notification.url;
     broadcastRecord.failureDetails = failureDetails.slice(-40);
     await env.PUSH_STORE.put(broadcastKey, JSON.stringify(broadcastRecord));
+    console.info("[broadcast] completed", {
+      broadcastId: notification.broadcastId,
+      hasImage: Boolean(notification.imageUrl),
+      imageUrlPresent: Boolean(notification.imageUrl)
+    });
     return json({
       ok: true, target, hasImage: Boolean(notification.imageUrl),
       webSent, androidSent, webRemoved, androidRemoved, failed,

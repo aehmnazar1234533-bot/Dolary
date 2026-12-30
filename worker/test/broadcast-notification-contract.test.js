@@ -38,6 +38,10 @@ test("notification image upload is isolated, authenticated and type-validated", 
   assert.match(worker, /image_too_large/);
   assert.match(worker, /unsupported_image_type/);
   assert.match(worker, /invalid_image/);
+  assert.match(worker, /unsupported_image_extension/);
+  assert.match(worker, /declaredExtension !== format\.ext/);
+  assert.match(worker, /notificationImageExists/);
+  assert.match(worker, /notification_image_not_found/);
 });
 
 test("admin UI exposes target, optional image and click URL without changing the existing page", () => {
@@ -75,8 +79,11 @@ test("Android broadcast images use bounded download and BigPictureStyle with tex
 });
 
 
-test("admin image picker captures mobile selections and tolerates empty MIME metadata", () => {
+test("admin image picker preserves JS state and does not treat transient empty DOM state as a clear", () => {
   assert.ok(worker.includes("function notificationImageType(file)"));
+  assert.ok(worker.includes("function notificationImageFingerprint(file)"));
+  assert.ok(worker.includes("selectedImageFingerprint"));
+  assert.ok(worker.includes("uploadedImageFingerprint"));
   assert.ok(worker.includes("[\"image/jpeg\",\"image/png\",\"image/webp\"]"));
   assert.ok(worker.includes("jpe?g$/.test(name))return \"image/jpeg\""));
   assert.ok(worker.includes(".png$/.test(name))return \"image/png\""));
@@ -84,8 +91,12 @@ test("admin image picker captures mobile selections and tolerates empty MIME met
   assert.ok(worker.includes("[\"change\",\"input\"].forEach(type=>imageInput.addEventListener(type"));
   assert.ok(worker.includes('window.addEventListener("focus",()=>setTimeout(syncNotificationImageSelection,0)'));
   assert.ok(worker.includes('document.addEventListener("visibilitychange"'));
-  assert.ok(worker.includes("if(!notificationImageType(f))"));
-  assert.ok(worker.includes('imageMeta.textContent="اختار JPG أو PNG أو WebP فقط."'));
+  assert.ok(worker.includes("if(!f)return;"));
+  assert.doesNotMatch(worker.slice(worker.indexOf("function syncNotificationImageSelection"), worker.indexOf("removeImage&&")), /if\(!f\)\{[\s\S]*selectedImageFile=null/);
+  assert.ok(worker.includes('imageMeta.textContent="تم اختيار الصورة: "+file.name'));
+  assert.ok(worker.includes('failure.code="IMAGE_UPLOAD_FAILED"'));
+  assert.ok(worker.includes('تعذر رفع صورة الإشعار، لم يتم إرسال الإشعار.'));
+  assert.ok(worker.includes('if\(!candidate\)throw new Error("الخادم لم يُرجع imageUrl.")'));
 });
 
 
