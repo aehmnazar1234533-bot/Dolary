@@ -93,9 +93,15 @@ test("admin image picker preserves JS state and does not treat transient empty D
   assert.ok(worker.includes("[\"change\",\"input\"].forEach(type=>imageInput.addEventListener(type"));
   assert.ok(worker.includes("const captureNotificationImageSelection=event=>"));
   assert.ok(worker.includes("event?.currentTarget?.files?.[0]"));
-  assert.ok(worker.includes('document.addEventListener("visibilitychange"'));
+  assert.ok(worker.includes("setTimeout(()=>syncNotificationImageSelection(imageInput.files?.[0]||null),200)"));
+  assert.ok(worker.includes("setTimeout(()=>syncNotificationImageSelection(imageInput.files?.[0]||null),700)"));
+  assert.ok(worker.includes("const recoverNotificationImageSelection=()=>"));
+  assert.ok(worker.includes("setTimeout(()=>syncNotificationImageSelection(imageInput.files?.[0]||null),150)"));
+  assert.ok(worker.includes("setTimeout(()=>syncNotificationImageSelection(imageInput.files?.[0]||null),500)"));
+  assert.ok(worker.includes("imageMeta.textContent=\"تم اختيار الصورة: \"+file.name"));
+  assert.ok(worker.includes("return file.type===type?file:new File([file],file.name,{type,lastModified:file.lastModified||Date.now()})"));
   const pickerBlock = worker.slice(worker.indexOf("function syncNotificationImageSelection"), worker.indexOf("removeImage&&"));
-  assert.doesNotMatch(pickerBlock, /setTimeout\(syncNotificationImageSelection/);
+  assert.doesNotMatch(pickerBlock, /if\(!f\)\{[\s\S]*selectedImageFile=null/);
   assert.ok(worker.includes("if(!f)return;"));
   assert.doesNotMatch(worker.slice(worker.indexOf("function syncNotificationImageSelection"), worker.indexOf("removeImage&&")), /if\(!f\)\{[\s\S]*selectedImageFile=null/);
   assert.ok(worker.includes('imageMeta.textContent="تم اختيار الصورة: "+file.name'));
