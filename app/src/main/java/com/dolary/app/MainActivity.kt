@@ -971,8 +971,10 @@ class MainActivity : AppCompatActivity() {
         ) {
             runOnUiThread {
                 if (calculatorAdActive) return@runOnUiThread
+                val adSlotFrame = findViewById<View>(R.id.adSlotFrame)
+                adSlotFrame.visibility = if (visible) View.VISIBLE else View.GONE
                 adContainer.visibility =
-                    if (normalAdLoaded && !adSuppressedByModal) View.VISIBLE else View.INVISIBLE
+                    if (visible && normalAdLoaded && !adSuppressedByModal) View.VISIBLE else View.INVISIBLE
             }
         }
 
