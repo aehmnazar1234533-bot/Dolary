@@ -7,12 +7,15 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
@@ -24,6 +27,9 @@ class DolaryFirebaseMessagingService : FirebaseMessagingService() {
         private const val HISTORY_LIMIT = 30
         private const val PROCESSED_IDS_KEY = "processed_broadcast_ids"
         private const val PROCESSED_IDS_LIMIT = 200
+        private const val MAX_NOTIFICATION_IMAGE_BYTES = 5 * 1024 * 1024
+        private const val IMAGE_CONNECT_TIMEOUT_MS = 5000
+        private const val IMAGE_READ_TIMEOUT_MS = 7000
         private val PROCESSED_IDS_LOCK = Any()
     }
 
@@ -39,6 +45,7 @@ class DolaryFirebaseMessagingService : FirebaseMessagingService() {
         val title = message.data["title"]?.takeIf { it.isNotBlank() } ?: "دولاري"
         val body = message.data["body"]?.takeIf { it.isNotBlank() } ?: "لديك إشعار جديد من دولاري."
         val url = message.data["url"] ?: ""
+        val imageUrl = message.data["imageUrl"]?.trim().orEmpty()
         val broadcastId = message.data["broadcastId"]
             ?.takeIf { it.isNotBlank() }
             ?: message.data["notificationId"]?.takeIf { it.isNotBlank() }
@@ -48,8 +55,8 @@ class DolaryFirebaseMessagingService : FirebaseMessagingService() {
 
         if (!claimBroadcastId(broadcastId)) return
 
-        saveNotification(title, body, url, broadcastId)
-        showNotification(title, body, url, broadcastId)
+        saveNotification(title, body, url, broadcastId, imageUrl)
+        showNotification(title, body, url, broadcastId, imageUrl)
     }
 
     private fun claimBroadcastId(id: String): Boolean {
@@ -101,7 +108,7 @@ class DolaryFirebaseMessagingService : FirebaseMessagingService() {
         }.start()
     }
 
-    private fun saveNotification(title: String, body: String, url: String, id: String) {
+    private fun saveNotification(title: String, body: String, url: String, id: String, imageUrl: String) {
         val prefs = getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
         val history = try {
             JSONArray(prefs.getString(MainActivity.KEY_NOTIFICATION_HISTORY, "[]") ?: "[]")
@@ -113,6 +120,7 @@ class DolaryFirebaseMessagingService : FirebaseMessagingService() {
             put("title", title)
             put("body", body)
             put("url", url)
+            put("imageUrl", sanitizeImageUrl(imageUrl))
             put("id", id)
             put("broadcastId", id)
             put("time", java.text.SimpleDateFormat(
@@ -131,7 +139,85 @@ class DolaryFirebaseMessagingService : FirebaseMessagingService() {
         prefs.edit().putString(MainActivity.KEY_NOTIFICATION_HISTORY, trimmed.toString()).apply()
     }
 
-    private fun showNotification(title: String, body: String, url: String, id: String) {
+    private fun sanitizeImageUrl(value: String): String {
+        val candidate = value.trim()
+        if (candidate.isBlank()) return ""
+        return try {
+            val parsed = URL(candidate)
+            if (parsed.protocol.equals("https", ignoreCase = true) || parsed.protocol.equals("http", ignoreCase = true)) {
+                candidate.take(2000)
+            } else {
+                ""
+            }
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
+    private fun loadNotificationImage(imageUrl: String): Bitmap? {
+        val safeUrl = sanitizeImageUrl(imageUrl)
+        if (safeUrl.isBlank()) return null
+
+        var connection: HttpURLConnection? = null
+        return try {
+            val parsed = URL(safeUrl)
+            connection = (parsed.openConnection() as? HttpURLConnection) ?: return null
+            connection.requestMethod = "GET"
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = IMAGE_CONNECT_TIMEOUT_MS
+            connection.readTimeout = IMAGE_READ_TIMEOUT_MS
+            connection.useCaches = false
+            connection.setRequestProperty("Accept", "image/jpeg,image/png,image/webp")
+            connection.connect()
+
+            val status = connection.responseCode
+            if (status !in 200..299) return null
+
+            val contentLength = connection.contentLengthLong
+            if (contentLength > MAX_NOTIFICATION_IMAGE_BYTES) return null
+
+            val output = ByteArrayOutputStream(
+                if (contentLength in 1..65536) contentLength.toInt() else 32768
+            )
+            connection.inputStream.use { input ->
+                val buffer = ByteArray(8192)
+                var total = 0L
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read <= 0) break
+                    total += read
+                    if (total > MAX_NOTIFICATION_IMAGE_BYTES) return null
+                    output.write(buffer, 0, read)
+                }
+            }
+
+            val bytes = output.toByteArray()
+            if (bytes.isEmpty() || bytes.size > MAX_NOTIFICATION_IMAGE_BYTES) return null
+
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+            var sample = 1
+            val maxDimension = maxOf(bounds.outWidth, bounds.outHeight)
+            while (maxDimension / sample > 1600) sample *= 2
+
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        } catch (_: Exception) {
+            null
+        } finally {
+            try {
+                connection?.disconnect()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun showNotification(title: String, body: String, url: String, id: String, imageUrl: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
@@ -150,17 +236,22 @@ class DolaryFirebaseMessagingService : FirebaseMessagingService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = Notification.Builder(this, MainActivity.NOTIFICATION_CHANNEL_ID)
+        val builder = Notification.Builder(this, MainActivity.NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_dolary)
             .setContentTitle(title)
             .setContentText(body)
-            .setStyle(Notification.BigTextStyle().bigText(body))
             .setCategory(Notification.CATEGORY_MESSAGE)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-            .build()
 
-        manager.notify(id.hashCode(), notification)
+        val image = if (imageUrl.isNotBlank()) loadNotificationImage(imageUrl) else null
+        if (image != null) {
+            builder.setStyle(Notification.BigPictureStyle().bigPicture(image))
+        } else {
+            builder.setStyle(Notification.BigTextStyle().bigText(body))
+        }
+
+        manager.notify(id.hashCode(), builder.build())
     }
 }

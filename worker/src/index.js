@@ -45,6 +45,164 @@ function newBroadcastId() {
   return "broadcast-" + crypto.randomUUID();
 }
 
+const BROADCAST_TARGETS = new Set(["all", "android", "pwa"]);
+const NOTIFICATION_IMAGE_PREFIX = "notifications/";
+const NOTIFICATION_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+const NOTIFICATION_IMAGE_TYPES = new Map([
+  ["image/jpeg", "jpg"],
+  ["image/png", "png"],
+  ["image/webp", "webp"]
+]);
+const NOTIFICATION_IMAGE_ROUTE = /^\/api\/admin\/notification-image\/([a-f0-9-]{36})\.(jpg|png|webp)$/i;
+
+function normalizeBroadcastTarget(value) {
+  const target = String(value == null ? "all" : value).trim().toLowerCase();
+  return BROADCAST_TARGETS.has(target) ? target : null;
+}
+
+function defaultBroadcastUrl(env) {
+  return (env.APP_URL || "https://aehamtech.top/dolary/") + "?pwa-notifications=1#pwa-notifications";
+}
+
+function normalizeBroadcastUrl(value, env, requestUrl) {
+  const raw = String(value == null ? "" : value).trim();
+  if (!raw) return defaultBroadcastUrl(env);
+  if (raw.length > 2000) return null;
+  try {
+    const candidate = new URL(raw, env.APP_ORIGIN || requestUrl.origin);
+    if (!["http:", "https:"].includes(candidate.protocol)) return null;
+    if (candidate.username || candidate.password) return null;
+    return candidate.toString();
+  } catch (_) {
+    return null;
+  }
+}
+
+function normalizeNotificationImageUrl(value, requestUrl) {
+  const raw = String(value == null ? "" : value).trim();
+  if (!raw) return "";
+  if (raw.length > 2000) return null;
+  try {
+    const candidate = new URL(raw, requestUrl.origin);
+    if (candidate.protocol !== "https:" && candidate.protocol !== "http:") return null;
+    if (candidate.origin !== requestUrl.origin) return null;
+    if (!NOTIFICATION_IMAGE_ROUTE.test(candidate.pathname)) return null;
+    return candidate.toString();
+  } catch (_) {
+    return null;
+  }
+}
+
+function notificationImageFormat(bytes) {
+  if (bytes.length >= 8 &&
+      bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47 &&
+      bytes[4] === 0x0D && bytes[5] === 0x0A && bytes[6] === 0x1A && bytes[7] === 0x0A) {
+    return { mime: "image/png", ext: "png" };
+  }
+  if (bytes.length >= 3 && bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) {
+    return { mime: "image/jpeg", ext: "jpg" };
+  }
+  if (bytes.length >= 12 &&
+      bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+      bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
+    return { mime: "image/webp", ext: "webp" };
+  }
+  return null;
+}
+
+async function notificationImageAssetResponse(env, imagePath) {
+  const match = String(imagePath || "").match(NOTIFICATION_IMAGE_ROUTE);
+  if (!match || !env.COMMERCIAL_AD_ASSETS) {
+    return new Response(null, { status: 404, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+  }
+  const key = NOTIFICATION_IMAGE_PREFIX + match[1].toLowerCase() + "." + match[2].toLowerCase();
+  const stored = await env.COMMERCIAL_AD_ASSETS.get(key, "arrayBuffer");
+  if (stored == null) {
+    return new Response(null, { status: 404, headers: { "Cache-Control": "public, max-age=60", "X-Content-Type-Options": "nosniff" } });
+  }
+  const contentType = match[2].toLowerCase() === "png"
+    ? "image/png"
+    : match[2].toLowerCase() === "webp"
+      ? "image/webp"
+      : "image/jpeg";
+  return new Response(stored, {
+    status: 200,
+    headers: {
+      "Content-Type": contentType,
+      "Content-Length": String(stored.byteLength),
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "X-Content-Type-Options": "nosniff"
+    }
+  });
+}
+
+async function uploadNotificationImage(request, env, origin) {
+  const suppliedPassword = request.headers.get("X-Dolary-Admin-Password") || "";
+  if (!env.ADMIN_PASSWORD || suppliedPassword !== env.ADMIN_PASSWORD) {
+    return json({ ok: false, error: "admin_not_authorized" }, 401, origin, env);
+  }
+  if (!env.COMMERCIAL_AD_ASSETS) {
+    return json({ ok: false, error: "notification_image_storage_unavailable" }, 503, origin, env);
+  }
+
+  const declaredRequestSize = Number(request.headers.get("Content-Length") || 0);
+  if (Number.isFinite(declaredRequestSize) && declaredRequestSize > NOTIFICATION_IMAGE_MAX_BYTES + 64 * 1024) {
+    return json({ ok: false, error: "image_request_too_large", max_bytes: NOTIFICATION_IMAGE_MAX_BYTES }, 413, origin, env);
+  }
+
+  let form;
+  try {
+    form = await request.formData();
+  } catch (_) {
+    return json({ ok: false, error: "invalid_multipart" }, 400, origin, env);
+  }
+
+  const file = form.get("image");
+  if (!file || typeof file.arrayBuffer !== "function" || !Number.isFinite(Number(file.size)) || Number(file.size) <= 0) {
+    return json({ ok: false, error: "image_required" }, 400, origin, env);
+  }
+  const size = Number(file.size);
+  if (size > NOTIFICATION_IMAGE_MAX_BYTES) {
+    return json({ ok: false, error: "image_too_large", max_bytes: NOTIFICATION_IMAGE_MAX_BYTES }, 400, origin, env);
+  }
+
+  const declaredMime = String(file.type || "").toLowerCase();
+  if (declaredMime && !NOTIFICATION_IMAGE_TYPES.has(declaredMime)) {
+    return json({ ok: false, error: "unsupported_image_type" }, 400, origin, env);
+  }
+
+  let bytes;
+  try {
+    bytes = new Uint8Array(await file.slice(0, 32).arrayBuffer());
+  } catch (_) {
+    return json({ ok: false, error: "invalid_image" }, 400, origin, env);
+  }
+  const format = notificationImageFormat(bytes);
+  if (!format || (declaredMime && declaredMime !== format.mime)) {
+    return json({ ok: false, error: "invalid_image" }, 400, origin, env);
+  }
+
+  const assetId = crypto.randomUUID();
+  const key = NOTIFICATION_IMAGE_PREFIX + assetId + "." + format.ext;
+  try {
+    const body = await file.arrayBuffer();
+    await env.COMMERCIAL_AD_ASSETS.put(key, body);
+  } catch (_) {
+    return json({ ok: false, error: "image_store_failed" }, 503, origin, env);
+  }
+
+  const assetUrl = new URL(request.url);
+  assetUrl.pathname = "/api/admin/notification-image/" + assetId + "." + format.ext;
+  assetUrl.search = "";
+  return json({
+    ok: true,
+    imageUrl: assetUrl.toString(),
+    size,
+    mimeType: format.mime,
+    extension: format.ext
+  }, 201, origin, env);
+}
+
 function json(data, status = 200, origin = null, env = null) {
   const headers = new Headers({
     "Content-Type": "application/json; charset=utf-8",
@@ -642,7 +800,8 @@ async function api(request, env) {
   // Authentication is still enforced by ADMIN_PASSWORD below.
   if (!origin && request.method !== "GET" &&
       requestUrl.pathname !== "/api/broadcast-form" &&
-      requestUrl.pathname !== "/api/broadcast") {
+      requestUrl.pathname !== "/api/broadcast" &&
+      requestUrl.pathname !== "/api/admin/notification-image") {
     return json({ ok: false, error: "origin_required" }, 403);
   }
 
@@ -693,6 +852,15 @@ async function api(request, env) {
     return json(status, status.ok ? 200 : 503, origin, env);
   }
 
+
+  const notificationImagePath = url.pathname.match(NOTIFICATION_IMAGE_ROUTE);
+  if (notificationImagePath && request.method === "GET") {
+    return notificationImageAssetResponse(env, url.pathname);
+  }
+
+  if (url.pathname === "/api/admin/notification-image" && request.method === "POST") {
+    return uploadNotificationImage(request, env, origin);
+  }
 
   if (url.pathname === "/api/admin/stats" && request.method === "POST") {
     let suppliedPassword = request.headers.get("X-Dolary-Admin-Password") || "";
@@ -905,7 +1073,7 @@ async function api(request, env) {
       label{display:block;font-weight:700;margin:14px 0 7px}input,textarea{width:100%;border:1px solid #343440;background:#101016;color:#fff;border-radius:14px;padding:13px;font:inherit;outline:none}textarea{min-height:130px;resize:vertical}
       button{width:100%;border:0;border-radius:14px;padding:14px;margin-top:18px;background:#fff;color:#111;font-weight:800;font-size:16px;cursor:pointer}.status{margin-top:16px;padding:12px;border-radius:12px;background:#101016;color:#bfc0ca;white-space:pre-wrap}
       .hint{font-size:12px;color:#888995;margin-top:12px;line-height:1.6}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:16px 0}.stat{background:#101016;border:1px solid #292934;border-radius:14px;padding:12px}.stat b{display:block;font-size:22px;margin-top:4px}.stat span{font-size:12px;color:#9999a5}.row{display:flex;gap:10px}.row button{flex:1}.test{background:#27365f;color:#fff}.history{margin-top:12px;font-size:12px;color:#bfc0ca;white-space:pre-wrap}
-      .admin-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 12px}.admin-tab{width:100%;margin:0;background:#101016;color:#9fa6b8;border:1px solid #2c2d37}.admin-tab.active{background:#fff;color:#111;border-color:#fff}.admin-panel.hidden{display:none!important}
+      .admin-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 12px}.admin-tab{width:100%;margin:0;background:#101016;color:#9fa6b8;border:1px solid #2c2d37}.admin-tab.active{background:#fff;color:#111;border-color:#fff}.target-group{border:1px solid #343440;border-radius:14px;margin:14px 0;padding:12px}.target-group legend{padding:0 7px;font-weight:800}.target-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.target-option{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:11px;border:1px solid #2b2b35;border-radius:12px;background:#101016;cursor:pointer}.target-option input{width:auto;margin:0}.notification-image-box{border:1px solid #343440;background:#101016;border-radius:14px;padding:12px}.notification-image-preview{margin-top:10px;border-radius:12px;overflow:hidden;border:1px solid #2b2b35;background:#0b0b0f}.notification-image-preview img{display:block;width:100%;max-height:220px;object-fit:contain}.notification-image-meta{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}.secondary-button{width:auto!important;margin:0!important;padding:9px 12px!important;font-size:13px!important}.hidden{display:none!important}@media(max-width:480px){.target-options{grid-template-columns:1fr}.notification-image-meta{align-items:flex-start;flex-direction:column}.secondary-button{width:100%!important}}.admin-panel.hidden{display:none!important}
       .commercial-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:16px 0}.commercial-title{font-size:22px;font-weight:800}.commercial-sub{font-size:12px;color:#8f909e;margin-top:5px;line-height:1.6}.commercial-actions{display:flex;gap:8px;flex-wrap:wrap}.commercial-btn{display:inline-flex;align-items:center;justify-content:center;width:auto;margin:0;padding:10px 13px;border-radius:12px;background:#fff;color:#111;text-decoration:none;font-weight:800;font-size:13px}.commercial-btn.secondary{background:#27365f;color:#fff}
       .commercial-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.commercial-stat{background:#101016;border:1px solid #292934;border-radius:14px;padding:12px}.commercial-stat b{display:block;font-size:22px;margin-top:4px}.commercial-stat span{font-size:12px;color:#9999a5}
       .commercial-status{margin:12px 0;padding:12px;border-radius:12px;background:#101016;color:#bfc0ca;white-space:pre-wrap}.commercial-block{margin-top:14px;border-top:1px solid #292934;padding-top:14px}.commercial-block-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}.commercial-block-head b{font-size:16px}.commercial-block-head small{display:block;color:#888995;font-size:11px;margin-top:4px}
@@ -917,10 +1085,25 @@ async function api(request, env) {
       @media(max-width:480px){.commercial-empty{padding:14px;border-radius:12px;background:#101016;color:#8f909e;font-size:12px}
       @media(max-width:480px){.commercial-stats{grid-template-columns:1fr}.commercial-head{align-items:flex-start;flex-direction:column}.commercial-actions{width:100%}.commercial-btn{flex:1}.commercial-meta{grid-template-columns:1fr}}
     </style></head><body><main class="card"><div class="brand">دولاري</div><div class="sub">لوحة الإشعار العام — Android + iPhone</div>
-    <div class="admin-tabs" role="tablist" aria-label="أقسام لوحة دولاري"><button type="button" class="admin-tab active" id="tabNotifications" role="tab" aria-selected="true" aria-controls="notificationsPanel">الإشعارات</button><button type="button" class="admin-tab" id="tabCommercial" role="tab" aria-selected="false" aria-controls="commercialPanel">الإعلانات التجارية</button></div><section id="notificationsPanel" class="admin-panel" role="tabpanel" aria-labelledby="tabNotifications"><form id="broadcastForm" method="POST" action="/api/broadcast-form"><input id="broadcastId" name="broadcastId" type="hidden" value=""><label>كلمة مرور الإدارة</label><input id="p" name="password" type="password" autocomplete="current-password" placeholder="كلمة مرور الإدارة" required>
-    <label>عنوان الإشعار</label><input id="t" name="title" maxlength="120" placeholder="مثلاً: تنبيه مهم" required>
-    <label>نص الإشعار</label><textarea id="b" name="body" maxlength="1000" placeholder="اكتب الرسالة التي تريد إرسالها للمستخدمين..." required></textarea>
-    <div class="stats"><div class="stat"><span>أجهزة PWA المسجلة</span><b id="webCount">—</b></div><div class="stat"><span>أجهزة Android المسجلة</span><b id="androidCount">—</b></div><div class="stat"><span>آخر إرسال ناجح</span><b id="lastSent">—</b></div><div class="stat"><span>آخر فشل</span><b id="lastFailed">—</b></div></div><div class="row"><button id="send" type="submit">إرسال الإشعار للجميع</button><button id="test" type="button" class="test">إرسال تجريبي</button></div><button id="refreshStats" type="button" class="test" style="margin-top:10px">تحديث إحصائيات الأجهزة</button><div id="s" class="status">جاهز للإرسال.</div><div id="history" class="history">نسخة لوحة الإشعارات: 28-11-2026 — اكتب كلمة المرور لقراءة حالة الأجهزة.</div></form></section><section id="commercialPanel" class="admin-panel hidden" role="tabpanel" aria-labelledby="tabCommercial"><div class="commercial-head"><div><div class="commercial-title">الإعلانات التجارية</div><div class="commercial-sub">طلبات الإعلان والدفع اليدوي عبر واتساب — من نفس لوحة دولاري.</div></div><div class="commercial-actions"><button id="commercialRefresh" type="button" class="commercial-btn secondary">تحديث</button><a class="commercial-btn" href="https://aehamtech.top/dolary/advertise.html" target="_blank" rel="noopener noreferrer">صفحة أعلن معنا ↗</a></div></div><div class="commercial-stats"><div class="commercial-stat"><span>طلبات قيد المراجعة</span><b id="commercialPendingRequests">—</b></div><div class="commercial-stat"><span>اشتراكات بانتظار الدفع</span><b id="commercialPendingSubscriptions">—</b></div><div class="commercial-stat"><span>اشتراكات مفعّلة</span><b id="commercialActiveSubscriptions">—</b></div></div><div id="commercialStatus" class="commercial-status">افتح قسم الإعلانات لتحميل البيانات.</div><div class="commercial-block"><div class="commercial-block-head"><div><b>طلبات الإعلان</b><small>رقم واتساب يظهر هنا للتواصل والدفع.</small></div></div><div id="commercialRequests"></div></div><div class="commercial-block"><div class="commercial-block-head"><div><b>الاشتراكات</b><small>بعد استلام الدفع، فعّل الاشتراك من هنا.</small></div></div><div id="commercialSubscriptions"></div></div>
+    <div class="admin-tabs" role="tablist" aria-label="أقسام لوحة دولاري"><button type="button" class="admin-tab active" id="tabNotifications" role="tab" aria-selected="true" aria-controls="notificationsPanel">الإشعارات</button><button type="button" class="admin-tab" id="tabCommercial" role="tab" aria-selected="false" aria-controls="commercialPanel">الإعلانات التجارية</button></div><section id="notificationsPanel" class="admin-panel" role="tabpanel" aria-labelledby="tabNotifications"><form id="broadcastForm" method="POST" action="/api/broadcast-form"><input id="broadcastId" name="broadcastId" type="hidden" value="">
+     <label>كلمة مرور الإدارة</label><input id="p" name="password" type="password" autocomplete="current-password" placeholder="كلمة مرور الإدارة" required>
+     <label>عنوان الإشعار</label><input id="t" name="title" maxlength="120" placeholder="مثلاً: تنبيه مهم" required>
+     <label>نص الإشعار</label><textarea id="b" name="body" maxlength="1000" placeholder="اكتب الرسالة التي تريد إرسالها للمستخدمين..." required></textarea>
+     <fieldset class="target-group"><legend>إرسال إلى</legend><div class="target-options" role="radiogroup" aria-label="جمهور الإشعار">
+       <label class="target-option"><input type="radio" name="target" value="all" checked><span>الكل</span></label>
+       <label class="target-option"><input type="radio" name="target" value="android"><span>Android</span></label>
+       <label class="target-option"><input type="radio" name="target" value="pwa"><span>PWA</span></label>
+     </div></fieldset>
+     <label>صورة الإشعار — اختياري</label><div class="notification-image-box">
+       <input id="notificationImage" name="notificationImage" type="file" accept="image/jpeg,image/png,image/webp">
+       <input id="notificationImageUrl" name="imageUrl" type="hidden" value="">
+       <div id="notificationImagePreviewWrap" class="notification-image-preview hidden"><img id="notificationImagePreview" alt="معاينة صورة الإشعار"></div>
+       <div class="notification-image-meta"><span id="notificationImageMeta">لم يتم اختيار صورة.</span><button id="removeNotificationImage" type="button" class="test secondary-button">حذف الصورة</button></div>
+       <small class="hint">JPG أو PNG أو WebP، بحد أقصى 5MB. تُرفع الصورة كـasset منفصل ولا تدخل داخل JSON.</small>
+     </div>
+     <label>رابط عند الضغط — اختياري</label><input id="notificationUrl" name="url" type="url" maxlength="2000" placeholder="https://example.com/">
+     <small class="hint">إذا تركته فارغًا، يفتح نفس وجهة إشعارات دولاري الحالية. على PWA يبقى التحقق الأمني الحالي للرابط كما هو.</small>
+     <div class="stats"><div class="stat"><span>أجهزة PWA المسجلة</span><b id="webCount">—</b></div><div class="stat"><span>أجهزة Android المسجلة</span><b id="androidCount">—</b></div><div class="stat"><span>آخر إرسال ناجح</span><b id="lastSent">—</b></div><div class="stat"><span>آخر فشل</span><b id="lastFailed">—</b></div></div><div class="row"><button id="send" type="submit">إرسال الإشعار للجميع</button><button id="test" type="button" class="test">إرسال تجريبي</button></div><button id="refreshStats" type="button" class="test" style="margin-top:10px">تحديث إحصائيات الأجهزة</button><div id="s" class="status">جاهز للإرسال.</div><div id="history" class="history">نسخة لوحة الإشعارات: 28-11-2026 — اكتب كلمة المرور لقراءة حالة الأجهزة.</div></form></section><section id="commercialPanel" class="admin-panel hidden" role="tabpanel" aria-labelledby="tabCommercial"><div class="commercial-head"><div><div class="commercial-title">الإعلانات التجارية</div><div class="commercial-sub">طلبات الإعلان والدفع اليدوي عبر واتساب — من نفس لوحة دولاري.</div></div><div class="commercial-actions"><button id="commercialRefresh" type="button" class="commercial-btn secondary">تحديث</button><a class="commercial-btn" href="https://aehamtech.top/dolary/advertise.html" target="_blank" rel="noopener noreferrer">صفحة أعلن معنا ↗</a></div></div><div class="commercial-stats"><div class="commercial-stat"><span>طلبات قيد المراجعة</span><b id="commercialPendingRequests">—</b></div><div class="commercial-stat"><span>اشتراكات بانتظار الدفع</span><b id="commercialPendingSubscriptions">—</b></div><div class="commercial-stat"><span>اشتراكات مفعّلة</span><b id="commercialActiveSubscriptions">—</b></div></div><div id="commercialStatus" class="commercial-status">افتح قسم الإعلانات لتحميل البيانات.</div><div class="commercial-block"><div class="commercial-block-head"><div><b>طلبات الإعلان</b><small>رقم واتساب يظهر هنا للتواصل والدفع.</small></div></div><div id="commercialRequests"></div></div><div class="commercial-block"><div class="commercial-block-head"><div><b>الاشتراكات</b><small>بعد استلام الدفع، فعّل الاشتراك من هنا.</small></div></div><div id="commercialSubscriptions"></div></div>
 <div class="commercial-block campaign-manager">
   <div class="commercial-block-head">
     <div><b>مدير الحملات الإعلانية</b><small>من هنا تحول الاشتراك المدفوع إلى إعلان فعلي يظهر داخل دولاري.</small></div>
@@ -980,105 +1163,85 @@ async function api(request, env) {
     <div class="hint">المفتاح لا يُحفظ في الصفحة. الإرسال يتم عبر Worker آمن باستخدام Secret.</div>
     </main><script>
       (() => {
-        const p=document.getElementById("p"),t=document.getElementById("t"),b=document.getElementById("b");
-        const s=document.getElementById("s"),send=document.getElementById("send");
-        if(!p||!t||!b||!s||!send)return;
+        const form=document.getElementById("broadcastForm"),p=document.getElementById("p"),t=document.getElementById("t"),b=document.getElementById("b");
+        const s=document.getElementById("s"),send=document.getElementById("send"),test=document.getElementById("test");
+        const refreshStats=document.getElementById("refreshStats"),webCount=document.getElementById("webCount"),androidCount=document.getElementById("androidCount"),lastSent=document.getElementById("lastSent"),lastFailed=document.getElementById("lastFailed"),history=document.getElementById("history");
+        const imageInput=document.getElementById("notificationImage"),imagePreviewWrap=document.getElementById("notificationImagePreviewWrap"),imagePreview=document.getElementById("notificationImagePreview"),imageMeta=document.getElementById("notificationImageMeta"),removeImage=document.getElementById("removeNotificationImage"),notificationUrl=document.getElementById("notificationUrl");
+        if(!form||!p||!t||!b||!s||!send||!test)return;
         try { p.value=sessionStorage.getItem("dolary_admin_password")||""; } catch (_) { p.value=""; }
-        const test=document.getElementById("test"),refreshStats=document.getElementById("refreshStats"),webCount=document.getElementById("webCount"),androidCount=document.getElementById("androidCount"),lastSent=document.getElementById("lastSent"),lastFailed=document.getElementById("lastFailed"),history=document.getElementById("history");
-        let statsTimer=null, statsBusy=false;
-        async function stats(){
-          const password=p.value.trim();
-          if(!password){
-            history.textContent="اكتب كلمة مرور الإدارة حتى تظهر إحصائيات الأجهزة.";
-            return;
-          }
-          if(statsBusy)return;
-          statsBusy=true;
-          history.textContent="جاري تحديث إحصائيات الأجهزة...";
+        const MAX_CLIENT_IMAGE_BYTES=5*1024*1024;
+        let statsTimer=null,statsBusy=false,imageObjectUrl="",selectedImageFile=null,uploadedImageUrl="";
+        const targetInputs=()=>[...form.querySelectorAll('input[name="target"]')];
+        const selectedTarget=()=>targetInputs().find(x=>x.checked)?.value||"all";
+        const targetLabel=v=>v==="android"?"Android":v==="pwa"?"PWA":"الكل";
+        const targetButtonLabel=v=>v==="android"?"إرسال إلى Android":v==="pwa"?"إرسال إلى PWA":"إرسال للجميع";
+        function setSendLabel(){if(!send.disabled)send.textContent=targetButtonLabel(selectedTarget());}
+        function showImagePreview(file){
+          if(imageObjectUrl){URL.revokeObjectURL(imageObjectUrl);imageObjectUrl="";}
+          if(!file){imagePreviewWrap.classList.add("hidden");imagePreview.removeAttribute("src");imageMeta.textContent="لم يتم اختيار صورة.";return;}
+          imageObjectUrl=URL.createObjectURL(file);imagePreview.src=imageObjectUrl;imagePreviewWrap.classList.remove("hidden");imageMeta.textContent=file.name+" — "+Math.max(1,Math.round(file.size/1024))+"KB";
+        }
+        async function prepareNotificationImage(file){
+          if(!file)return null;
+          const type=String(file.type||"").toLowerCase();
+          if(!["image/jpeg","image/png","image/webp"].includes(type))throw new Error("اختار JPG أو PNG أو WebP فقط.");
+          if(file.size>MAX_CLIENT_IMAGE_BYTES)throw new Error("حجم الصورة أكبر من 5MB.");
+          if(file.size<=2*1024*1024)return file;
           try{
-            const r=await fetch("/api/admin/stats",{
-              method:"POST",
-              headers:{"Content-Type":"application/json","Accept":"application/json","X-Dolary-Admin-Password":password},
-              body:JSON.stringify({password}),
-              cache:"no-store"
-            });
-            const d=await r.json().catch(()=>({}));
-            if(r.status===401||d.error==="admin_not_authorized"){
-              history.textContent="كلمة مرور الإدارة غير صحيحة.";
-              webCount.textContent="—"; androidCount.textContent="—"; lastSent.textContent="—"; lastFailed.textContent="—";
-              return;
-            }
-            if(!r.ok||!d.ok){
-              history.textContent="تعذر قراءة الإحصائيات ("+r.status+"): "+(d.error||"خطأ غير معروف");
-              return;
-            }
-            webCount.textContent=String(d.webSubscriptions ?? 0);
-            androidCount.textContent=String(d.androidSubscriptions ?? 0);
-            const x=d.lastBroadcast;
-            lastSent.textContent=x ? String((x.webSent||0)+(x.androidSent||0)) : "—";
-            lastFailed.textContent=x ? String(x.failed||0) : "—";
-            history.textContent=x
-              ? "آخر إرسال: "+new Date(x.completedAt||x.createdAt).toLocaleString("ar-IQ")+"\nالناجحة: "+((x.webSent||0)+(x.androidSent||0))+" | الفاشلة: "+(x.failed||0)+" | المحذوفة: "+((x.webRemoved||0)+(x.androidRemoved||0))
-              : "لا توجد عمليات إرسال بعد.";
-          }catch(_){
-            history.textContent="تعذر الاتصال بخدمة الإحصائيات.";
-          }finally{
-            statsBusy=false;
-          }
+            const image=await new Promise((resolve,reject)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(u);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(u);reject(new Error("تعذر قراءة الصورة."))};img.src=u});
+            const maxSide=1600,iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height,scale=Math.min(1,maxSide/Math.max(iw,ih));
+            const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(iw*scale));canvas.height=Math.max(1,Math.round(ih*scale));const ctx=canvas.getContext("2d");if(!ctx)return file;ctx.drawImage(image,0,0,canvas.width,canvas.height);
+            const blob=await new Promise((resolve,reject)=>canvas.toBlob(x=>x?resolve(x):reject(new Error("تعذر ضغط الصورة.")),type,0.9));if(!blob||blob.size>=file.size)return file;return new File([blob],file.name,{type:blob.type||type,lastModified:Date.now()});
+          }catch(_){return file;}
         }
-        function scheduleStats(){
-          clearTimeout(statsTimer);
-          statsTimer=setTimeout(stats,500);
+        async function uploadSelectedImage(password){
+          if(uploadedImageUrl)return uploadedImageUrl;if(!selectedImageFile)return "";
+          const file=await prepareNotificationImage(selectedImageFile);imageMeta.textContent="جاري رفع الصورة...";
+          const fd=new FormData();fd.append("image",file,file.name||"notification");
+          const r=await fetch("/api/admin/notification-image",{method:"POST",headers:{"X-Dolary-Admin-Password":password},body:fd,cache:"no-store"});
+          const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||"فشل رفع صورة الإشعار.");
+          uploadedImageUrl=String(d.imageUrl||"");const imageUrlField=document.getElementById("notificationImageUrl");if(imageUrlField)imageUrlField.value=uploadedImageUrl;imageMeta.textContent="تم رفع الصورة — "+Math.max(1,Math.round((d.size||file.size)/1024))+"KB";return uploadedImageUrl;
         }
-        refreshStats&&refreshStats.addEventListener("click",stats); p.addEventListener("change",stats);
-        p.addEventListener("blur",stats);
-        p.addEventListener("input",scheduleStats);
-        p.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();stats();}});
-        stats();
-        setInterval(stats,30000);
+        function clearSelectedImage(){selectedImageFile=null;uploadedImageUrl="";imageInput.value="";const imageUrlField=document.getElementById("notificationImageUrl");if(imageUrlField)imageUrlField.value="";showImagePreview(null);}
+        function savePending(payload){try{sessionStorage.setItem("dolary_pending_broadcast",JSON.stringify(payload))}catch(_){}}
+        function readPending(){try{return JSON.parse(sessionStorage.getItem("dolary_pending_broadcast")||"null")}catch(_){return null}}
+        function clearPending(){try{sessionStorage.removeItem("dolary_pending_broadcast")}catch(_){}}
+        async function stats(){
+          const password=p.value.trim();if(!password){history.textContent="اكتب كلمة مرور الإدارة حتى تظهر إحصائيات الأجهزة.";return}
+          if(statsBusy)return;statsBusy=true;history.textContent="جاري تحديث إحصائيات الأجهزة...";
+          try{
+            const r=await fetch("/api/admin/stats",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","X-Dolary-Admin-Password":password},body:JSON.stringify({password}),cache:"no-store"});const d=await r.json().catch(()=>({}));
+            if(r.status===401||d.error==="admin_not_authorized"){history.textContent="كلمة مرور الإدارة غير صحيحة.";webCount.textContent="—";androidCount.textContent="—";lastSent.textContent="—";lastFailed.textContent="—";return}
+            if(!r.ok||!d.ok){history.textContent="تعذر قراءة الإحصائيات ("+r.status+"): "+(d.error||"خطأ غير معروف");return}
+            webCount.textContent=String(d.webSubscriptions??0);androidCount.textContent=String(d.androidSubscriptions??0);const x=d.lastBroadcast;lastSent.textContent=x?String((x.webSent||0)+(x.androidSent||0)):"—";lastFailed.textContent=x?String(x.failed||0):"—";
+            history.textContent=x?"آخر إرسال: "+new Date(x.completedAt||x.createdAt).toLocaleString("ar-IQ")+"\nالجمهور: "+targetLabel(x.target||"all")+" | "+(x.imageUrl?"مع صورة":"بدون صورة")+"\nالناجحة: "+((x.webSent||0)+(x.androidSent||0))+" | الفاشلة: "+(x.failed||0)+" | المحذوفة: "+((x.webRemoved||0)+(x.androidRemoved||0))+"\nBroadcast ID: "+String(x.id||"—"):"لا توجد عمليات إرسال بعد.";
+          }catch(_){history.textContent="تعذر الاتصال بخدمة الإحصائيات."}finally{statsBusy=false}
+        }
+        function scheduleStats(){clearTimeout(statsTimer);statsTimer=setTimeout(stats,500)}
+        refreshStats&&refreshStats.addEventListener("click",stats);p.addEventListener("change",stats);p.addEventListener("blur",stats);p.addEventListener("input",scheduleStats);p.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();stats()}});targetInputs().forEach(x=>x.addEventListener("change",setSendLabel));stats();setInterval(stats,30000);setSendLabel();
+        imageInput&&imageInput.addEventListener("change",()=>{const f=imageInput.files?.[0]||null;selectedImageFile=f;uploadedImageUrl="";showImagePreview(f);if(f&&f.size>MAX_CLIENT_IMAGE_BYTES){clearSelectedImage();imageMeta.textContent="الصورة أكبر من 5MB."}});
+        removeImage&&removeImage.addEventListener("click",clearSelectedImage);
         test.addEventListener("click",async()=>{
           if(!p.value.trim()){s.textContent="أدخل كلمة مرور الإدارة أولاً.";return}
-          test.disabled=true; test.textContent="جاري الاختبار...";
+          test.disabled=true;test.textContent="جارٍ الاختبار...";
           try{
-            const id="broadcast-test-"+crypto.randomUUID();
-            const r=await fetch("/api/broadcast",{method:"POST",headers:{"Content-Type":"application/json","X-Dolary-Admin-Password":p.value.trim()},body:JSON.stringify({title:"اختبار دولاري",body:"هذا إشعار تجريبي للتأكد من عمل نظام الإشعارات.",broadcastId:id}),cache:"no-store"});
-            const d=await r.json().catch(()=>({}));
-            s.textContent=r.ok&&d.ok ? "تم الاختبار. Android: "+d.androidSent+" | PWA: "+d.webSent+" | فشل: "+d.failed : "فشل الاختبار: "+(d.error||r.status);
-            await stats();
-          }catch(_){s.textContent="تعذر الاتصال بخدمة الإرسال."}
-          finally{test.disabled=false;test.textContent="إرسال تجريبي"}
+            const password=p.value.trim(),imageUrl=await uploadSelectedImage(password),target=selectedTarget(),url=notificationUrl.value.trim(),id="broadcast-test-"+crypto.randomUUID();
+            const payload={title:"اختبار دولاري",body:"هذا إشعار تجريبي للتأكد من عمل نظام الإشعارات.",target,imageUrl,url,broadcastId:id};
+            const r=await fetch("/api/broadcast",{method:"POST",headers:{"Content-Type":"application/json","X-Dolary-Admin-Password":password},body:JSON.stringify(payload),cache:"no-store"});const d=await r.json().catch(()=>({}));
+            s.textContent=r.ok&&d.ok?("تم الاختبار.\nالجمهور: "+targetLabel(target)+(imageUrl?" | مع صورة":" | بدون صورة")+"\nAndroid: "+(d.androidSent||0)+" | PWA: "+(d.webSent||0)+" | فشل: "+(d.failed||0)+" | محذوف: "+((d.androidRemoved||0)+(d.webRemoved||0))+"\nBroadcast ID: "+(d.broadcastId||id)):"فشل الاختبار: "+(d.error||r.status);await stats();
+          }catch(e){s.textContent="فشل الاختبار: "+(e.message||"خطأ غير معروف")}finally{test.disabled=false;test.textContent="إرسال تجريبي"}
         });
-                send.addEventListener("click",async(e)=>{
-          e.preventDefault();
-          send.disabled=true;
-          send.textContent="جاري الإرسال...";
-          s.textContent="جاري الإرسال...";
-          const password=p.value.trim(),title=t.value.trim(),body=b.value.trim();
-          if(!password||!title||!body){
-            s.textContent="أكمل كلمة المرور والعنوان والنص.";
-            send.disabled=false;
-            send.textContent="إرسال الإشعار للجميع";
-            return;
-          }
+        form.addEventListener("submit",async e=>{
+          e.preventDefault();if(send.disabled)return;send.disabled=true;send.textContent="جارٍ الإرسال...";s.textContent="جاري الإرسال...";
+          const password=p.value.trim(),title=t.value.trim(),body=b.value.trim(),target=selectedTarget(),url=notificationUrl.value.trim();if(!password||!title||!body){s.textContent="أكمل كلمة المرور والعنوان والنص.";send.disabled=false;setSendLabel();return}
           try{
-            let pending=null;
-            try { pending=JSON.parse(sessionStorage.getItem("dolary_pending_broadcast")||"null"); } catch (_) {}
-            if(!pending || pending.title!==title || pending.body!==body || !pending.id){
-              pending={id:"broadcast-"+crypto.randomUUID(),title,body};
-              try { sessionStorage.setItem("dolary_pending_broadcast",JSON.stringify(pending)); } catch (_) {}
-            }
-            const r=await fetch("/api/broadcast",{method:"POST",headers:{"Content-Type":"application/json","X-Dolary-Admin-Password":password},body:JSON.stringify({title,body,broadcastId:pending.id}),cache:"no-store"});
-            const d=await r.json().catch(()=>({}));
-            if(r.status===401){s.textContent="كلمة مرور الإدارة غير صحيحة.";return}
-            if(!r.ok||!d.ok){s.textContent="فشل الإرسال: "+(d.error||r.status);return}
-            try {
-              sessionStorage.setItem("dolary_admin_password",password);
-              sessionStorage.removeItem("dolary_pending_broadcast");
-            } catch (_) {}
-            s.textContent="تم الإرسال بنجاح.\nBroadcast ID: "+(d.broadcastId||pending.id)+"\nAndroid: "+d.androidSent+"\niPhone/Web Push: "+d.webSent+"\nغير صالحة وحُذفت: "+(d.androidRemoved+d.webRemoved);
-            b.value="";
-          }catch(e){s.textContent="تعذر الاتصال بالـWorker."}
-          finally{send.disabled=false;send.textContent="إرسال الإشعار للجميع"}
+            const imageUrl=await uploadSelectedImage(password);let pending=readPending();
+            if(!pending||pending.title!==title||pending.body!==body||pending.target!==target||String(pending.url||"")!==url||String(pending.imageUrl||"")!==imageUrl){pending={id:"broadcast-"+crypto.randomUUID(),title,body,target,url,imageUrl};savePending(pending)}
+            const r=await fetch("/api/broadcast",{method:"POST",headers:{"Content-Type":"application/json","X-Dolary-Admin-Password":password},body:JSON.stringify({title,body,target,imageUrl,url,broadcastId:pending.id}),cache:"no-store"});const d=await r.json().catch(()=>({}));
+            if(r.status===401){s.textContent="كلمة مرور الإدارة غير صحيحة.";return}if(!r.ok||!d.ok){s.textContent="فشل الإرسال: "+(d.error||r.status);return}
+            try{sessionStorage.setItem("dolary_admin_password",password)}catch(_){ }clearPending();
+            s.textContent="تم الإرسال بنجاح.\nالجمهور: "+targetLabel(target)+"\n"+(target==="all"?"Android: "+d.androidSent+"\nPWA: "+d.webSent+"\nالفاشلة: "+d.failed+"\nالمحذوفة: "+((d.androidRemoved||0)+(d.webRemoved||0)):"المرسل: "+(target==="android"?(d.androidSent||0):(d.webSent||0))+"\nالفاشل: "+(d.failed||0)+"\nالمحذوف: "+((d.androidRemoved||0)+(d.webRemoved||0)))+"\n"+(imageUrl?"الصورة: مرفقة":"الصورة: بدون صورة")+"\nBroadcast ID: "+(d.broadcastId||pending.id);b.value="";clearSelectedImage();await stats();
+          }catch(e){s.textContent="تعذر الإرسال: "+(e.message||"خطأ غير معروف")}finally{send.disabled=false;setSendLabel()}
         });
       })();
     </script><script src="https://aehamtech.top/dolary/admin-commercial.js?v=5"></script></body></html>`, {headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
@@ -1090,11 +1253,14 @@ async function api(request, env) {
     const password = String(form.get("password") || "");
     const title = String(form.get("title") || "");
     const body = String(form.get("body") || "");
+    const target = String(form.get("target") || "all").trim().toLowerCase();
+    const imageUrl = String(form.get("imageUrl") || "").trim();
+    const urlValue = String(form.get("url") || "").trim();
     const broadcastId = cleanBroadcastId(form.get("broadcastId")) || newBroadcastId();
     const internal = new Request(new URL("/api/broadcast", request.url), {
       method:"POST",
       headers:{"Content-Type":"application/json","X-Dolary-Admin-Password":password},
-      body:JSON.stringify({title,body,broadcastId})
+      body:JSON.stringify({title,body,target,imageUrl,url:urlValue,broadcastId})
     });
     const result = await api(internal, env);
     const data = await result.text();
@@ -1104,7 +1270,7 @@ async function api(request, env) {
       ? "تم الإرسال بنجاح"
       : "فشل الإرسال: "+(parsed.error || result.status);
     const detail = result.ok && parsed.ok
-      ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0;text-align:right"><div style="background:#22232b;padding:14px;border-radius:14px"><small>Android</small><br><b style="font-size:24px">'+(parsed.androidSent ?? 0)+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>iPhone / Web Push</small><br><b style="font-size:24px">'+(parsed.webSent ?? 0)+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>الفاشلة</small><br><b style="font-size:24px">'+(parsed.failed ?? 0)+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>المحذوفة</small><br><b style="font-size:24px">'+((parsed.androidRemoved ?? 0)+(parsed.webRemoved ?? 0))+'</b></div></div>'
+      ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0;text-align:right"><div style="background:#22232b;padding:14px;border-radius:14px"><small>الجمهور</small><br><b>'+String(parsed.target || "all")+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>الصورة</small><br><b>'+(parsed.hasImage ? 'مع صورة' : 'بدون صورة')+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>Android</small><br><b style="font-size:24px">'+(parsed.androidSent ?? 0)+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>PWA</small><br><b style="font-size:24px">'+(parsed.webSent ?? 0)+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>الفاشلة</small><br><b style="font-size:24px">'+(parsed.failed ?? 0)+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>المحذوفة</small><br><b style="font-size:24px">'+((parsed.androidRemoved ?? 0)+(parsed.webRemoved ?? 0))+'</b></div></div>'
         +(parsed.failureDetails?.length ? '<div style="margin-top:16px;text-align:right;background:#111217;padding:14px;border-radius:14px"><b>تفاصيل الفشل</b><pre style="white-space:pre-wrap;font-size:12px;direction:ltr;text-align:left;max-height:260px;overflow:auto">'+parsed.failureDetails.map(x=>String(x.kind)+' | HTTP '+String(x.status ?? '-')+' | '+String(x.detail || '')).join('\\n')+'</pre></div>' : '')
       : "";
     return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>دولاري</title><body dir="rtl" style="font-family:system-ui;background:#0b0b0f;color:white;display:grid;place-items:center;min-height:100vh;margin:0;padding:20px"><div style="background:#17171d;padding:28px;border-radius:20px;text-align:center;max-width:520px;width:100%"><h2>'+msg+'</h2>'+detail+'<p><a href="/admin" style="color:white">العودة للوحة الإشعار</a></p></div></body>', {status:200,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
@@ -1124,38 +1290,85 @@ async function api(request, env) {
     const message = String(body && (body.body ?? body.message) || "").trim().slice(0, 1000);
     if (!title || !message) return json({ ok: false, error: "title_and_body_required" }, 400, origin, env);
 
+    const target = normalizeBroadcastTarget(body && body.target);
+    if (!target) return json({ ok: false, error: "invalid_target" }, 400, origin, env);
+
+    const broadcastUrl = normalizeBroadcastUrl(body && body.url, env, requestUrl);
+    if (!broadcastUrl) return json({ ok: false, error: "invalid_url" }, 400, origin, env);
+
+    const imageUrl = normalizeNotificationImageUrl(body && body.imageUrl, requestUrl);
+    if (imageUrl === null) return json({ ok: false, error: "invalid_image_url" }, 400, origin, env);
+
     const requestedBroadcastId =
       cleanBroadcastId(body && (body.broadcastId ?? body.notificationId)) || newBroadcastId();
     const broadcastKey = BROADCAST_PREFIX + requestedBroadcastId;
     let broadcastRecord = await env.PUSH_STORE.get(broadcastKey, "json");
-    if (!broadcastRecord) {
+
+    if (broadcastRecord) {
+      const storedTarget = normalizeBroadcastTarget(broadcastRecord.target) || "all";
+      const storedImageUrl = String(broadcastRecord.imageUrl || "");
+      const storedUrl = String(broadcastRecord.url || defaultBroadcastUrl(env));
+      if (String(broadcastRecord.title || "") !== title ||
+          String(broadcastRecord.body || "") !== message ||
+          storedTarget !== target ||
+          storedImageUrl !== imageUrl ||
+          storedUrl !== broadcastUrl) {
+        return json({ ok: false, error: "broadcast_immutable", broadcastId: requestedBroadcastId }, 409, origin, env);
+      }
+      broadcastRecord.target = storedTarget;
+      broadcastRecord.imageUrl = storedImageUrl;
+      broadcastRecord.url = storedUrl;
+    } else {
       broadcastRecord = {
         id: requestedBroadcastId,
         title,
         body: message,
-        url: (env.APP_URL || "https://aehamtech.top/dolary/") + "?pwa-notifications=1#pwa-notifications",
-        createdAt: new Date().toISOString()
+        target,
+        imageUrl,
+        url: broadcastUrl,
+        createdAt: new Date().toISOString(),
+        completedAt: null,
+        webSent: 0,
+        androidSent: 0,
+        webRemoved: 0,
+        androidRemoved: 0,
+        failed: 0,
+        failureDetails: []
       };
       await env.PUSH_STORE.put(broadcastKey, JSON.stringify(broadcastRecord));
     }
+
     const notification = {
       title: broadcastRecord.title,
       body: broadcastRecord.body,
       url: broadcastRecord.url,
+      broadcastId: broadcastRecord.id,
+      notificationId: broadcastRecord.id,
       id: broadcastRecord.id,
-      broadcastId: broadcastRecord.id
+      imageUrl: String(broadcastRecord.imageUrl || ""),
+      type: "broadcast"
     };
 
-    const webListed = await env.PUSH_STORE.list({ prefix: SUB_PREFIX, limit: MAX_LIST_SIZE });
-    const androidListed = await env.PUSH_STORE.list({ prefix: ANDROID_PREFIX, limit: MAX_ANDROID_LIST_SIZE });
-    let webSent = 0, webRemoved = 0, androidSent = 0, androidRemoved = 0, failed = 0;
-    const failureDetails = [];
+    const webListed = target === "android"
+      ? { keys: [] }
+      : await env.PUSH_STORE.list({ prefix: SUB_PREFIX, limit: MAX_LIST_SIZE });
+    const androidListed = target === "pwa"
+      ? { keys: [] }
+      : await env.PUSH_STORE.list({ prefix: ANDROID_PREFIX, limit: MAX_ANDROID_LIST_SIZE });
+
+    let webSent = Number(broadcastRecord.webSent || 0);
+    let webRemoved = Number(broadcastRecord.webRemoved || 0);
+    let androidSent = Number(broadcastRecord.androidSent || 0);
+    let androidRemoved = Number(broadcastRecord.androidRemoved || 0);
+    let failed = Number(broadcastRecord.failed || 0);
+    const failureDetails = Array.isArray(broadcastRecord.failureDetails) ? broadcastRecord.failureDetails.slice(-40) : [];
     async function recordFailure(kind, key, result, error = null) {
       let detail = error ? String(error?.message || error || "unknown_error").slice(0, 300) : "";
       if (!error) {
         try { detail = (await result.text()).slice(0, 300); } catch (_) { detail = "no_response_body"; }
       }
-      failureDetails.push({ kind, key, status: result?.status ?? null, detail });
+      failureDetails.push({ kind, key, status: result?.status ?? null, detail, at: new Date().toISOString() });
+      if (failureDetails.length > 40) failureDetails.splice(0, failureDetails.length - 40);
     }
 
     for (const item of webListed.keys) {
@@ -1186,7 +1399,13 @@ async function api(request, env) {
       }
     }
 
-    if (env.FCM_SERVICE_ACCOUNT_JSON && androidListed.keys.length) {
+    if (androidListed.keys.length) {
+      if (!env.FCM_SERVICE_ACCOUNT_JSON) {
+        failed += androidListed.keys.length;
+        for (const item of androidListed.keys) {
+          failureDetails.push({ kind: "android", key: item.name, status: null, detail: "android_push_not_configured", at: new Date().toISOString() });
+        }
+      } else {
       try {
         const auth = await fcmAccessToken(env);
         for (let i = 0; i < androidListed.keys.length; i += 20) {
@@ -1233,22 +1452,28 @@ async function api(request, env) {
       } catch (_) {
         failed += androidListed.keys.length;
       }
+      }
     }
 
     broadcastRecord.completedAt = new Date().toISOString();
     broadcastRecord.webSent = webSent;
     broadcastRecord.androidSent = androidSent;
     broadcastRecord.webRemoved = webRemoved;
+    broadcastRecord.androidRemoved = androidRemoved;
     broadcastRecord.failed = failed;
-    broadcastRecord.failureDetails = failureDetails.slice(0, 20);
+    broadcastRecord.target = target;
+    broadcastRecord.imageUrl = notification.imageUrl;
+    broadcastRecord.url = notification.url;
+    broadcastRecord.failureDetails = failureDetails.slice(-40);
     await env.PUSH_STORE.put(broadcastKey, JSON.stringify(broadcastRecord));
     return json({
-      ok: true, webSent, androidSent, webRemoved, androidRemoved, failed,
+      ok: true, target, hasImage: Boolean(notification.imageUrl),
+      webSent, androidSent, webRemoved, androidRemoved, failed,
       totalTargets: webListed.keys.length + androidListed.keys.length,
       attempted: webSent + androidSent + webRemoved + androidRemoved + failed,
       androidPushReady: Boolean(env.FCM_SERVICE_ACCOUNT_JSON),
       broadcastId: notification.broadcastId,
-      failureDetails: failureDetails.slice(0, 20)
+      failureDetails: failureDetails.slice(-40)
     }, 200, origin, env);
   }
 

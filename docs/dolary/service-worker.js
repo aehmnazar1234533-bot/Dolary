@@ -1,6 +1,8 @@
 'use strict';
-const CACHE_NAME = "dolary-pwa-brand-33";
+const CACHE_NAME = "dolary-pwa-brand-34";
 const APP_SHELL = './';
+const DOLARY_PUSH_API_ORIGIN = 'https://dolary.aehmnazar-1234533.workers.dev';
+const NOTIFICATION_IMAGE_PATH = /^\/api\/admin\/notification-image\/[a-f0-9-]{36}\.(jpg|png|webp)$/i;
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -17,6 +19,7 @@ self.addEventListener('install', event => {
     await cache.add(new Request('./branding/dolary-master.svg?v=brand', { cache: 'reload' }));
     await cache.add(new Request('./pwa-icon-192.png?v=brand-2', { cache: 'reload' }));
     await cache.add(new Request('./pwa-icon-512.png?v=brand-2', { cache: 'reload' }));
+    await self.skipWaiting();
     await cache.add(new Request('./branding/dolary-visual.png?v=brand', { cache: 'reload' }));
     await cache.add(new Request('./dolary-512.webp?v=brand-20', { cache: 'reload' }));
     await cache.add(new Request('./dolary-notification.png', { cache: 'reload' }));
@@ -125,11 +128,14 @@ self.addEventListener('push',event=>{ event.waitUntil((async()=>{ let data={}; t
   try{alreadySeen=!(await claimPushId(broadcastId));}catch(_){alreadySeen=false;}
   if(alreadySeen)return;
   const options={body:data.body||'لديك تنبيه جديد من دولاري.',icon:'./branding/dolary-master.svg?v=brand',badge:'./dolary-notification.png',tag:broadcastId,renotify:false,data:{url:data.url||new URL('./?pwa-notifications=1#pwa-notifications',self.location.href).href}};
-  const record={id:broadcastId,title:String(data.title||title),body:String(data.body||'لديك تنبيه جديد من دولاري.'),province:data.province?String(data.province):'',rate:Number.isFinite(Number(data.rate))?Number(data.rate):null,message:String(data.message||data.body||'تنبيه جديد من دولاري'),at:String(data.at||new Date().toISOString()),url:options.data.url};
-  try{await self.registration.showNotification(title,options);}catch(_){return;}
+  const rawImageUrl=typeof data.imageUrl==='string'?data.imageUrl.trim():'';
+  let imageUrl='';
+  if(rawImageUrl){try{const candidate=new URL(rawImageUrl,self.location.href);const trustedOrigin=candidate.origin===self.location.origin||candidate.origin===DOLARY_PUSH_API_ORIGIN;if((candidate.protocol==='https:'||candidate.protocol==='http:')&&trustedOrigin&&NOTIFICATION_IMAGE_PATH.test(candidate.pathname))imageUrl=candidate.href}catch(_){}}
+  if(imageUrl)options.image=imageUrl;
+  const record={id:broadcastId,title:String(data.title||title),body:String(data.body||'لديك تنبيه جديد من دولاري.'),province:data.province?String(data.province):'',rate:Number.isFinite(Number(data.rate))?Number(data.rate):null,message:String(data.message||data.body||'تنبيه جديد من دولاري'),at:String(data.at||new Date().toISOString()),url:options.data.url,imageUrl:imageUrl};
+  try{await self.registration.showNotification(title,options);}catch(_){if(options.image){try{const fallback={...options};delete fallback.image;await self.registration.showNotification(title,fallback)}catch(__){return}}else{return}}
   try{await changeBadgeCount(1);}catch(_){}
   try{await storePushHistory(record);}catch(_){}
-  try{const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of clients)client.postMessage({type:'DOLARY_PUSH_RECEIVED',record})}catch(_){}
- })() )});
+  try{const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of clients)client.postMessage({type:'DOLARY_PUSH_RECEIVED',record})}catch(_){} })() )});
 self.addEventListener('message',event=>{if(event.data&&event.data.type==='DOLARY_MARK_ALL_READ'){event.waitUntil((async()=>{const count=await changeBadgeCount(-999999),clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of clients)client.postMessage({type:'DOLARY_BADGE_CHANGED',count})})())}});
 self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const nextUnread=await changeBadgeCount(-1),windowsForBadge=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of windowsForBadge)client.postMessage({type:'DOLARY_BADGE_CHANGED',count:nextUnread});let target=new URL('./?pwa-notifications=1#pwa-notifications',self.location.href).href;try{const requested=event.notification.data&&event.notification.data.url;if(requested){const candidate=new URL(requested,self.location.href);if(candidate.origin===self.location.origin)target=candidate.href}}catch(_){} const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of windows){if('focus'in client){await client.focus();if('navigate'in client)await client.navigate(target);return}}if(self.clients.openWindow)await self.clients.openWindow(target)})())});
