@@ -8,11 +8,5 @@
         <item name="android:navigationBarColor">#09111E</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
-
-        <!-- Android 12+: keep startup visually seamless with the custom Dolary splash. -->
-        <item name="android:windowSplashScreenBackground">#09111E</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_system_transparent</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
-        <item name="android:windowSplashScreenAnimationDuration">1</item>
     </style>
 </resources>
