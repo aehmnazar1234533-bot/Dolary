@@ -1449,6 +1449,10 @@ async function api(request, env) {
           }
           syncNotificationImageSelection(file);
         };
+        if(imageInput){
+          imageInput.addEventListener("change",handleNotificationImageChange,false);
+          imageInput.addEventListener("input",handleNotificationImageChange,false);
+        }
         form.addEventListener("change",handleNotificationImageChange,true);
         form.addEventListener("input",handleNotificationImageChange,true);
         removeImage&&removeImage.addEventListener("click",clearSelectedImage);
