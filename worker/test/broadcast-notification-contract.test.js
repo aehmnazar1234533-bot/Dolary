@@ -75,6 +75,16 @@ test("Android broadcast images use bounded download and BigPictureStyle with tex
 });
 
 
+test("admin image picker captures mobile selections and tolerates empty MIME metadata", () => {
+  assert.match(worker, /function notificationImageType\(file\)/);
+  assert.match(worker, /if\(\\["image\\/jpeg","image\\/png","image\\/webp"\\]\.includes\(mime\)\)return mime/);
+  assert.match(worker, /if\(\\\\\.jpe\?g\$\/\.test\(name\)\)return "image\\/jpeg"/);
+  assert.match(worker, /\["change","input"\]\.forEach\(type=>imageInput\.addEventListener\(type/);
+  assert.match(worker, /window\.addEventListener\("focus",\(\)=>setTimeout\(syncNotificationImageSelection,0\)/);
+  assert.match(worker, /document\.addEventListener\("visibilitychange"/);
+  assert.match(worker, /imageMeta\.textContent="اختار JPG أو PNG أو WebP فقط\."/);
+});
+
 test("admin notification stats refresh replaces stale requests and has a bounded timeout", () => {
   const start = worker.indexOf("const STATS_TIMEOUT_MS=8000");
   const end = worker.indexOf("function scheduleStats()", start);
