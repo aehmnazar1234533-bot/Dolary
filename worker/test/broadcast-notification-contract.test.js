@@ -95,3 +95,12 @@ test("notification KV prefixes and delivery marker helper are defined at runtime
   assert.match(worker, /const MAX_LIST_SIZE = 1000/);
   assert.match(worker, /function deliveryKey\(broadcastId, recipientKey\)/);
 });
+
+
+test("admin notification stats refresh does not require AbortController", () => {
+  assert.match(worker, /const STATS_TIMEOUT_MS=8000/);
+  assert.match(worker, /Promise\.race\(\[responsePromise,controllerPromise\]\)/);
+  assert.match(worker, /const requestId=\+\+statsSequence/);
+  assert.doesNotMatch(worker, /new AbortController\(\)/);
+  assert.doesNotMatch(worker, /statsController\.abort\(\)/);
+});
