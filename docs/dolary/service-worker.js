@@ -12,12 +12,12 @@ self.addEventListener('install', event => {
     await cache.add(new Request('./calculator.js?v=4', { cache: 'reload' }));
     await cache.add(new Request('./pwa-push-config.js?v=3', { cache: 'reload' }));
     await cache.add(new Request('./pwa-push.js?v=12', { cache: 'reload' }));
-    await self.skipWaiting();
     await cache.add(new Request('./dolary-config.js?v=1', { cache: 'reload' }));
     await cache.add(new Request('./privacy_policy.html', { cache: 'reload' }));
     await cache.add(new Request('./branding/dolary-master.svg?v=brand', { cache: 'reload' }));
     await cache.add(new Request('./pwa-icon-192.png?v=brand-2', { cache: 'reload' }));
     await cache.add(new Request('./pwa-icon-512.png?v=brand-2', { cache: 'reload' }));
+    await self.skipWaiting();
     await cache.add(new Request('./branding/dolary-visual.png?v=brand', { cache: 'reload' }));
     await cache.add(new Request('./dolary-512.webp?v=brand-20', { cache: 'reload' }));
     await cache.add(new Request('./dolary-notification.png', { cache: 'reload' }));
@@ -130,7 +130,7 @@ self.addEventListener('push',event=>{ event.waitUntil((async()=>{ let data={}; t
   let imageUrl='';
   if(rawImageUrl){try{const candidate=new URL(rawImageUrl,self.location.href);if((candidate.protocol==='https:'||candidate.protocol==='http:')&&candidate.origin===self.location.origin)imageUrl=candidate.href}catch(_){}}
   if(imageUrl)options.image=imageUrl;
-  const record={id:broadcastId,title:String(data.title||title),body:String(data.body||'لديك إشعار جديد من دولاري.'),province:data.province?String(data.province):'',rate:Number.isFinite(Number(data.rate))?Number(data.rate):null,message:String(data.message||data.body||'تنبيه جديد من دولاري'),at:String(data.at||new Date().toISOString()),url:options.data.url,imageUrl:imageUrl};
+  const record={id:broadcastId,title:String(data.title||title),body:String(data.body||'لديك تنبيه جديد من دولاري.'),province:data.province?String(data.province):'',rate:Number.isFinite(Number(data.rate))?Number(data.rate):null,message:String(data.message||data.body||'تنبيه جديد من دولاري'),at:String(data.at||new Date().toISOString()),url:options.data.url,imageUrl:imageUrl};
   try{await self.registration.showNotification(title,options);}catch(_){if(options.image){try{const fallback={...options};delete fallback.image;await self.registration.showNotification(title,fallback)}catch(__){return}}else{return}}
   try{await changeBadgeCount(1);}catch(_){}
   try{await storePushHistory(record);}catch(_){}
