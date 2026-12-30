@@ -1452,7 +1452,6 @@ async function api(request, env) {
         form.addEventListener("change",handleNotificationImageChange,true);
         form.addEventListener("input",handleNotificationImageChange,true);
         removeImage&&removeImage.addEventListener("click",clearSelectedImage);
-        removeImage&&removeImage.addEventListener("click",clearSelectedImage);
         t.addEventListener("input",()=>updateNotificationLivePreview(selectedImageFile));b.addEventListener("input",()=>updateNotificationLivePreview(selectedImageFile));updateNotificationLivePreview(null);
         test.addEventListener("click",async()=>{
           if(!p.value.trim()){s.textContent="أدخل كلمة مرور الإدارة أولاً.";return}
