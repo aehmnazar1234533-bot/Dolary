@@ -1170,7 +1170,8 @@ async function api(request, env) {
         if(!form||!p||!t||!b||!s||!send||!test)return;
         try { p.value=sessionStorage.getItem("dolary_admin_password")||""; } catch (_) { p.value=""; }
         const MAX_CLIENT_IMAGE_BYTES=5*1024*1024;
-        let statsTimer=null,statsBusy=false,imageObjectUrl="",selectedImageFile=null,uploadedImageUrl="";
+        const STATS_TIMEOUT_MS=8000;
+        let statsTimer=null,statsController=null,statsSequence=0,imageObjectUrl="",selectedImageFile=null,uploadedImageUrl="";
         const targetInputs=()=>[...form.querySelectorAll('input[name="target"]')];
         const selectedTarget=()=>targetInputs().find(x=>x.checked)?.value||"all";
         const targetLabel=v=>v==="android"?"Android":v==="pwa"?"PWA":"الكل";
@@ -1208,16 +1209,34 @@ async function api(request, env) {
         function clearPending(){try{sessionStorage.removeItem("dolary_pending_broadcast")}catch(_){}}
         async function stats(){
           const password=p.value.trim();if(!password){history.textContent="اكتب كلمة مرور الإدارة حتى تظهر إحصائيات الأجهزة.";return}
-          if(statsBusy)return;statsBusy=true;history.textContent="جاري تحديث إحصائيات الأجهزة...";
+          const requestId=++statsSequence;
+          if(statsController){try{statsController.abort()}catch(_){}}
+          const controller=new AbortController();
+          statsController=controller;
+          const timeoutId=setTimeout(()=>controller.abort(),STATS_TIMEOUT_MS);
+          history.textContent="جاري تحديث إحصائيات الأجهزة...";
           try{
-            const r=await fetch("/api/admin/stats",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","X-Dolary-Admin-Password":password},body:JSON.stringify({password}),cache:"no-store"});const d=await r.json().catch(()=>({}));
+            const r=await fetch("/api/admin/stats",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","X-Dolary-Admin-Password":password},body:JSON.stringify({password}),cache:"no-store",signal:controller.signal});
+            const d=await r.json().catch(()=>({}));
+            if(requestId!==statsSequence)return;
             if(r.status===401||d.error==="admin_not_authorized"){history.textContent="كلمة مرور الإدارة غير صحيحة.";webCount.textContent="—";androidCount.textContent="—";lastSent.textContent="—";lastFailed.textContent="—";return}
             if(!r.ok||!d.ok){history.textContent="تعذر قراءة الإحصائيات ("+r.status+"): "+(d.error||"خطأ غير معروف");return}
+            try{sessionStorage.setItem("dolary_admin_password",password)}catch(_){}
             webCount.textContent=String(d.webSubscriptions??0);androidCount.textContent=String(d.androidSubscriptions??0);const x=d.lastBroadcast;lastSent.textContent=x?String((x.webSent||0)+(x.androidSent||0)):"—";lastFailed.textContent=x?String(x.failed||0):"—";
             history.textContent=x?"آخر إرسال: "+new Date(x.completedAt||x.createdAt).toLocaleString("ar-IQ")+"\nالجمهور: "+targetLabel(x.target||"all")+" | "+(x.imageUrl?"مع صورة":"بدون صورة")+"\nالناجحة: "+((x.webSent||0)+(x.androidSent||0))+" | الفاشلة: "+(x.failed||0)+" | المحذوفة: "+((x.webRemoved||0)+(x.androidRemoved||0))+"\nBroadcast ID: "+String(x.id||"—"):"لا توجد عمليات إرسال بعد.";
-          }catch(_){history.textContent="تعذر الاتصال بخدمة الإحصائيات."}finally{statsBusy=false}
+          }catch(error){
+            if(requestId!==statsSequence)return;
+            if(error?.name==="AbortError"){
+              history.textContent="تعذر تحديث الإحصائيات خلال 8 ثوانٍ. اضغط «تحديث إحصائيات الأجهزة» للمحاولة مرة أخرى.";
+            }else{
+              history.textContent="تعذر الاتصال بخدمة الإحصائيات.";
+            }
+          }finally{
+            clearTimeout(timeoutId);
+            if(statsController===controller)statsController=null;
+          }
         }
-        function scheduleStats(){clearTimeout(statsTimer);statsTimer=setTimeout(stats,500)}
+        function scheduleStats(){clearTimeout(statsTimer);statsTimer=setTimeout(stats,250)}
         refreshStats&&refreshStats.addEventListener("click",stats);p.addEventListener("change",stats);p.addEventListener("blur",stats);p.addEventListener("input",scheduleStats);p.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();stats()}});targetInputs().forEach(x=>x.addEventListener("change",setSendLabel));stats();setInterval(stats,30000);setSendLabel();
         imageInput&&imageInput.addEventListener("change",()=>{const f=imageInput.files?.[0]||null;selectedImageFile=f;uploadedImageUrl="";showImagePreview(f);if(f&&f.size>MAX_CLIENT_IMAGE_BYTES){clearSelectedImage();imageMeta.textContent="الصورة أكبر من 5MB."}});
         removeImage&&removeImage.addEventListener("click",clearSelectedImage);
