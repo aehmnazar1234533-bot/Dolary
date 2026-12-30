@@ -171,9 +171,20 @@ async function exchangeAccessToken(env) {
 }
 
 export async function fcmAccessToken(env, { force = false } = {}) {
+  const serviceAccount = await getServiceAccount(env);
+  const configuredProject = String(env?.FIREBASE_ANDROID_PROJECT_ID || "").trim();
+  if (configuredProject && serviceAccount.projectId !== configuredProject) {
+    throw fcmError("project_mismatch");
+  }
+
   if (accessTokenPromise) return accessTokenPromise;
 
-  if (!force && accessTokenCache && accessTokenCache.expiresAt > Date.now() + TOKEN_REFRESH_SKEW_MS) {
+  if (
+    !force &&
+    accessTokenCache &&
+    accessTokenCache.projectId === serviceAccount.projectId &&
+    accessTokenCache.expiresAt > Date.now() + TOKEN_REFRESH_SKEW_MS
+  ) {
     return accessTokenCache;
   }
 
@@ -241,9 +252,15 @@ export async function classifyFcmResponse(response) {
     String(item?.["@type"] || "").includes("google.firebase.fcm.v1.FcmError")
   );
   const errorCode = String(fcmDetail?.errorCode || "").trim();
+  const tokenFieldViolation = details.some(item =>
+    String(item?.["@type"] || "").includes("google.rpc.BadRequest") &&
+    Array.isArray(item?.fieldViolations) &&
+    item.fieldViolations.some(field => String(field?.field || "") === "message.token")
+  );
   const tokenInvalid =
     errorCode === "UNREGISTERED" ||
-    (errorCode === "INVALID_ARGUMENT" && Boolean(fcmDetail));
+    (errorCode === "INVALID_ARGUMENT" && Boolean(fcmDetail)) ||
+    (statusName === "INVALID_ARGUMENT" && tokenFieldViolation);
 
   const detail = errorCode || statusName || ("HTTP_" + response.status);
 
