@@ -45,6 +45,17 @@ function newBroadcastId() {
   return "broadcast-" + crypto.randomUUID();
 }
 
+function deliveryKey(broadcastId, recipientKey) {
+  return DELIVERY_PREFIX + broadcastId + ":" + recipientKey.replace(/[^A-Za-z0-9._:-]/g, "_");
+}
+
+const SUB_PREFIX = "sub:";
+const ANDROID_PREFIX = "android:";
+const BROADCAST_PREFIX = "broadcast:";
+const DELIVERY_PREFIX = "delivery:";
+const MAX_ANDROID_LIST_SIZE = 1000;
+const MAX_LIST_SIZE = 1000;
+
 const BROADCAST_TARGETS = new Set(["all", "android", "pwa"]);
 const NOTIFICATION_IMAGE_PREFIX = "notifications/";
 const NOTIFICATION_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
