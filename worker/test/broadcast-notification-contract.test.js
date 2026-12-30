@@ -73,3 +73,14 @@ test("Android broadcast images use bounded download and BigPictureStyle with tex
   assert.match(android, /setSmallIcon\(R\.drawable\.ic_notification_dolary\)/);
   assert.match(android, /put\("imageUrl", sanitizeImageUrl\(imageUrl\)\)/);
 });
+
+
+test("admin notification stats refresh replaces stale requests and has a bounded timeout", () => {
+  assert.match(worker, /const STATS_TIMEOUT_MS=8000/);
+  assert.match(worker, /const requestId=\+\+statsSequence/);
+  assert.match(worker, /statsController\.abort\(\)/);
+  assert.match(worker, /setTimeout\(\(\)=>controller\.abort\(\),STATS_TIMEOUT_MS\)/);
+  assert.match(worker, /signal:controller\.signal/);
+  assert.doesNotMatch(worker, /let statsTimer=null,statsBusy=false/);
+  assert.match(worker, /sessionStorage\.setItem\("dolary_admin_password",password\)/);
+});
