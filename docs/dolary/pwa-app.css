@@ -1,7 +1,7 @@
 
 .pwa-only{display:none}
-html.pwa-mode{background:#080d1b}
-html.pwa-mode body{min-height:100vh;min-height:100svh;background:#080d1b!important;overflow-x:hidden}
+html.pwa-mode{background:#09111E}
+html.pwa-mode body{min-height:100vh;min-height:100svh;background:#09111E!important;overflow-x:hidden}
 html.pwa-calculator-locked,html.pwa-calculator-locked body{overflow:hidden!important;overscroll-behavior:none!important;touch-action:none!important}
 html.pwa-mode body>header.nav,
 html.pwa-mode body>main,
@@ -21,7 +21,7 @@ html.pwa-mode #pwaApp{display:block!important}
 @keyframes pwaSpin{to{transform:rotate(360deg)}}
 .pwa-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:#e44b60;color:#fff;border:2px solid #091222;display:none;align-items:center;justify-content:center;font-size:9px;font-weight:900;line-height:1;box-shadow:0 3px 9px rgba(228,75,96,.35)}
 .pwa-badge.show{display:flex}.pwa-bell.has-unread svg{animation:pwaBellPulse 1.9s ease-in-out infinite}
-.pwa-launch-splash{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:#080d1b;opacity:1;pointer-events:auto;overflow:hidden;isolation:isolate}
+.pwa-launch-splash{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:#09111E;opacity:1;pointer-events:auto;overflow:hidden;isolation:isolate}
 .pwa-launch-splash::before{content:"";position:absolute;width:250px;height:250px;border-radius:50%;background:radial-gradient(circle,rgba(61,184,255,.16) 0,rgba(61,184,255,.05) 32%,rgba(61,184,255,0) 70%);filter:blur(8px);animation:pwaSplashGlow 1.1s ease-out both}
 .pwa-launch-splash::after{content:"";position:absolute;width:180px;height:180px;border:1px solid rgba(103,232,249,.12);border-radius:50%;box-shadow:0 0 40px rgba(59,130,246,.10),inset 0 0 30px rgba(59,130,246,.06);animation:pwaSplashHalo 1.05s cubic-bezier(.22,.8,.24,1) both}
 .pwa-launch-splash-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;transform:translateY(2px);animation:pwaSplashIn .62s cubic-bezier(.22,.8,.24,1) both}
