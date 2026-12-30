@@ -1455,7 +1455,7 @@ async function api(request, env) {
             const password=p.value.trim(),imageUrl=await uploadSelectedImage(password),target=selectedTarget(),url=notificationUrl.value.trim(),id="broadcast-test-"+crypto.randomUUID();
             const payload={title:"اختبار دولاري",body:"هذا إشعار تجريبي للتأكد من عمل نظام الإشعارات.",target,imageUrl,url,broadcastId:id};
             const r=await fetch("/api/broadcast",{method:"POST",headers:{"Content-Type":"application/json","X-Dolary-Admin-Password":password},body:JSON.stringify(payload),cache:"no-store"});const d=await r.json().catch(()=>({}));
-            s.textContent=r.ok&&d.ok?("تم الاختبار.\nالجمهور: "+targetLabel(target)+(imageUrl?" | مع صورة":" | بدون صورة")+"\nAndroid: "+(d.androidSent||0)+" | PWA: "+(d.webSent||0)+" | فشل: "+(d.failed||0)+" | محذوف: "+((d.androidRemoved||0)+(d.webRemoved||0))+"\nBroadcast ID: "+(d.broadcastId||id)):"فشل الاختبار: "+(d.error||r.status);await stats();
+            s.textContent=r.ok&&d.ok?("تم الاختبار. | الجمهور: "+targetLabel(target)+(imageUrl?" | مع صورة":" | بدون صورة")+" | Android: "+(d.androidSent||0)+" | PWA: "+(d.webSent||0)+" | فشل: "+(d.failed||0)+" | محذوف: "+((d.androidRemoved||0)+(d.webRemoved||0))+" | Broadcast ID: "+(d.broadcastId||id)):"فشل الاختبار: "+(d.error||r.status);await stats();
           }catch(e){s.textContent=e?.code==="IMAGE_UPLOAD_FAILED"?"تعذر رفع صورة الإشعار، لم يتم إرسال الإشعار.":"فشل الاختبار: "+(e.message||"خطأ غير معروف")}finally{test.disabled=false;test.textContent="إرسال تجريبي"}
         });
         form.addEventListener("submit",async e=>{
@@ -1467,7 +1467,7 @@ async function api(request, env) {
             const r=await fetch("/api/broadcast",{method:"POST",headers:{"Content-Type":"application/json","X-Dolary-Admin-Password":password},body:JSON.stringify({title,body,target,imageUrl,url,broadcastId:pending.id}),cache:"no-store"});const d=await r.json().catch(()=>({}));
             if(r.status===401){s.textContent="كلمة مرور الإدارة غير صحيحة.";return}if(!r.ok||!d.ok){s.textContent="فشل الإرسال: "+(d.error||r.status);return}
             try{sessionStorage.setItem("dolary_admin_password",password)}catch(_){ }clearPending();
-            s.textContent="تم الإرسال بنجاح.\nالجمهور: "+targetLabel(target)+"\n"+(target==="all"?"Android: "+d.androidSent+"\nPWA: "+d.webSent+"\nالفاشلة: "+d.failed+"\nالمحذوفة: "+((d.androidRemoved||0)+(d.webRemoved||0)):"المرسل: "+(target==="android"?(d.androidSent||0):(d.webSent||0))+"\nالفاشل: "+(d.failed||0)+"\nالمحذوف: "+((d.androidRemoved||0)+(d.webRemoved||0)))+"\n"+(imageUrl?"الصورة: مرفقة":"الصورة: بدون صورة")+"\nBroadcast ID: "+(d.broadcastId||pending.id);b.value="";clearSelectedImage();await stats();
+            s.textContent="تم الإرسال بنجاح. | الجمهور: "+targetLabel(target)+" | "+(target==="all"?"Android: "+d.androidSent+" | PWA: "+d.webSent+" | الفاشلة: "+d.failed+" | المحذوفة: "+((d.androidRemoved||0)+(d.webRemoved||0)):"المرسل: "+(target==="android"?(d.androidSent||0):(d.webSent||0))+" | الفاشل: "+(d.failed||0)+" | المحذوف: "+((d.androidRemoved||0)+(d.webRemoved||0)))+" | "+(imageUrl?"الصورة: مرفقة":"الصورة: بدون صورة")+" | Broadcast ID: "+(d.broadcastId||pending.id);b.value="";clearSelectedImage();await stats();
           }catch(e){s.textContent=e?.code==="IMAGE_UPLOAD_FAILED"?"تعذر رفع صورة الإشعار، لم يتم إرسال الإشعار.":"تعذر الإرسال: "+(e.message||"خطأ غير معروف")}finally{send.disabled=false;setSendLabel()}
         });
       })();
