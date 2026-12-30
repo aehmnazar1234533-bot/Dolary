@@ -1303,12 +1303,17 @@ async function api(request, env) {
           return [file.name||"",file.size||0,file.lastModified||0,String(file.type||"").toLowerCase()].join("\u0000");
         }
         function showImagePreview(file){
-          if(imageObjectUrl){URL.revokeObjectURL(imageObjectUrl);imageObjectUrl="";}
+          if(imageObjectUrl){try{URL.revokeObjectURL(imageObjectUrl)}catch(_){ }imageObjectUrl="";}
           if(!file){imagePreviewWrap.classList.add("hidden");imagePreview.removeAttribute("src");imageMeta.textContent="لم يتم اختيار صورة.";return;}
-          imageObjectUrl=URL.createObjectURL(file);
-          imagePreview.src=imageObjectUrl;
-          imagePreviewWrap.classList.remove("hidden");
           imageMeta.textContent="تم اختيار الصورة: "+file.name+" — "+Math.max(1,Math.round(file.size/1024))+"KB";
+          try{
+            imageObjectUrl=URL.createObjectURL(file);
+            imagePreview.src=imageObjectUrl;
+            imagePreviewWrap.classList.remove("hidden");
+          }catch(_){
+            imagePreview.removeAttribute("src");
+            imagePreviewWrap.classList.add("hidden");
+          }
         }
         function notificationImageType(file){
           const mime=String(file?.type||"").toLowerCase();
@@ -1331,7 +1336,9 @@ async function api(request, env) {
           else if(signature.length>=3&&signature[0]===0xFF&&signature[1]===0xD8&&signature[2]===0xFF)detected="image/jpeg";
           else if(signature.length>=12&&signature[0]===0x52&&signature[1]===0x49&&signature[2]===0x46&&signature[3]===0x46&&signature[8]===0x57&&signature[9]===0x45&&signature[10]===0x42&&signature[11]===0x50)detected="image/webp";
           if(detected!==type)throw new Error("محتوى الصورة لا يطابق نوع الملف.");
-          if(file.size<=2*1024*1024)return file;
+          if(file.size<=2*1024*1024){
+            return file.type===type?file:new File([file],file.name,{type,lastModified:file.lastModified||Date.now()});
+          }
           try{
             const image=await new Promise((resolve,reject)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(u);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(u);reject(new Error("تعذر قراءة الصورة."))};img.src=u});
             const maxSide=1600,iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height,scale=Math.min(1,maxSide/Math.max(iw,ih));
@@ -1434,11 +1441,20 @@ async function api(request, env) {
         if(imageInput){
           const captureNotificationImageSelection=event=>{
             const file=event?.currentTarget?.files?.[0]||event?.target?.files?.[0]||imageInput.files?.[0]||null;
-            if(file)syncNotificationImageSelection(file);
+            if(file){syncNotificationImageSelection(file);return;}
+            setTimeout(()=>syncNotificationImageSelection(imageInput.files?.[0]||null),0);
+            setTimeout(()=>syncNotificationImageSelection(imageInput.files?.[0]||null),200);
+            setTimeout(()=>syncNotificationImageSelection(imageInput.files?.[0]||null),700);
           };
           ["change","input"].forEach(type=>imageInput.addEventListener(type,captureNotificationImageSelection));
-          window.addEventListener("focus",()=>syncNotificationImageSelection(imageInput.files?.[0]||null),{passive:true});
-          document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncNotificationImageSelection(imageInput.files?.[0]||null)});
+          const recoverNotificationImageSelection=()=> {
+            if(document.hidden)return;
+            syncNotificationImageSelection(imageInput.files?.[0]||null);
+            setTimeout(()=>syncNotificationImageSelection(imageInput.files?.[0]||null),150);
+            setTimeout(()=>syncNotificationImageSelection(imageInput.files?.[0]||null),500);
+          };
+          window.addEventListener("focus",recoverNotificationImageSelection,{passive:true});
+          document.addEventListener("visibilitychange",()=>{if(!document.hidden)recoverNotificationImageSelection()});
         }
         removeImage&&removeImage.addEventListener("click",clearSelectedImage);
         test.addEventListener("click",async()=>{
