@@ -15,14 +15,14 @@ test("PWA supports developer config and preview", () => {
 });
 
 test("PWA service worker caches the live PWA asset versions", () => {
-  assert.ok(indexHtml.includes("./pwa-app.js?v=68"));
-  assert.ok(serviceWorker.includes("dolary-pwa-brand-32"));
-  assert.ok(serviceWorker.includes("./pwa-app.js?v=68"));
-  assert.ok(indexHtml.includes("./pwa-app.css?v=27"));
+  assert.ok(indexHtml.includes("./pwa-app.js?v=70"));
+  assert.ok(serviceWorker.includes("dolary-pwa-brand-35"));
+  assert.ok(serviceWorker.includes("./pwa-app.js?v=70"));
+  assert.ok(indexHtml.includes("./pwa-app.css?v=29"));
   assert.ok(indexHtml.includes("./calculator.js?v=4"));
   assert.ok(indexHtml.includes("./pwa-push-config.js?v=3"));
   assert.ok(indexHtml.includes("./pwa-push.js?v=12"));
-  assert.ok(serviceWorker.includes("./pwa-app.css?v=27"));
+  assert.ok(serviceWorker.includes("./pwa-app.css?v=28"));
   assert.ok(serviceWorker.includes("./calculator.js?v=4"));
   assert.ok(serviceWorker.includes("./pwa-push-config.js?v=3"));
   assert.ok(serviceWorker.includes("./pwa-push.js?v=12"));
@@ -38,7 +38,7 @@ test("PWA service worker caches the live PWA asset versions", () => {
   assert.ok(manifest.includes('"type": "image/png"'));
   assert.ok(serviceWorker.includes("./pwa-icon-192.png?v=brand-2"));
   assert.ok(serviceWorker.includes("./pwa-icon-512.png?v=brand-2"));
-  assert.ok(indexHtml.includes("./manifest.webmanifest?v=launch-4"));
+  assert.ok(indexHtml.includes("./manifest.webmanifest?v=launch-5"));
   assert.ok(indexHtml.includes("./service-worker.js?v=25"));
   assert.ok(pwaApp.includes('pwa-launch-splash-logo" src="./pwa-icon-192.png?v=brand-2"'));
   const launchStart=pwaApp.indexOf("Premium PWA launch screen:");
@@ -101,10 +101,9 @@ test("PWA province preference storage is resilient", () => {
   assert.ok(pwaApp.includes("var saved=null;try{saved=localStorage.getItem('dolary.pwaSelectedProvince.v1');}catch(_){}"));
 });
 
-test("PWA launch text remains visible with reduced motion", () => {
-  const reducedStart=fs.readFileSync(new URL("../../docs/dolary/pwa-app.css", import.meta.url), "utf8").indexOf("@media(prefers-reduced-motion:reduce)");
-  const css=fs.readFileSync(new URL("../../docs/dolary/pwa-app.css", import.meta.url), "utf8");
-  const reducedEnd=css.indexOf("@keyframes pwaBellPulse",reducedStart);
-  const block=css.slice(reducedStart,reducedEnd);
-  assert.ok(block.includes(".pwa-launch-splash-name,.pwa-launch-splash-subtitle{opacity:1;transform:none}"));
+test("PWA does not inject a second time-based launch overlay", () => {
+  assert.ok(!pwaApp.includes("var launchSplash=document.createElement('div')"));
+  assert.ok(!pwaApp.includes("var launchIn="));
+  assert.ok(!pwaApp.includes("var launchExit="));
+  assert.ok(pwaApp.includes("Do not add a second time-based splash"));
 });
