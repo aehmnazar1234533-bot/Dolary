@@ -940,8 +940,10 @@ async function api(request, env) {
     const webListed = await env.PUSH_STORE.list({ prefix: SUB_PREFIX, limit: MAX_LIST_SIZE });
     const androidListed = await env.PUSH_STORE.list({ prefix: ANDROID_PREFIX, limit: MAX_ANDROID_LIST_SIZE });
     const broadcasts = await env.PUSH_STORE.list({ prefix: BROADCAST_PREFIX, limit: 20 });
-    const items = [];
-    for (const item of broadcasts.keys) { const record = await env.PUSH_STORE.get(item.name, "json"); if (record) items.push(record); }
+    const items = (await Promise.all(broadcasts.keys.map(async (item) => {
+      const record = await env.PUSH_STORE.get(item.name, "json");
+      return record || null;
+    }))).filter(Boolean);
     items.sort((a,b) => String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
     return json({ ok: true, diagnostics: { adminPasswordConfigured: Boolean(env.ADMIN_PASSWORD), pushStoreConfigured: Boolean(env.PUSH_STORE), vapidConfigured: Boolean(env.VAPID_PRIVATE_KEY && env.VAPID_PUBLIC_KEY && env.VAPID_SUBJECT) }, webSubscriptions: webListed.keys.length, androidSubscriptions: androidListed.keys.length, totalSubscriptions: webListed.keys.length + androidListed.keys.length, lastBroadcast: items[0] || null, recentBroadcasts: items.slice(0, 10) }, 200, origin, env);
   }
