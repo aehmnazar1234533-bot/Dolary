@@ -11,14 +11,14 @@ const android = fs.readFileSync(path.join(here, "../../app/src/main/java/com/dol
 
 test("general broadcast target contract is restricted and defaults to all", () => {
   assert.match(worker, /const BROADCAST_TARGETS = new Set\(\["all", "android", "pwa"\]\)/);
-  assert.match(worker, /String\(value == null ? "all" : value\)/);
+  assert.match(worker, /String\(value == null \? "all" : value\)/);
   assert.match(worker, /error: "invalid_target"/);
   assert.match(worker, /target === "android"/);
   assert.match(worker, /target === "pwa"/);
 });
 
 test("broadcast payload and idempotency remain unified", () => {
-  assert.match(worker, /notificationId: notification\.broadcastId/);
+  assert.match(worker, /notificationId: broadcastRecord\.id/);
   assert.match(worker, /imageUrl: String\(broadcastRecord\.imageUrl \|\| ""\)/);
   assert.match(worker, /type: "broadcast"/);
   assert.match(worker, /deliveryKey\(notification\.broadcastId, key\)/);
