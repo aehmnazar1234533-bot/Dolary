@@ -328,8 +328,8 @@ class MainActivity : AppCompatActivity() {
                     "window.initCommercialAdSlots && window.initCommercialAdSlots();",
                     null
                 )
-                loadCommercialAds()
                 pushCachedDataToWebView()
+                loadCommercialAds()
 
                 // Android-only hardening for the daily-card share button.
                 // The APK owns this fallback so sharing does not depend on a dynamic JS listener
@@ -434,48 +434,34 @@ class MainActivity : AppCompatActivity() {
 
     private fun loadCommercialAds() {
         if (!mainPageLoaded || isFinishing || isDestroyed) return
-
-        // Reset the previous commercial state before refetching. If the new province
-        // has no matching campaign, the normal AdMob slot is allowed to recover.
-        webView.evaluateJavascript(
-            "window.initCommercialAdSlots && window.initCommercialAdSlots();",
-            null
-        )
-
         val requestId = synchronized(this) {
             latestCommercialRequestId += 1
             latestCommercialRequestId
         }
-
         webView.evaluateJavascript(
-            "(function(){var e=document.getElementById('provinceSelect');return (e&&e.value)||'baghdad';})()"
+            "(function(){var e=document.getElementById('provinceSelect');return e ? String(e.value || '') : '';})()"
         ) { rawProvince ->
             if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@evaluateJavascript
-
-            val province = (rawProvince ?: "\"baghdad\"")
+            val province = (rawProvince ?: "")
                 .trim()
                 .let { value ->
                     if (value.length >= 2 && value.first() == '"' && value.last() == '"') {
                         value.substring(1, value.length - 1)
-                    } else {
-                        value
-                    }
+                    } else value
                 }
-                .ifBlank { "baghdad" }
+                .trim()
+            if (province.isBlank()) return@evaluateJavascript
 
-            val placements = listOf("home_middle", "favorites")
-
+            val placements = listOf("home_middle")
             commercialExecutor.execute {
                 placements.forEach { placement ->
                     if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@forEach
-
                     try {
                         val url = URL(
                             COMMERCIAL_ADS_URL +
                                 "?placement=" + Uri.encode(placement) +
                                 "&platform=android&province=" + Uri.encode(province)
                         )
-
                         val connection = (url.openConnection() as HttpURLConnection).apply {
                             requestMethod = "GET"
                             connectTimeout = 10000
@@ -485,19 +471,15 @@ class MainActivity : AppCompatActivity() {
                             setRequestProperty("Cache-Control", "no-cache")
                             setRequestProperty("User-Agent", "Dolary Android App/1.6")
                         }
-
                         try {
                             val code = connection.responseCode
                             if (code !in 200..299) throw IllegalStateException("HTTP " + code)
-
                             val response = BufferedReader(
                                 InputStreamReader(connection.inputStream, StandardCharsets.UTF_8)
                             ).use { it.readText() }
-
                             val json = JSONObject(response)
                             json.put("province", province)
                             val payload = json.toString()
-
                             mainHandler.post {
                                 if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@post
                                 val js =
@@ -514,10 +496,15 @@ class MainActivity : AppCompatActivity() {
                         Log.w("DolaryCommercial", "loadCommercialAds " + placement + " failed: " + error.message)
                         mainHandler.post {
                             if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@post
+                            val emptyPayload = JSONObject()
+                                .put("ok", true)
+                                .put("ads", org.json.JSONArray())
+                                .put("province", province)
+                                .toString()
                             val js =
                                 "window.setCommercialAdData && window.setCommercialAdData(" +
                                     JSONObject.quote(placement) + "," +
-                                    JSONObject.quote("{\"ok\":true,\"ads\":[],\"province\":\"$province\"}") +
+                                    JSONObject.quote(emptyPayload) +
                                     ");"
                             webView.evaluateJavascript(js, null)
                         }
@@ -691,7 +678,9 @@ class MainActivity : AppCompatActivity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
-                )
+                ).apply {
+                    topMargin = (22f * resources.displayMetrics.density).toInt()
+                }
             )
             banner.adListener = object : AdListener() {
                 override fun onAdLoaded() {
@@ -703,17 +692,11 @@ class MainActivity : AppCompatActivity() {
                             ?.coerceAtLeast((40f * resources.displayMetrics.density).toInt())
                             ?: normalAdHeightPx.coerceAtLeast((40f * resources.displayMetrics.density).toInt())
                         normalAdLoaded = true
-                        val adHeightDp = (normalAdHeightPx / resources.displayMetrics.density).coerceAtLeast(40f)
                         if (!calculatorAdActive) {
                             styleNormalAdContainer()
                             banner.visibility = View.VISIBLE
                             adContainer.visibility = View.INVISIBLE
                         }
-                        webView.evaluateJavascript(
-                            "window.setNativeAdHeight && window.setNativeAdHeight(" + adHeightDp + ");" +
-                                "window.setNativeAdLoaded && window.setNativeAdLoaded(true);",
-                            null
-                        )
                     }
                 }
 
@@ -728,7 +711,6 @@ class MainActivity : AppCompatActivity() {
                     banner.visibility = View.GONE
                     if (!calculatorAdActive) adContainer.visibility = View.INVISIBLE
                     adsRequested = false
-                    webView.evaluateJavascript("window.setNativeAdLoaded && window.setNativeAdLoaded(false);", null)
                 }
             }
             adView = banner
@@ -845,7 +827,6 @@ class MainActivity : AppCompatActivity() {
         banner.visibility = View.GONE
         calculatorAdView?.visibility = View.GONE
         if (!calculatorAdActive) adContainer.visibility = View.INVISIBLE
-        webView.evaluateJavascript("window.setNativeAdLoaded && window.setNativeAdLoaded(false);", null)
         banner.loadAd(AdRequest.Builder().build())
         appOpenAdManager.loadAd(this)
     }
@@ -871,7 +852,7 @@ class MainActivity : AppCompatActivity() {
         val adWidthPixels = adContainer.width.takeIf { it > 0 } ?: displayMetrics.widthPixels
         val density = displayMetrics.density
         val adWidth = (adWidthPixels / density).toInt().coerceAtLeast(320)
-        return AdSize.getLargeAnchoredAdaptiveBannerAdSize(this, adWidth)
+        return AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this, adWidth)
     }
 
     private fun isSystemDark(): Boolean =
@@ -945,46 +926,20 @@ class MainActivity : AppCompatActivity() {
         fun setCalculatorAdMode(calculatorActive: Boolean) {
             runOnUiThread {
                 this@MainActivity.calculatorAdActive = calculatorActive
-                // No calculator ad: always keep the shared ad container hidden on this screen.
-                val lp = adContainer.layoutParams as FrameLayout.LayoutParams
-
+                val adSlotFrame = findViewById<View>(R.id.adSlotFrame)
                 if (calculatorActive) {
-                    // The HTML calculator slot supplies the exact remaining strip
-                    // between the fixed top bar and the summary cards.
-                    lp.width = 0
-                    lp.height = 0
-                    lp.leftMargin = 0
-                    lp.rightMargin = 0
-                    lp.topMargin = 0
-                    lp.bottomMargin = 0
-                    lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
-
+                    adSlotFrame.visibility = View.GONE
                     adView?.visibility = View.GONE
-                    calculatorAdView?.visibility = if (calculatorAdLoaded) View.VISIBLE else View.GONE
-                    adContainer.setPadding(0, 0, 0, 0)
-                    adContainer.clipChildren = true
-                    adContainer.clipToPadding = true
-                    adContainer.clipBounds = null
-                    adContainer.background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+                    calculatorAdView?.visibility = View.GONE
                     adContainer.visibility = View.INVISIBLE
                 } else {
+                    adSlotFrame.visibility = View.VISIBLE
                     calculatorAdView?.visibility = View.GONE
                     adView?.visibility = if (normalAdLoaded) View.VISIBLE else View.GONE
-                    adContainer.setPadding(0, 0, 0, 0)
-                    adContainer.clipBounds = null
-                    adContainer.background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
-                    adContainer.visibility = View.INVISIBLE
-                    lp.width = 0
-                    lp.height = 0
-                    lp.leftMargin = 0
-                    lp.rightMargin = 0
-                    lp.topMargin = 0
-                    lp.bottomMargin = 0
-                    lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
+                    adContainer.visibility =
+                        if (normalAdLoaded && !adSuppressedByModal) View.VISIBLE else View.INVISIBLE
+                    if (adConsentReady && adView != null && !adsRequested) loadAdsWhenReady()
                 }
-
-                adContainer.layoutParams = lp
-                if (!calculatorActive) adContainer.bringToFront()
             }
         }
 
@@ -997,91 +952,9 @@ class MainActivity : AppCompatActivity() {
             visible: Boolean
         ) {
             runOnUiThread {
-                if (!calculatorAdActive) return@runOnUiThread
-                val calculatorBanner = calculatorAdView ?: return@runOnUiThread
-                if (!visible || width <= 0f || height <= 0f) {
+                if (calculatorAdActive) {
+                    calculatorAdView?.visibility = View.GONE
                     adContainer.visibility = View.INVISIBLE
-                    calculatorBanner.visibility = View.GONE
-                    return@runOnUiThread
-                }
-
-                // JS getBoundingClientRect() reports WebView CSS pixels, which are
-                // not always equal to Android dp on devices with a non-1:1 WebView scale.
-                // Use the WebView's actual rendering scale so the native ad window lands
-                // on the exact same rectangle as the HTML slot.
-                val webScale = webView.scale.takeIf { it.isFinite() && it > 0f } ?: 1f
-                val webLocation = IntArray(2)
-                val rootLocation = IntArray(2)
-                webView.getLocationOnScreen(webLocation)
-                findViewById<View>(R.id.root).getLocationOnScreen(rootLocation)
-
-                val slotWidthPx = (width * webScale).toInt().coerceAtLeast(1)
-                val slotHeightPx = (height * webScale).toInt().coerceAtLeast(1)
-                val lp = adContainer.layoutParams as FrameLayout.LayoutParams
-                lp.width = slotWidthPx
-                lp.height = slotHeightPx
-                lp.leftMargin = (webLocation[0] - rootLocation[0] + left * webScale).toInt()
-                lp.topMargin = (webLocation[1] - rootLocation[1] + top * webScale).toInt()
-                lp.rightMargin = 0
-                lp.bottomMargin = 0
-                lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
-
-                adContainer.clipChildren = true
-                adContainer.clipToPadding = true
-                adContainer.clipBounds = android.graphics.Rect(0, 0, slotWidthPx, slotHeightPx)
-                adContainer.setPadding(0, 0, 0, 0)
-                adContainer.background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
-
-                val slotWidthDp = width.toInt().coerceAtLeast(320)
-                try {
-                    calculatorBanner.setAdSize(
-                        AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
-                            this@MainActivity,
-                            slotWidthDp
-                        )
-                    )
-                } catch (_: Exception) {
-                    // Keep the already-created adaptive size as a safe fallback.
-                }
-
-                val bannerWidthPx = (calculatorBanner.adSize?.getWidthInPixels(this@MainActivity)
-                    ?: slotWidthPx).coerceAtMost(slotWidthPx)
-                val bannerHeightPx = (calculatorBanner.adSize?.getHeightInPixels(this@MainActivity)
-                    ?: (50f * resources.displayMetrics.density).toInt()).coerceAtMost(slotHeightPx)
-
-                val bannerLp = calculatorBanner.layoutParams as? FrameLayout.LayoutParams
-                    ?: FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                    )
-                bannerLp.width = bannerWidthPx
-                bannerLp.height = bannerHeightPx
-                bannerLp.gravity = Gravity.CENTER
-                bannerLp.leftMargin = 0
-                bannerLp.topMargin = 0
-                bannerLp.rightMargin = 0
-                bannerLp.bottomMargin = 0
-                calculatorBanner.layoutParams = bannerLp
-
-                val currentLp = adContainer.layoutParams as? FrameLayout.LayoutParams
-                val changed = currentLp == null ||
-                    currentLp.width != lp.width ||
-                    currentLp.height != lp.height ||
-                    currentLp.leftMargin != lp.leftMargin ||
-                    currentLp.topMargin != lp.topMargin
-                if (changed) {
-                    adContainer.layoutParams = lp
-                }
-
-                if (calculatorAdLoaded) {
-                    adView?.visibility = View.GONE
-                    calculatorBanner.visibility = View.VISIBLE
-                    adContainer.bringToFront()
-                    adContainer.visibility = View.VISIBLE
-                } else {
-                    calculatorBanner.visibility = View.GONE
-                    adContainer.visibility = View.INVISIBLE
-                    loadCalculatorAdWhenReady()
                 }
             }
         }
@@ -1098,103 +971,19 @@ class MainActivity : AppCompatActivity() {
         ) {
             runOnUiThread {
                 if (calculatorAdActive) return@runOnUiThread
-                if (commercialAdOverrideActive) {
-                    adView?.visibility = View.GONE
-                    adContainer.visibility = View.INVISIBLE
-                    return@runOnUiThread
-                }
-                if (adSuppressedByModal) {
-                    adView?.visibility = View.INVISIBLE
-                    adContainer.visibility = View.INVISIBLE
-                    return@runOnUiThread
-                }
-                if (!visible || width <= 0f || height <= 0f || !normalAdLoaded) {
-                    adContainer.visibility = View.INVISIBLE
-                    return@runOnUiThread
-                }
-
-                val density = resources.displayMetrics.density
-                val webLocation = IntArray(2)
-                val rootLocation = IntArray(2)
-                webView.getLocationOnScreen(webLocation)
-                findViewById<View>(R.id.root).getLocationOnScreen(rootLocation)
-
-                val lp = adContainer.layoutParams as FrameLayout.LayoutParams
-                val slotWidthPx = (width * density).toInt().coerceAtLeast(1)
-                val slotHeightPx = (height * density).toInt().coerceAtLeast(1)
-                val actualAdHeightPx = normalAdHeightPx.coerceAtLeast((40f * density).toInt())
-
-                // Keep the native container at the exact HTML slot bounds.
-                // The clip is applied to the container's drawing area only,
-                // so the AdMob banner stays centered in the original window.
-                lp.width = slotWidthPx
-                lp.height = slotHeightPx
-                lp.leftMargin = (webLocation[0] - rootLocation[0] + left * density).toInt()
-                lp.topMargin = (webLocation[1] - rootLocation[1] + top * density).toInt()
-                lp.rightMargin = 0
-                lp.bottomMargin = 0
-                lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
-
-                val clipTopPx = (clipTop * density).toInt().coerceIn(0, slotHeightPx)
-                val clipBottomPx = (clipBottom * density).toInt().coerceIn(clipTopPx, slotHeightPx)
-                styleNormalAdContainer()
-                adContainer.clipChildren = true
-                adContainer.clipToPadding = true
-                adContainer.clipBounds = android.graphics.Rect(
-                    0,
-                    clipTopPx,
-                    slotWidthPx,
-                    clipBottomPx
-                )
-                adContainer.setPadding(0, 0, 0, 0)
-
-                adView?.let { banner ->
-                    layoutNormalBanner(
-                        banner,
-                        slotWidthPx,
-                        slotHeightPx,
-                        actualAdHeightPx
-                    )
-                    banner.visibility = View.VISIBLE
-                }
-
-                // Explicitly clear any transform so the native layer cannot
-                // drift away from the HTML slot during screen transitions.
-                adContainer.animate().cancel()
-                adContainer.clearAnimation()
-                adContainer.translationX = 0f
-                adContainer.translationY = 0f
-                adContainer.scaleX = 1f
-                adContainer.scaleY = 1f
-                adContainer.visibility = View.VISIBLE
-
-                adFrameLabel?.bringToFront()
-
-                // Avoid forcing a new layout on every scroll frame.
-                // Only apply the position when it actually changed.
-                val currentLp = adContainer.layoutParams as? FrameLayout.LayoutParams
-                val changed = currentLp == null ||
-                    currentLp.width != lp.width ||
-                    currentLp.height != lp.height ||
-                    currentLp.leftMargin != lp.leftMargin ||
-                    currentLp.topMargin != lp.topMargin
-                if (changed) {
-                    adContainer.layoutParams = lp
-                }
+                adContainer.visibility =
+                    if (normalAdLoaded && !adSuppressedByModal) View.VISIBLE else View.INVISIBLE
             }
         }
+
         @JavascriptInterface
         fun setCommercialAdOverride(active: Boolean) {
             runOnUiThread {
-                if (calculatorAdActive || adSuppressedByModal) return@runOnUiThread
                 commercialAdOverrideActive = active
-                if (active) {
-                    adView?.visibility = View.GONE
-                    adContainer.visibility = View.INVISIBLE
-                    return@runOnUiThread
+                if (!calculatorAdActive && !adSuppressedByModal) {
+                    adContainer.visibility =
+                        if (normalAdLoaded) View.VISIBLE else View.INVISIBLE
                 }
-                adView?.visibility = if (normalAdLoaded) View.VISIBLE else View.GONE
-                adContainer.visibility = View.INVISIBLE
             }
         }
 
@@ -1203,16 +992,8 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 if (calculatorAdActive) return@runOnUiThread
                 adSuppressedByModal = open
-                if (open) {
-                    adView?.visibility = View.INVISIBLE
-                    adContainer.visibility = View.INVISIBLE
-                } else {
-                    // The WebView will immediately report the current HTML ad slot bounds again.
-                    webView.evaluateJavascript(
-                        "window.requestNativeAdSlotSync && window.requestNativeAdSlotSync();",
-                        null
-                    )
-                }
+                adContainer.visibility =
+                    if (!open && normalAdLoaded) View.VISIBLE else View.INVISIBLE
             }
         }
 
@@ -1220,12 +1001,14 @@ class MainActivity : AppCompatActivity() {
         fun setCalculatorBannerVisible(visible: Boolean) {
             runOnUiThread {
                 if (calculatorAdActive) {
-                    calculatorAdView?.visibility = if (visible) View.VISIBLE else View.INVISIBLE
-                    if (visible && calculatorAdView != null && adConsentReady) loadCalculatorAdWhenReady()
+                    calculatorAdView?.visibility = View.GONE
+                    adContainer.visibility = View.INVISIBLE
                 } else {
-                    adView?.visibility = if (visible && normalAdLoaded) View.VISIBLE else View.INVISIBLE
-                    adContainer.visibility = if (visible && normalAdLoaded) View.VISIBLE else View.INVISIBLE
-                    if (visible && adView != null && adConsentReady && !adsRequested) loadAdsWhenReady()
+                    adContainer.visibility =
+                        if (visible && normalAdLoaded && !adSuppressedByModal) View.VISIBLE else View.INVISIBLE
+                    if (visible && adView != null && adConsentReady && !adsRequested) {
+                        loadAdsWhenReady()
+                    }
                 }
             }
         }
@@ -1810,11 +1593,6 @@ class MainActivity : AppCompatActivity() {
 
                 loadAdsWhenReady()
                 loadCommercialAds()
-                webView.evaluateJavascript(
-                    "window.requestNativeAdSlotSync && window.requestNativeAdSlotSync();" +
-                        "window.requestCalculatorAdSlotSync && window.requestCalculatorAdSlotSync();",
-                    null
-                )
             }
             webView.evaluateJavascript(
                 "window.refreshNotificationPermissionStatus && window.refreshNotificationPermissionStatus();",
