@@ -1288,8 +1288,6 @@ async function api(request, env) {
         const s=document.getElementById("s"),send=document.getElementById("send"),test=document.getElementById("test");
         const refreshStats=document.getElementById("refreshStats"),webCount=document.getElementById("webCount"),androidCount=document.getElementById("androidCount"),lastSent=document.getElementById("lastSent"),lastFailed=document.getElementById("lastFailed"),history=document.getElementById("history");
         const imageInput=document.getElementById("notificationImage"),imagePreviewWrap=document.getElementById("notificationImagePreviewWrap"),imagePreview=document.getElementById("notificationImagePreview"),imageMeta=document.getElementById("notificationImageMeta"),removeImage=document.getElementById("removeNotificationImage"),notificationUrl=document.getElementById("notificationUrl"),notificationLivePreview=document.getElementById("notificationLivePreview"),notificationLiveTitle=document.getElementById("notificationLiveTitle"),notificationLiveBody=document.getElementById("notificationLiveBody"),notificationLiveImageWrap=document.getElementById("notificationLiveImageWrap"),notificationLiveImage=document.getElementById("notificationLiveImage");
-        if(!form||!p||!t||!b||!s||!send||!test)return;
-        try { p.value=sessionStorage.getItem("dolary_admin_password")||""; } catch (_) { p.value=""; }
         const MAX_CLIENT_IMAGE_BYTES=5*1024*1024;
         const STATS_TIMEOUT_MS=8000;
         let statsTimer=null,statsController=null,statsSequence=0,imageObjectUrl="",selectedImageFile=null,selectedImageFingerprint="",uploadedImageUrl="",uploadedImageFingerprint="";
@@ -1300,6 +1298,8 @@ async function api(request, env) {
             syncNotificationImageSelection(file);
           },false);
         }
+        if(!form||!p||!t||!b||!s||!send||!test)return;
+        try { p.value=sessionStorage.getItem("dolary_admin_password")||""; } catch (_) { p.value=""; }
         const targetInputs=()=>[...form.querySelectorAll('input[name="target"]')];
         const selectedTarget=()=>targetInputs().find(x=>x.checked)?.value||"all";
         const targetLabel=v=>v==="android"?"Android":v==="pwa"?"PWA":"الكل";
