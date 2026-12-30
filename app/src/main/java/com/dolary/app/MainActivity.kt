@@ -47,6 +47,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.view.WindowCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -61,7 +62,6 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private lateinit var progressBar: View
-    private lateinit var introView: DolaryIntroView
     private lateinit var adContainer: FrameLayout
     private lateinit var nativeCalculatorContainer: FrameLayout
     private lateinit var nativeCalculator: NativeCalculatorView
@@ -73,8 +73,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     @Volatile private var startupState = StartupState.APP_STARTING
-    @Volatile private var introAnimationReady = false
-    @Volatile private var introDismissed = false
     private var adView: AdView? = null
     private var adFrameLabel: TextView? = null
     private var normalAdFrameDark: Boolean? = null
@@ -214,7 +212,35 @@ class MainActivity : AppCompatActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+
+        splashScreen.setKeepOnScreenCondition {
+            startupState == StartupState.APP_STARTING
+        }
+        splashScreen.setOnExitAnimationListener { provider ->
+            val splashView = provider.view
+            val iconView = provider.iconView
+            val interpolator = android.view.animation.PathInterpolator(0.20f, 0.90f, 0.30f, 1.00f)
+
+            iconView?.animate()
+                ?.alpha(0f)
+                ?.scaleX(0.96f)
+                ?.scaleY(0.96f)
+                ?.setDuration(220L)
+                ?.setInterpolator(interpolator)
+                ?.start()
+
+            splashView.animate()
+                .alpha(0f)
+                .setDuration(250L)
+                .setInterpolator(interpolator)
+                .withEndAction {
+                    provider.remove()
+                    startAdConsentAfterStartup()
+                }
+                .start()
+        }
 
         installReleaseCrashCapture()
         setContentView(R.layout.main_screen)
@@ -226,24 +252,6 @@ class MainActivity : AppCompatActivity() {
         webView = findViewById(R.id.webView)
         progressBar = findViewById(R.id.progressBar)
         adContainer = findViewById(R.id.adContainer)
-
-        // Native Dolary intro sits above the existing UI while the WebView initializes underneath.
-        // It has no network, API, FCM, Ads, Consent, or rates dependency.
-        webView.alpha = 0f
-        val root = findViewById<FrameLayout>(R.id.root)
-        introView = DolaryIntroView(this).also { view ->
-            view.onAnimationReady = {
-                introAnimationReady = true
-                maybeFinishIntro()
-            }
-        }
-        root.addView(
-            introView,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        )
         nativeCalculatorContainer = findViewById(R.id.nativeCalculatorContainer)
         nativeCalculator = NativeCalculatorView(this)
         nativeCalculatorContainer.addView(nativeCalculator, FrameLayout.LayoutParams(-1, -1))
@@ -283,8 +291,8 @@ class MainActivity : AppCompatActivity() {
                 error: android.webkit.WebResourceError?
             ) {
                 if (request?.isForMainFrame == true && startupState == StartupState.APP_STARTING) {
+                    updateSystemBars()
                     startupState = StartupState.APP_ERROR
-                    maybeFinishIntro()
                 }
             }
 
@@ -301,12 +309,12 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageCommitVisible(view: WebView?, url: String?) {
                 if (startupState == StartupState.APP_STARTING) {
+                    updateSystemBars()
                     startupState = if (hasInternetConnection()) {
                         StartupState.APP_READY
                     } else {
                         StartupState.APP_OFFLINE_READY
                     }
-                    maybeFinishIntro()
                 }
             }
 
@@ -375,12 +383,13 @@ class MainActivity : AppCompatActivity() {
                 registerFirebasePushToken()
                 openPendingNotificationTarget()
 
+                // Align system bars with the user's last selected theme before the startup splash exits.
+                updateSystemBars()
                 startupState = if (hasInternetConnection()) {
                     StartupState.APP_READY
                 } else {
                     StartupState.APP_OFFLINE_READY
                 }
-                maybeFinishIntro()
             }
         }
 
@@ -403,31 +412,9 @@ class MainActivity : AppCompatActivity() {
         })
 
         webView.loadUrl("file:///android_asset/index.html")
-        introView.start()
         consumeNotificationIntent(intent)
     }
 
-
-    private fun maybeFinishIntro() {
-        if (introDismissed || !introAnimationReady || startupState == StartupState.APP_STARTING) return
-        if (!::introView.isInitialized || !::webView.isInitialized) return
-
-        introDismissed = true
-
-        val interpolator = android.view.animation.PathInterpolator(0.20f, 0.90f, 0.30f, 1.00f)
-        webView.animate()
-            .alpha(1f)
-            .setDuration(220L)
-            .setInterpolator(interpolator)
-            .start()
-
-        introView.playExit {
-            // Keep the existing startup ordering: consent/App Open work starts only after
-            // the visual intro has left the screen.
-            updateSystemBars()
-            startAdConsentAfterStartup()
-        }
-    }
 
     private fun registerFirebasePushToken() {
         try {
@@ -1861,9 +1848,6 @@ class MainActivity : AppCompatActivity() {
         commercialExecutor.shutdownNow()
         adView?.destroy()
         mainHandler.removeCallbacksAndMessages(null)
-        if (::introView.isInitialized) {
-            introView.onAnimationReady = null
-        }
         if (::webView.isInitialized) {
             webView.removeJavascriptInterface("AndroidBridge")
             webView.destroy()

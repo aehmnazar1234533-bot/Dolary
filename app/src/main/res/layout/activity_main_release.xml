@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:ads="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/app_bg">
+
+    <WebView
+        android:id="@+id/webView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:overScrollMode="never"
+        android:scrollbars="none" />
+<FrameLayout
+        android:id="@+id/adContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="96dp"
+        android:background="@android:color/transparent"
+        android:visibility="gone" />
+
+    <ProgressBar
+        android:id="@+id/progressBar"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_gravity="center"
+        android:visibility="gone" />
+
+    <FrameLayout
+        android:id="@+id/splashOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#09111E"
+        android:clickable="true"
+        android:elevation="12dp"
+        android:focusable="true">
+
+        <View
+            android:id="@+id/splashGlow"
+            android:layout_width="310dp"
+            android:layout_height="310dp"
+            android:layout_gravity="center"
+            android:alpha="0.72"
+            android:background="@drawable/splash_glow" />
+
+        <View
+            android:id="@+id/splashOrbit"
+            android:layout_width="205dp"
+            android:layout_height="205dp"
+            android:layout_gravity="center"
+            android:alpha="0.42"
+            android:background="@drawable/splash_orbit" />
+
+        <View
+            android:id="@+id/splashInnerRing"
+            android:layout_width="172dp"
+            android:layout_height="172dp"
+            android:layout_gravity="center"
+            android:alpha="0"
+            android:background="@drawable/splash_ring_inner" />
+
+        <View
+            android:id="@+id/splashShimmer"
+            android:layout_width="76dp"
+            android:layout_height="190dp"
+            android:layout_gravity="center"
+            android:alpha="0"
+            android:background="@drawable/splash_shimmer"
+            android:rotation="22" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/splashLogo"
+                android:layout_width="138dp"
+                android:layout_height="138dp"
+                android:contentDescription="@string/app_name"
+                android:scaleType="centerInside"
+                android:src="@drawable/dolary_visual"
+                android:elevation="4dp" />
+
+            <TextView
+                android:id="@+id/splashTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:alpha="0"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.02"
+                android:text="@string/app_name"
+                android:textColor="#F4F8FF"
+                android:textSize="31sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/splashSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="7dp"
+                android:alpha="0"
+                android:fontFamily="sans-serif"
+                android:text="أسعار الدولار في العراق"
+                android:textColor="#9EB3D2"
+                android:textSize="14sp" />
+
+            <LinearLayout
+                android:id="@+id/splashDots"
+                android:layout_width="wrap_content"
+                android:layout_height="28dp"
+                android:layout_marginTop="18dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <View
+                    android:id="@+id/splashDot1"
+                    android:layout_width="5dp"
+                    android:layout_height="5dp"
+                    android:layout_marginHorizontal="4dp"
+                    android:alpha="0.35"
+                    android:background="@drawable/splash_dot" />
+
+                <View
+                    android:id="@+id/splashDot2"
+                    android:layout_width="5dp"
+                    android:layout_height="5dp"
+                    android:layout_marginHorizontal="4dp"
+                    android:alpha="0.35"
+                    android:background="@drawable/splash_dot" />
+
+                <View
+                    android:id="@+id/splashDot3"
+                    android:layout_width="5dp"
+                    android:layout_height="5dp"
+                    android:layout_marginHorizontal="4dp"
+                    android:alpha="0.35"
+                    android:background="@drawable/splash_dot" />
+
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>
