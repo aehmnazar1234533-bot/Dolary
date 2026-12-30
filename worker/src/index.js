@@ -181,9 +181,7 @@ async function uploadNotificationImage(request, env, origin) {
   const key = NOTIFICATION_IMAGE_PREFIX + assetId + "." + format.ext;
   try {
     const body = await file.arrayBuffer();
-    await env.COMMERCIAL_AD_ASSETS.put(key, body, {
-      httpMetadata: { contentType: format.mime, cacheControl: "public, max-age=31536000, immutable" }
-    });
+    await env.COMMERCIAL_AD_ASSETS.put(key, body);
   } catch (_) {
     return json({ ok: false, error: "image_store_failed" }, 503, origin, env);
   }
@@ -1266,7 +1264,7 @@ async function api(request, env) {
       ? "تم الإرسال بنجاح"
       : "فشل الإرسال: "+(parsed.error || result.status);
     const detail = result.ok && parsed.ok
-      ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0;text-align:right"><div style="background:#22232b;padding:14px;border-radius:14px"><small>Android</small><br><b style="font-size:24px">'+(parsed.androidSent ?? 0)+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>iPhone / Web Push</small><br><b style="font-size:24px">'+(parsed.webSent ?? 0)+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>الفاشلة</small><br><b style="font-size:24px">'+(parsed.failed ?? 0)+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>المحذوفة</small><br><b style="font-size:24px">'+((parsed.androidRemoved ?? 0)+(parsed.webRemoved ?? 0))+'</b></div></div>'
+      ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0;text-align:right"><div style="background:#22232b;padding:14px;border-radius:14px"><small>الجمهور</small><br><b>'+String(parsed.target || "all")+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>الصورة</small><br><b>'+(parsed.hasImage ? 'مع صورة' : 'بدون صورة')+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>Android</small><br><b style="font-size:24px">'+(parsed.androidSent ?? 0)+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>PWA</small><br><b style="font-size:24px">'+(parsed.webSent ?? 0)+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>الفاشلة</small><br><b style="font-size:24px">'+(parsed.failed ?? 0)+'</b></div><div style="background:#22232b;padding:14px;border-radius:14px"><small>المحذوفة</small><br><b style="font-size:24px">'+((parsed.androidRemoved ?? 0)+(parsed.webRemoved ?? 0))+'</b></div></div>'
         +(parsed.failureDetails?.length ? '<div style="margin-top:16px;text-align:right;background:#111217;padding:14px;border-radius:14px"><b>تفاصيل الفشل</b><pre style="white-space:pre-wrap;font-size:12px;direction:ltr;text-align:left;max-height:260px;overflow:auto">'+parsed.failureDetails.map(x=>String(x.kind)+' | HTTP '+String(x.status ?? '-')+' | '+String(x.detail || '')).join('\\n')+'</pre></div>' : '')
       : "";
     return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>دولاري</title><body dir="rtl" style="font-family:system-ui;background:#0b0b0f;color:white;display:grid;place-items:center;min-height:100vh;margin:0;padding:20px"><div style="background:#17171d;padding:28px;border-radius:20px;text-align:center;max-width:520px;width:100%"><h2>'+msg+'</h2>'+detail+'<p><a href="/admin" style="color:white">العودة للوحة الإشعار</a></p></div></body>', {status:200,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
