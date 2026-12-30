@@ -84,3 +84,14 @@ test("admin notification stats refresh replaces stale requests and has a bounded
   assert.doesNotMatch(worker, /let statsTimer=null,statsBusy=false/);
   assert.match(worker, /sessionStorage\.setItem\("dolary_admin_password",password\)/);
 });
+
+
+test("notification KV prefixes and delivery marker helper are defined at runtime", () => {
+  assert.match(worker, /const SUB_PREFIX = "sub:"/);
+  assert.match(worker, /const ANDROID_PREFIX = "android:"/);
+  assert.match(worker, /const BROADCAST_PREFIX = "broadcast:"/);
+  assert.match(worker, /const DELIVERY_PREFIX = "delivery:"/);
+  assert.match(worker, /const MAX_ANDROID_LIST_SIZE = 1000/);
+  assert.match(worker, /const MAX_LIST_SIZE = 1000/);
+  assert.match(worker, /function deliveryKey\(broadcastId, recipientKey\)/);
+});
