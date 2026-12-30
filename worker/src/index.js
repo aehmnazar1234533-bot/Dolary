@@ -188,7 +188,8 @@ async function notificationImageExists(value, requestUrl, env) {
   const key = notificationImageStorageKey(value, requestUrl);
   if (!key || !env.COMMERCIAL_AD_ASSETS) return false;
   try {
-    return Boolean(await env.COMMERCIAL_AD_ASSETS.head(key));
+    const stored = await env.COMMERCIAL_AD_ASSETS.get(key, "arrayBuffer");
+    return stored !== null;
   } catch (_) {
     return false;
   }
