@@ -91,8 +91,11 @@ test("admin image picker preserves JS state and does not treat transient empty D
   assert.ok(worker.includes(".png$/.test(name))return \"image/png\""));
   assert.ok(worker.includes(".webp$/.test(name))return \"image/webp\""));
   assert.ok(worker.includes("[\"change\",\"input\"].forEach(type=>imageInput.addEventListener(type"));
-  assert.ok(worker.includes('window.addEventListener("focus",()=>setTimeout(syncNotificationImageSelection,0)'));
+  assert.ok(worker.includes("const captureNotificationImageSelection=event=>"));
+  assert.ok(worker.includes("event?.currentTarget?.files?.[0]"));
   assert.ok(worker.includes('document.addEventListener("visibilitychange"'));
+  const pickerBlock = worker.slice(worker.indexOf("function syncNotificationImageSelection"), worker.indexOf("removeImage&&"));
+  assert.doesNotMatch(pickerBlock, /setTimeout\(syncNotificationImageSelection/);
   assert.ok(worker.includes("if(!f)return;"));
   assert.doesNotMatch(worker.slice(worker.indexOf("function syncNotificationImageSelection"), worker.indexOf("removeImage&&")), /if\(!f\)\{[\s\S]*selectedImageFile=null/);
   assert.ok(worker.includes('imageMeta.textContent="تم اختيار الصورة: "+file.name'));
