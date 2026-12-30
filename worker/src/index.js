@@ -1410,8 +1410,8 @@ async function api(request, env) {
         }
         function scheduleStats(){clearTimeout(statsTimer);statsTimer=setTimeout(stats,250)}
         refreshStats&&refreshStats.addEventListener("click",stats);p.addEventListener("change",stats);p.addEventListener("blur",stats);p.addEventListener("input",scheduleStats);p.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();stats()}});targetInputs().forEach(x=>x.addEventListener("change",setSendLabel));stats();setInterval(stats,30000);setSendLabel();
-        function syncNotificationImageSelection(){
-          const f=imageInput?.files?.[0]||null;
+        function syncNotificationImageSelection(file){
+          const f=file||imageInput?.files?.[0]||null;
           if(!f)return;
           if(!notificationImageType(f)){
             imageMeta.textContent="اختار JPG أو PNG أو WebP فقط.";
@@ -1432,9 +1432,13 @@ async function api(request, env) {
           showImagePreview(f);
         }
         if(imageInput){
-          ["change","input"].forEach(type=>imageInput.addEventListener(type,()=>setTimeout(syncNotificationImageSelection,0)));
-          window.addEventListener("focus",()=>setTimeout(syncNotificationImageSelection,0),{passive:true});
-          document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(syncNotificationImageSelection,50)});
+          const captureNotificationImageSelection=event=>{
+            const file=event?.currentTarget?.files?.[0]||event?.target?.files?.[0]||imageInput.files?.[0]||null;
+            if(file)syncNotificationImageSelection(file);
+          };
+          ["change","input"].forEach(type=>imageInput.addEventListener(type,captureNotificationImageSelection));
+          window.addEventListener("focus",()=>syncNotificationImageSelection(imageInput.files?.[0]||null),{passive:true});
+          document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncNotificationImageSelection(imageInput.files?.[0]||null)});
         }
         removeImage&&removeImage.addEventListener("click",clearSelectedImage);
         test.addEventListener("click",async()=>{
