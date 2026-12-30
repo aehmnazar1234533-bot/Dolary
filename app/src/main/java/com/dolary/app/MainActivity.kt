@@ -400,39 +400,17 @@ class MainActivity : AppCompatActivity() {
     }
 
 
-    @Suppress("DEPRECATION")
     private fun registerFirebasePushToken() {
         try {
             FirebaseMessaging.getInstance().token
                 .addOnSuccessListener { token ->
-                    if (token.isNullOrBlank()) return@addOnSuccessListener
-                    Thread {
-                        try {
-                            val connection = (URL("https://dolary.aehmnazar-1234533.workers.dev/api/android/register").openConnection() as HttpURLConnection).apply {
-                                requestMethod = "POST"
-                                connectTimeout = 8000
-                                readTimeout = 8000
-                                doOutput = true
-                                setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                                setRequestProperty("Accept", "application/json")
-                                setRequestProperty("Origin", "https://aehamtech.top")
-                            }
-                            val payload = JSONObject().apply {
-                                put("token", token)
-                                put("app", "dolary-android")
-                            }.toString()
-                            connection.outputStream.use { it.write(payload.toByteArray(StandardCharsets.UTF_8)) }
-                            connection.responseCode
-                            connection.disconnect()
-                        } catch (_: Exception) {
-                        }
-                    }.start()
+                    FirebaseTokenRegistrar.register(this, token, "main_activity")
                 }
-                .addOnFailureListener {
-                    // Firebase is optional until the Android app is connected to its Firebase project.
+                .addOnFailureListener { error ->
+                    Log.w("DolaryFCM", "token_received_failed type=${error.javaClass.simpleName}")
                 }
-        } catch (_: Exception) {
-            // Keep the existing app fully usable if Firebase is not configured yet.
+        } catch (error: Exception) {
+            Log.w("DolaryFCM", "registration_exception type=${error.javaClass.simpleName}")
         }
     }
 

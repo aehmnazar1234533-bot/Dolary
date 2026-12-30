@@ -18,7 +18,6 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.nio.charset.StandardCharsets
 
 class DolaryFirebaseMessagingService : FirebaseMessagingService() {
 
@@ -84,28 +83,7 @@ class DolaryFirebaseMessagingService : FirebaseMessagingService() {
     }
 
     private fun registerToken(token: String) {
-        Thread {
-            try {
-                val connection = (URL(PUSH_API + "/api/android/register").openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    connectTimeout = 8000
-                    readTimeout = 8000
-                    doOutput = true
-                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                    setRequestProperty("Accept", "application/json")
-                    setRequestProperty("Origin", "https://aehamtech.top")
-                }
-                val payload = JSONObject().apply {
-                    put("token", token)
-                    put("app", "dolary-android")
-                }.toString()
-                connection.outputStream.use { it.write(payload.toByteArray(StandardCharsets.UTF_8)) }
-                connection.responseCode
-                connection.disconnect()
-            } catch (_: Exception) {
-                // Registration is retried automatically by FCM when a new token is issued.
-            }
-        }.start()
+        FirebaseTokenRegistrar.register(applicationContext, token, "on_new_token")
     }
 
     private fun saveNotification(title: String, body: String, url: String, id: String, imageUrl: String) {
@@ -144,7 +122,7 @@ class DolaryFirebaseMessagingService : FirebaseMessagingService() {
         if (candidate.isBlank()) return ""
         return try {
             val parsed = URL(candidate)
-            if (parsed.protocol.equals("https", ignoreCase = true) || parsed.protocol.equals("http", ignoreCase = true)) {
+            if (parsed.protocol.equals("https", ignoreCase = true)) {
                 candidate.take(2000)
             } else {
                 ""

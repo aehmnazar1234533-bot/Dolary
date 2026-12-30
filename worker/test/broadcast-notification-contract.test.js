@@ -88,6 +88,24 @@ test("admin notification stats refresh replaces stale requests and has a bounded
 });
 
 
+test("FCM delivery uses a dedicated auth module and paginates Android/PWA targets", () => {
+  assert.match(worker, /from "\.\/fcm-auth\.js"/);
+  assert.match(worker, /async function listAllPushKeys\(env, prefix, pageSize = MAX_LIST_SIZE\)/);
+  assert.match(worker, /cursor = page\.list_complete \? undefined : page\.cursor/);
+  assert.match(worker, /const \[webKeys, androidKeys\] = await Promise\.all\(/);
+  assert.match(worker, /androidPushReady: fcmHealth\.ready/);
+  assert.match(worker, /androidPushStatus: fcmHealth\.status/);
+  assert.match(worker, /classifyFcmResponse\(result\)/);
+  assert.match(worker, /if \(diagnosis\.tokenInvalid\)/);
+  assert.doesNotMatch(worker, /result\.status === 404 \|\| result\.status === 400/);
+});
+
+test("Android registration preserves createdAt and refreshes updatedAt for the same token", () => {
+  assert.match(worker, /const previous = await env\.PUSH_STORE\.get\(key, "json"\)/);
+  assert.match(worker, /createdAt: previous\?\.createdAt \|\| now/);
+  assert.match(worker, /updatedAt: now/);
+});
+
 test("notification KV prefixes and delivery marker helper are defined at runtime", () => {
   assert.match(worker, /const SUB_PREFIX = "sub:"/);
   assert.match(worker, /const ANDROID_PREFIX = "android:"/);
