@@ -1240,7 +1240,7 @@ async function api(request, env) {
           }catch(e){s.textContent="تعذر الإرسال: "+(e.message||"خطأ غير معروف")}finally{send.disabled=false;setSendLabel()}
         });
       })();
-    </script>    </script><script src="https://aehamtech.top/dolary/admin-commercial.js?v=5"></script></body></html>`, {headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
+    </script><script src="https://aehamtech.top/dolary/admin-commercial.js?v=5"></script></body></html>`, {headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
   }
 
   if (url.pathname === "/api/broadcast-form" && request.method === "POST") {
