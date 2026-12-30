@@ -1216,9 +1216,9 @@ async function api(request, env) {
        <label class="target-option"><input type="radio" name="target" value="pwa"><span>PWA</span></label>
      </div></fieldset>
      <label>صورة الإشعار — اختياري</label><div class="notification-image-box">
-       <input id="notificationImage" name="notificationImage" type="file" accept="image/jpeg,image/png,image/webp">
+       <div class="notification-image-picker"><button id="pickNotificationImage" type="button" class="secondary-button">اختيار صورة من الجهاز</button><span id="notificationImagePickerHint">JPG أو PNG أو WebP</span></div><input id="notificationImage" name="notificationImage" type="file" accept="image/jpeg,image/png,image/webp" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
        <input id="notificationImageUrl" name="imageUrl" type="hidden" value="">
-       <div id="notificationImagePreviewWrap" class="notification-image-preview hidden"><img id="notificationImagePreview" alt="معاينة صورة الإشعار"></div>
+       <div id="notificationImagePreviewWrap" class="notification-image-preview hidden"><img id="notificationImagePreview" alt="معاينة صورة الإشعار"></div><div id="notificationLivePreview" class="notification-live-preview hidden" aria-live="polite"><div class="notification-live-title">معاينة الإشعار</div><div class="notification-live-card"><div class="notification-live-icon">د</div><div class="notification-live-main"><div class="notification-live-app">دولاري</div><div id="notificationLiveTitle" class="notification-live-heading">عنوان الإشعار</div><div id="notificationLiveBody" class="notification-live-body">نص الإشعار سيظهر هنا</div></div><div id="notificationLiveImageWrap" class="notification-live-image hidden"><img id="notificationLiveImage" alt="معاينة صورة الإشعار"></div></div></div>
        <div class="notification-image-meta"><span id="notificationImageMeta">لم يتم اختيار صورة.</span><button id="removeNotificationImage" type="button" class="test secondary-button">حذف الصورة</button></div>
        <small class="hint">JPG أو PNG أو WebP، بحد أقصى 5MB. تُرفع الصورة كـasset منفصل ولا تدخل داخل JSON.</small>
      </div>
@@ -1287,7 +1287,7 @@ async function api(request, env) {
         const form=document.getElementById("broadcastForm"),p=document.getElementById("p"),t=document.getElementById("t"),b=document.getElementById("b");
         const s=document.getElementById("s"),send=document.getElementById("send"),test=document.getElementById("test");
         const refreshStats=document.getElementById("refreshStats"),webCount=document.getElementById("webCount"),androidCount=document.getElementById("androidCount"),lastSent=document.getElementById("lastSent"),lastFailed=document.getElementById("lastFailed"),history=document.getElementById("history");
-        const imageInput=document.getElementById("notificationImage"),imagePreviewWrap=document.getElementById("notificationImagePreviewWrap"),imagePreview=document.getElementById("notificationImagePreview"),imageMeta=document.getElementById("notificationImageMeta"),removeImage=document.getElementById("removeNotificationImage"),notificationUrl=document.getElementById("notificationUrl");
+        const imageInput=document.getElementById("notificationImage"),pickNotificationImage=document.getElementById("pickNotificationImage"),imagePreviewWrap=document.getElementById("notificationImagePreviewWrap"),imagePreview=document.getElementById("notificationImagePreview"),imageMeta=document.getElementById("notificationImageMeta"),removeImage=document.getElementById("removeNotificationImage"),notificationUrl=document.getElementById("notificationUrl"),notificationLivePreview=document.getElementById("notificationLivePreview"),notificationLiveTitle=document.getElementById("notificationLiveTitle"),notificationLiveBody=document.getElementById("notificationLiveBody"),notificationLiveImageWrap=document.getElementById("notificationLiveImageWrap"),notificationLiveImage=document.getElementById("notificationLiveImage");
         if(!form||!p||!t||!b||!s||!send||!test)return;
         try { p.value=sessionStorage.getItem("dolary_admin_password")||""; } catch (_) { p.value=""; }
         const MAX_CLIENT_IMAGE_BYTES=5*1024*1024;
@@ -1302,10 +1302,11 @@ async function api(request, env) {
           if(!file)return "";
           return [file.name||"",file.size||0,file.lastModified||0,String(file.type||"").toLowerCase()].join("\u0000");
         }
+        function updateNotificationLivePreview(file){const title=t.value.trim()||"عنوان الإشعار";const body=b.value.trim()||"نص الإشعار سيظهر هنا";notificationLiveTitle.textContent=title;notificationLiveBody.textContent=body;if(file){notificationLiveImageWrap.classList.remove("hidden");try{notificationLiveImage.src=URL.createObjectURL(file)}catch(_){notificationLiveImage.removeAttribute("src")}}else{notificationLiveImageWrap.classList.add("hidden");notificationLiveImage.removeAttribute("src")}notificationLivePreview.classList.toggle("hidden",!file)}
         function showImagePreview(file){
           if(imageObjectUrl){try{URL.revokeObjectURL(imageObjectUrl)}catch(_){ }imageObjectUrl="";}
-          if(!file){imagePreviewWrap.classList.add("hidden");imagePreview.removeAttribute("src");imageMeta.textContent="لم يتم اختيار صورة.";return;}
-          imageMeta.textContent="تم اختيار الصورة: "+file.name+" — "+Math.max(1,Math.round(file.size/1024))+"KB";
+          if(!file){imagePreviewWrap.classList.add("hidden");imagePreview.removeAttribute("src");imageMeta.textContent="لم يتم اختيار صورة.";updateNotificationLivePreview(null);return;}
+          imageMeta.textContent="تم اختيار الصورة: "+file.name+" — "+Math.max(1,Math.round(file.size/1024))+"KB";updateNotificationLivePreview(file);
           try{
             imageObjectUrl=URL.createObjectURL(file);
             imagePreview.src=imageObjectUrl;
@@ -1439,6 +1440,8 @@ async function api(request, env) {
           showImagePreview(f);
         }
         if(imageInput){
+          const pickImageFromDevice=async()=>{try{if(window.showOpenFilePicker){const handles=await window.showOpenFilePicker({multiple:false,types:[{description:"صور",accept:{"image/jpeg":[".jpg",".jpeg"],"image/png":[".png"],"image/webp":[".webp"]}}]});const file=await handles[0].getFile();syncNotificationImageSelection(file);try{const dt=new DataTransfer();dt.items.add(file);imageInput.files=dt.files}catch(_){}}else{imageInput.click()}}catch(error){if(error?.name!=="AbortError")imageMeta.textContent="تعذر فتح اختيار الصورة.";}};
+          pickNotificationImage&&pickNotificationImage.addEventListener("click",pickImageFromDevice);
           let notificationImagePickerPoll=null;
           const captureNotificationImageSelection=event=>{
             const file=event?.currentTarget?.files?.[0]||event?.target?.files?.[0]||imageInput.files?.[0]||null;
@@ -1474,6 +1477,7 @@ async function api(request, env) {
           },{capture:true});
         }
         removeImage&&removeImage.addEventListener("click",clearSelectedImage);
+        t.addEventListener("input",()=>updateNotificationLivePreview(selectedImageFile));b.addEventListener("input",()=>updateNotificationLivePreview(selectedImageFile));updateNotificationLivePreview(null);
         test.addEventListener("click",async()=>{
           if(!p.value.trim()){s.textContent="أدخل كلمة مرور الإدارة أولاً.";return}
           test.disabled=true;test.textContent="جارٍ الاختبار...";
