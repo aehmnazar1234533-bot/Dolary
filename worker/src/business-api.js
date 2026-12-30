@@ -480,7 +480,7 @@ export async function commercialApi(request, env, origin) {
       return commercialJson({ ok: false, error: "invalid_platform" }, 400, origin, env);
     }
     const params = [now, now, now, now, platform];
-    let sql = "SELECT c.id, c.business_id, c.name, c.placement, c.creative_url, c.destination_url, c.target_province_slug, c.target_district, c.target_platform, c.starts_at, c.ends_at, b.name AS business_name, b.slug AS business_slug, b.type AS business_type, b.logo_url AS business_logo_url, b.verified AS business_verified, p.name AS plan_name, p.slug AS plan_slug, p.sort_order AS plan_priority FROM ad_campaigns c INNER JOIN businesses b ON b.id = c.business_id AND b.status = 'approved' INNER JOIN subscriptions s ON s.business_id = b.id AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ? INNER JOIN plans p ON p.id = s.plan_id AND p.enabled = 1 WHERE c.status = 'active' AND c.starts_at <= ? AND c.ends_at > ? AND (c.target_platform = 'all' OR c.target_platform = ?)";
+    let sql = "SELECT c.id, c.business_id, c.name, c.placement, c.creative_url, c.destination_url, c.target_province_slug, c.target_district, c.target_platform, c.starts_at, c.ends_at, b.name AS business_name, b.slug AS business_slug, b.type AS business_type, b.logo_url AS business_logo_url, b.verified AS business_verified, p.name AS plan_name, p.slug AS plan_slug, p.sort_order AS plan_priority FROM ad_campaigns c INNER JOIN businesses b ON b.id = c.business_id AND b.status = 'approved' INNER JOIN subscriptions s ON s.business_id = b.id AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ? INNER JOIN plans p ON p.id = s.plan_id WHERE c.status = 'active' AND c.starts_at <= ? AND c.ends_at > ? AND (c.target_platform = 'all' OR c.target_platform = ?)";
     if (placement && AD_PLACEMENTS.has(placement)) { sql += " AND c.placement = ?"; params.push(placement); }
     if (province) { sql += " AND (c.target_province_slug IS NULL OR c.target_province_slug = ?)"; params.push(province); }
     if (district) { sql += " AND (c.target_district IS NULL OR c.target_district = ?)"; params.push(district); }
@@ -1130,7 +1130,7 @@ export async function commercialApi(request, env, origin) {
     if (!business || business.status !== "approved") return commercialJson({ ok: false, error: "business_not_approved" }, 400, origin, env);
 
     const activeSubscription = await env.DOLARY_DB.prepare(
-      "SELECT s.id, p.slug AS plan_slug, p.placement_limit FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.business_id = ? AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ? AND p.enabled = 1 ORDER BY s.ends_at DESC LIMIT 1"
+      "SELECT s.id, p.slug AS plan_slug, p.placement_limit FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.business_id = ? AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ? ORDER BY s.ends_at DESC LIMIT 1"
     ).bind(current.business_id, now, now).first();
     if (!activeSubscription) return commercialJson({ ok: false, error: "subscription_required" }, 400, origin, env);
 
@@ -1402,7 +1402,7 @@ export async function commercialApi(request, env, origin) {
     const nowDate = new Date(now);
     const initialStatus = campaignStartDate <= nowDate ? "active" : "scheduled";
     const activeSubscription = await env.DOLARY_DB.prepare(
-      "SELECT s.id, p.slug AS plan_slug, p.sort_order AS plan_priority, p.placement_limit FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.business_id = ? AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ? AND p.enabled = 1 ORDER BY s.ends_at DESC LIMIT 1"
+      "SELECT s.id, p.slug AS plan_slug, p.sort_order AS plan_priority, p.placement_limit FROM subscriptions s INNER JOIN plans p ON p.id = s.plan_id WHERE s.business_id = ? AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ? ORDER BY s.ends_at DESC LIMIT 1"
     ).bind(businessId, now, now).first();
     if (!activeSubscription) return commercialJson({ ok: false, error: "subscription_required" }, 400, origin, env);
 
