@@ -150,6 +150,28 @@ test("FCM invalid-token errors are classified for safe cleanup", async () => {
   assert.equal(result.errorCode, "UNREGISTERED");
 });
 
+test("400 invalid token field violations are classified for cleanup", async () => {
+  const response = new Response(
+    JSON.stringify({
+      error: {
+        code: 400,
+        status: "INVALID_ARGUMENT",
+        details: [
+          {
+            "@type": "type.googleapis.com/google.rpc.BadRequest",
+            fieldViolations: [{ field: "message.token", description: "invalid registration token" }]
+          }
+        ]
+      }
+    }),
+    { status: 400, headers: { "Content-Type": "application/json" } }
+  );
+
+  const result = await classifyFcmResponse(response);
+  assert.equal(result.tokenInvalid, true);
+  assert.equal(result.detail, "INVALID_ARGUMENT");
+});
+
 test("FCM auth errors are not classified as token invalid", async () => {
   const response = new Response(
     JSON.stringify({
