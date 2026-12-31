@@ -430,97 +430,95 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    @Volatile
     private var latestCommercialRequestId = 0
 
-    private fun loadCommercialAds() {
+    private fun loadCommercialAds(clearPrevious: Boolean = false) {
         if (!mainPageLoaded || isFinishing || isDestroyed) return
 
-        // Reset the previous commercial state before refetching. If the new province
-        // has no matching campaign, the normal AdMob slot is allowed to recover.
-        webView.evaluateJavascript(
-            "window.initCommercialAdSlots && window.initCommercialAdSlots();",
-            null
-        )
+        val provinceName = prefs.getString(KEY_SELECTED_PROVINCE, "بغداد").orEmpty()
+        val province = AdProvinceMapper.toCampaignSlug(provinceName)
+        if (province == null) {
+            Log.w("DolaryCommercial", "Skipping campaign request: unsupported selected province")
+            return
+        }
+
+        // Keep the currently valid campaign during ordinary refresh/resume.
+        // On an actual province change, clear only campaigns that target another province.
+        if (clearPrevious) {
+            webView.evaluateJavascript(
+                "window.initCommercialAdSlots && window.initCommercialAdSlots(" +
+                    JSONObject.quote(province) + ");",
+                null
+            )
+        }
 
         val requestId = synchronized(this) {
             latestCommercialRequestId += 1
             latestCommercialRequestId
         }
 
-        webView.evaluateJavascript(
-            "(function(){var e=document.getElementById('provinceSelect');return (e&&e.value)||'baghdad';})()"
-        ) { rawProvince ->
-            if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@evaluateJavascript
+        val placements = listOf("home_middle", "favorites")
+        commercialExecutor.execute {
+            placements.forEach { placement ->
+                if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@forEach
 
-            val province = (rawProvince ?: "\"baghdad\"")
-                .trim()
-                .let { value ->
-                    if (value.length >= 2 && value.first() == '"' && value.last() == '"') {
-                        value.substring(1, value.length - 1)
-                    } else {
-                        value
+                try {
+                    val url = URL(
+                        COMMERCIAL_ADS_URL +
+                            "?placement=" + Uri.encode(placement) +
+                            "&platform=android&province=" + Uri.encode(province)
+                    )
+
+                    val connection = (url.openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 10000
+                        readTimeout = 12000
+                        useCaches = false
+                        setRequestProperty("Accept", "application/json")
+                        setRequestProperty("Cache-Control", "no-cache")
+                        setRequestProperty("User-Agent", "Dolary Android App/1.6")
                     }
-                }
-                .ifBlank { "baghdad" }
-
-            val placements = listOf("home_middle", "favorites")
-
-            commercialExecutor.execute {
-                placements.forEach { placement ->
-                    if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@forEach
 
                     try {
-                        val url = URL(
-                            COMMERCIAL_ADS_URL +
-                                "?placement=" + Uri.encode(placement) +
-                                "&platform=android&province=" + Uri.encode(province)
-                        )
+                        val code = connection.responseCode
+                        if (code !in 200..299) throw IllegalStateException("HTTP " + code)
 
-                        val connection = (url.openConnection() as HttpURLConnection).apply {
-                            requestMethod = "GET"
-                            connectTimeout = 10000
-                            readTimeout = 12000
-                            useCaches = false
-                            setRequestProperty("Accept", "application/json")
-                            setRequestProperty("Cache-Control", "no-cache")
-                            setRequestProperty("User-Agent", "Dolary Android App/1.6")
-                        }
+                        val response = BufferedReader(
+                            InputStreamReader(connection.inputStream, StandardCharsets.UTF_8)
+                        ).use { it.readText() }
 
-                        try {
-                            val code = connection.responseCode
-                            if (code !in 200..299) throw IllegalStateException("HTTP " + code)
+                        val json = JSONObject(response)
+                        json.put("province", province)
+                        val payload = json.toString()
 
-                            val response = BufferedReader(
-                                InputStreamReader(connection.inputStream, StandardCharsets.UTF_8)
-                            ).use { it.readText() }
-
-                            val json = JSONObject(response)
-                            json.put("province", province)
-                            val payload = json.toString()
-
-                            mainHandler.post {
-                                if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@post
-                                val js =
-                                    "window.setCommercialAdData && window.setCommercialAdData(" +
-                                        JSONObject.quote(placement) + "," +
-                                        JSONObject.quote(payload) +
-                                        ");"
-                                webView.evaluateJavascript(js, null)
-                            }
-                        } finally {
-                            connection.disconnect()
-                        }
-                    } catch (error: Exception) {
-                        Log.w("DolaryCommercial", "loadCommercialAds " + placement + " failed: " + error.message)
                         mainHandler.post {
                             if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@post
                             val js =
                                 "window.setCommercialAdData && window.setCommercialAdData(" +
                                     JSONObject.quote(placement) + "," +
-                                    JSONObject.quote("{\"ok\":true,\"ads\":[],\"province\":\"$province\"}") +
+                                    JSONObject.quote(payload) +
                                     ");"
                             webView.evaluateJavascript(js, null)
                         }
+                    } finally {
+                        connection.disconnect()
+                    }
+                } catch (error: Exception) {
+                    Log.w("DolaryCommercial", "loadCommercialAds " + placement + " failed: " + error.message)
+                    mainHandler.post {
+                        if (requestId != latestCommercialRequestId || isFinishing || isDestroyed) return@post
+                        val emptyPayload = JSONObject()
+                            .put("ok", true)
+                            .put("ads", org.json.JSONArray())
+                            .put("province", province)
+                            .toString()
+                        val js =
+                            "window.setCommercialAdData && window.setCommercialAdData(" +
+                                JSONObject.quote(placement) + "," +
+                                JSONObject.quote(emptyPayload) +
+                                ");"
+                        webView.evaluateJavascript(js, null)
                     }
                 }
             }
@@ -868,10 +866,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun getAdaptiveBannerSize(): AdSize {
         val displayMetrics = resources.displayMetrics
-        val adWidthPixels = adContainer.width.takeIf { it > 0 } ?: displayMetrics.widthPixels
         val density = displayMetrics.density
-        val adWidth = (adWidthPixels / density).toInt().coerceAtLeast(320)
-        return AdSize.getLargeAnchoredAdaptiveBannerAdSize(this, adWidth)
+        val measuredWidthDp = adContainer.width
+            .takeIf { it > 0 }
+            ?.div(density)
+            ?.toInt()
+        val viewportWidthDp = measuredWidthDp
+            ?: (displayMetrics.widthPixels / density).toInt()
+        val appShellWidthDp = viewportWidthDp.coerceAtMost(520)
+        val horizontalContentInsetDp = if (appShellWidthDp <= 360) 24 else 32
+        val adWidthDp = (appShellWidthDp - horizontalContentInsetDp).coerceAtLeast(1)
+        return AdSize.getLargeAnchoredAdaptiveBannerAdSize(this, adWidthDp)
     }
 
     private fun isSystemDark(): Boolean =
@@ -1114,61 +1119,75 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 val density = resources.displayMetrics.density
+                val webScale = webView.scale.takeIf { it.isFinite() && it > 0f } ?: 1f
+                val pixelsPerCssPixel = density * webScale
                 val webLocation = IntArray(2)
                 val rootLocation = IntArray(2)
                 webView.getLocationOnScreen(webLocation)
                 findViewById<View>(R.id.root).getLocationOnScreen(rootLocation)
 
-                val lp = adContainer.layoutParams as FrameLayout.LayoutParams
-                val slotWidthPx = (width * density).toInt().coerceAtLeast(1)
-                val slotHeightPx = (height * density).toInt().coerceAtLeast(1)
+                val slotWidthPx = (width * pixelsPerCssPixel).toInt().coerceAtLeast(1)
+                val slotHeightPx = (height * pixelsPerCssPixel).toInt().coerceAtLeast(1)
+                val targetX = webLocation[0] - rootLocation[0] + left * pixelsPerCssPixel
+                val targetY = webLocation[1] - rootLocation[1] + top * pixelsPerCssPixel
                 val actualAdHeightPx = normalAdHeightPx.coerceAtLeast((40f * density).toInt())
 
-                // Keep the native container at the exact HTML slot bounds.
-                // The clip is applied to the container's drawing area only,
-                // so the AdMob banner stays centered in the original window.
-                lp.width = slotWidthPx
-                lp.height = slotHeightPx
-                lp.leftMargin = (webLocation[0] - rootLocation[0] + left * density).toInt()
-                lp.topMargin = (webLocation[1] - rootLocation[1] + top * density).toInt()
-                lp.rightMargin = 0
-                lp.bottomMargin = 0
-                lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
+                // The HTML rect uses physical left/top coordinates. Use LEFT (not START)
+                // so RTL layout direction cannot mirror the native overlay.
+                val currentLp = adContainer.layoutParams as? FrameLayout.LayoutParams
+                val containerSizeChanged = currentLp == null ||
+                    currentLp.width != slotWidthPx ||
+                    currentLp.height != slotHeightPx
+                if (containerSizeChanged) {
+                    val nextLp = if (currentLp != null) {
+                        FrameLayout.LayoutParams(currentLp)
+                    } else {
+                        FrameLayout.LayoutParams(slotWidthPx, slotHeightPx)
+                    }
+                    nextLp.width = slotWidthPx
+                    nextLp.height = slotHeightPx
+                    nextLp.leftMargin = 0
+                    nextLp.topMargin = 0
+                    nextLp.rightMargin = 0
+                    nextLp.bottomMargin = 0
+                    nextLp.gravity = Gravity.TOP or Gravity.LEFT
+                    adContainer.layoutParams = nextLp
+                }
 
-                val clipTopPx = (clipTop * density).toInt().coerceIn(0, slotHeightPx)
-                val clipBottomPx = (clipBottom * density).toInt().coerceIn(clipTopPx, slotHeightPx)
+                val clipTopPx = (clipTop * pixelsPerCssPixel).toInt().coerceIn(0, slotHeightPx)
+                val clipBottomPx = (clipBottom * pixelsPerCssPixel).toInt().coerceIn(clipTopPx, slotHeightPx)
+                val nextClipBounds = android.graphics.Rect(0, clipTopPx, slotWidthPx, clipBottomPx)
                 styleNormalAdContainer()
                 adContainer.clipChildren = true
                 adContainer.clipToPadding = true
-                adContainer.clipBounds = android.graphics.Rect(
-                    0,
-                    clipTopPx,
-                    slotWidthPx,
-                    clipBottomPx
-                )
+                if (adContainer.clipBounds != nextClipBounds) {
+                    adContainer.clipBounds = nextClipBounds
+                }
                 adContainer.setPadding(0, 0, 0, 0)
 
                 adView?.let { banner ->
-                    layoutNormalBanner(
-                        banner,
-                        slotWidthPx,
-                        slotHeightPx,
-                        actualAdHeightPx
-                    )
-                    banner.visibility = View.VISIBLE
+                    val bannerLp = banner.layoutParams as? FrameLayout.LayoutParams
+                    val expectedBannerWidth = (banner.adSize?.getWidthInPixels(this@MainActivity) ?: slotWidthPx)
+                        .coerceAtMost(slotWidthPx)
+                    val expectedBannerHeight = actualAdHeightPx.coerceAtMost(slotHeightPx)
+                    val bannerSizeChanged = containerSizeChanged ||
+                        bannerLp == null ||
+                        bannerLp.width != expectedBannerWidth ||
+                        bannerLp.height != expectedBannerHeight
+                    if (bannerSizeChanged) {
+                        layoutNormalBanner(banner, slotWidthPx, slotHeightPx, actualAdHeightPx)
+                    }
+                    if (banner.visibility != View.VISIBLE) banner.visibility = View.VISIBLE
                 }
 
-                // Explicitly clear any transform so the native layer cannot
-                // drift away from the HTML slot during screen transitions.
+                // Translation updates the on-screen position without requesting a full
+                // FrameLayout measure/layout pass for every scroll frame.
+                adContainer.x = targetX
+                adContainer.y = targetY
                 adContainer.animate().cancel()
                 adContainer.clearAnimation()
-                adContainer.translationX = 0f
-                adContainer.translationY = 0f
-                adContainer.scaleX = 1f
-                adContainer.scaleY = 1f
                 adContainer.visibility = View.VISIBLE
 
-                adFrameLabel?.bringToFront()
 
                 // Avoid forcing a new layout on every scroll frame.
                 // Only apply the position when it actually changed.
@@ -1266,10 +1285,11 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun setSelectedProvince(name: String) {
+            val previousProvince = prefs.getString(KEY_SELECTED_PROVINCE, "بغداد")
             prefs.edit().putString(KEY_SELECTED_PROVINCE, name).apply()
             runOnUiThread {
                 if (::nativeCalculator.isInitialized && nativeCalculatorVisible) nativeCalculator.refreshFromPrefs()
-                if (mainPageLoaded) loadCommercialAds()
+                if (mainPageLoaded) loadCommercialAds(clearPrevious = previousProvince != name)
             }
         }
 
