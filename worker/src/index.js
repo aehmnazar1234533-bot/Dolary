@@ -1,7 +1,7 @@
 import { commercialApi, runCommercialScheduler } from "./business-api.js";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { classifyFcmResponse, cleanFcmToken, deliverFcm, fcmAccessToken, getFcmHealth } from "./fcm-auth.js";
-import { runWatchdog, getWatchdogStatus } from "./watchdog.js";
+import { runWatchdog, getWatchdogStatus, validateRatesPayload, MAX_RATE_AGE_MS } from "./watchdog.js";
 import { checkAdminPassword, createDevSession, verifyDevSession, destroyDevSession } from "./dev-auth.js";
 import { sanitizeDolaryConfig, configToJs, DEFAULT_DOLARY_CONFIG } from "./dev-config.js";
 import { normalizeDevIcon, iconChanges, iconManifest, iconDescriptor, iconPreviewAsset, normalizeDevVisual, visualChanges, visualDescriptor, visualPreviewAsset } from "./dev-icon.js";
@@ -470,7 +470,7 @@ function parseMarketUpdatedAt(pageText) {
   }
 
   const ageMs = now.getTime() - timestamp.getTime();
-  if (ageMs < -60 * 60 * 1000 || ageMs > 72 * 60 * 60 * 1000) return null;
+  if (ageMs < -60 * 60 * 1000 || ageMs > MAX_RATE_AGE_MS) return null;
   return timestamp.toISOString();
 }
 
@@ -494,9 +494,9 @@ async function fetchCachedMarketRates() {
     throw new Error("GitHub rates cache is invalid");
   }
 
-  const updatedAt = Date.parse(String(payload.updated_at || ""));
-  if (!Number.isFinite(updatedAt) || (Date.now() - updatedAt) > 72 * 60 * 60 * 1000) {
-    throw new Error("GitHub rates cache is stale");
+  const validation = validateRatesPayload(payload);
+  if (!validation.ok) {
+    throw new Error("GitHub rates cache is invalid or stale: " + (validation.reason || "invalid"));
   }
 
   return {
@@ -861,6 +861,8 @@ async function getSharedRateSnapshot(env) {
   try {
     const snapshot = await env.PUSH_STORE.get(SHARED_RATE_KEY, "json");
     if (!snapshot || !Array.isArray(snapshot.cities) || snapshot.cities.length < 3) return null;
+    const validation = validateRatesPayload(snapshot);
+    if (!validation.ok) return null;
     return snapshot;
   } catch (_) { return null; }
 }
@@ -1018,10 +1020,12 @@ async function api(request, env) {
       } catch (liveError) {
         try {
           data = await fetchCachedMarketRates();
+          data.fallback = true;
+          data.fallback_reason = "live_source_unavailable_github_cache";
           await putSharedRateSnapshot(env, data);
         } catch (cacheError) {
           data = await getSharedRateSnapshot(env);
-          if (!data) data = await fetchCachedMarketRatesAllowStale();
+          if (!data) throw new Error("No fresh rate fallback available");
           data.fallback = true;
           data.fallback_reason = "live_source_unavailable_shared_last_known_snapshot";
         }

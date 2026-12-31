@@ -1554,11 +1554,9 @@ html,body{background:var(--bg);color:var(--text)}
           </div>
           <div class="setting-block update-interval-block">
             <strong>فترة التحديث</strong>
-            <span id="intervalValue">كل 15 دقيقة</span>
+            <span id="intervalValue">كل 40 دقيقة</span>
             <div class="seg" id="intervalSeg" role="radiogroup" aria-label="فترة التحديث">
-              <button data-min="15">15 دقيقة</button>
-              <button data-min="30">30 دقيقة</button>
-              <button data-min="60">ساعة</button>
+              <button data-min="40">40 دقيقة</button>
             </div>
             <span class="setting-status">يعمل عند توفر الإنترنت، وقد يتأخر قليلاً حسب توفير البطارية.</span>
           </div>
@@ -1710,7 +1708,7 @@ const allProvinces = [
   {name:"نينوى", slug:"mosul", rate:null, change:null, updatedAt:null, stale:false},
   {name:"الأنبار", slug:"anbar", rate:null, change:null, updatedAt:null, stale:false},
   {name:"كركوك", slug:"kirkuk", rate:null, change:null, updatedAt:null, stale:false},
-  {name:"صلاح الدين", slug:"salahaddin", rate:null, change:null, updatedAt:null, stale:false},
+  {name:"صلاح الدين", slug:"saladin", rate:null, change:null, updatedAt:null, stale:false},
   {name:"ديالى", slug:"diyala", rate:null, change:null, updatedAt:null, stale:false},
   {name:"بابل", slug:"babylon", rate:null, change:null, updatedAt:null, stale:false},
   {name:"كربلاء", slug:"karbala", rate:null, change:null, updatedAt:null, stale:false},
@@ -1718,11 +1716,12 @@ const allProvinces = [
   {name:"النجف", slug:"najaf", rate:null, change:null, updatedAt:null, stale:false},
   {name:"القادسية", slug:"qadisiyah", rate:null, change:null, updatedAt:null, stale:false},
   {name:"المثنى", slug:"muthanna", rate:null, change:null, updatedAt:null, stale:false},
-  {name:"ذي قار", slug:"dhiqar", rate:null, change:null, updatedAt:null, stale:false},
+  {name:"ذي قار", slug:"dhi-qar", rate:null, change:null, updatedAt:null, stale:false},
   {name:"ميسان", slug:"maysan", rate:null, change:null, updatedAt:null, stale:false},
   {name:"أربيل", slug:"erbil", rate:null, change:null, updatedAt:null, stale:false},
-  {name:"دهوك", slug:"dohuk", rate:null, change:null, updatedAt:null, stale:false},
-  {name:"السليمانية", slug:"slemani", rate:null, change:null, updatedAt:null, stale:false}
+  {name:"دهوك", slug:"duhok", rate:null, change:null, updatedAt:null, stale:false},
+  {name:"السليمانية", slug:"slemani", rate:null, change:null, updatedAt:null, stale:false},
+  {name:"حلبجة", slug:"halabja", rate:null, change:null, updatedAt:null, stale:false}
 ];
 // Only provinces that actually have a dollar price are shown; the rest are hidden once data arrives.
 let provinces = allProvinces.slice();
@@ -2862,10 +2861,10 @@ document.getElementById("autoUpdateToggle").addEventListener("change", e => {
   showToast(enabled ? "تم تفعيل التحديث التلقائي" : "تم إيقاف التحديث التلقائي");
 });
 
-const intervalOptions = [15,30,60];
-const intervalLabels = {15:"كل 15 دقيقة",30:"كل 30 دقيقة",60:"كل ساعة"};
-let intervalMinutes = Number(localStorage.getItem("dollaryInterval") || 15);
-if (!intervalOptions.includes(intervalMinutes)) intervalMinutes = 15;
+const intervalOptions = [40];
+const intervalLabels = {40:"كل 40 دقيقة"};
+let intervalMinutes = Number(localStorage.getItem("dollaryInterval") || 40);
+if (!intervalOptions.includes(intervalMinutes)) intervalMinutes = 40;
 function markIntervalSeg(){
   document.getElementById("intervalValue").textContent = intervalLabels[intervalMinutes];
   document.querySelectorAll("#intervalSeg button").forEach(b => b.classList.toggle("active", Number(b.dataset.min) === intervalMinutes));
@@ -3345,6 +3344,8 @@ window.setLiveRates = function(jsonText, fromCache=false, silent=false) {
     const data = typeof jsonText === "string" ? JSON.parse(jsonText) : jsonText;
     if (!data || !Array.isArray(data.cities)) throw new Error("صيغة البيانات غير صحيحة");
     const old = previousSnapshot();
+    const serverFallback = Boolean(data.fallback || data.stale);
+    const nonLive = Boolean(fromCache || serverFallback);
     const bySlug = Object.fromEntries(data.cities.map(c => [c.slug, c]));
     const changedForFeed = [];
 
@@ -3362,9 +3363,9 @@ window.setLiveRates = function(jsonText, fromCache=false, silent=false) {
         return;
       }
       // Cached data is useful offline, but must not be presented as a live quote.
-      p.stale = !!fromCache;
+      p.stale = nonLive;
       p.change = old[p.name] != null ? current - Number(old[p.name]) : null;
-      if (!fromCache && p.change != null && p.change !== 0) {
+      if (!nonLive && p.change != null && p.change !== 0) {
         changedForFeed.push({name:p.name, rate:current, change:p.change, time:fmtTime(c.updated_at), timestamp:Date.parse(c.updated_at || "") || Date.now()});
       }
       p.rate = current;
@@ -3378,16 +3379,23 @@ window.setLiveRates = function(jsonText, fromCache=false, silent=false) {
 
     localStorage.setItem("dolaryLastSourceUpdate", data.updated_at || "");
     setSnapshot();
-    if(!fromCache) recordRateHistory();
+    if(!nonLive) recordRateHistory();
     lastNetworkError = null;
-    document.getElementById("lastUpdated").textContent = data.updated_at ? `آخر تحديث من المصدر: ${fmtTime(data.updated_at)}` : "آخر تحديث: الآن";
-    const sourceStatus = document.getElementById("sourceStatus"); if (sourceStatus) sourceStatus.textContent = fromCache ? "المصدر: دولاري iQ · تعرض آخر بيانات محفوظة وقد لا تكون حديثة" : "المصدر: دولاري iQ · تم الاتصال وتحديث الأسعار";
+    document.getElementById("lastUpdated").textContent = data.updated_at
+      ? (nonLive ? `آخر قراءة: ${fmtTime(data.updated_at)}` : `آخر تحديث من المصدر: ${fmtTime(data.updated_at)}`)
+      : "آخر تحديث: الآن";
+    const sourceStatus = document.getElementById("sourceStatus");
+    if (sourceStatus) sourceStatus.textContent = fromCache
+      ? "المصدر: دولاري iQ · تعرض آخر بيانات محفوظة وقد لا تكون حديثة"
+      : serverFallback
+        ? "المصدر: دولاري iQ · آخر قراءة موثوقة من الكاش، وليست قراءة مباشرة"
+        : "المصدر: دولاري iQ · تم الاتصال وتحديث الأسعار";
     updateSelectedProvince();
     renderRates();
     renderFavorites();
     if (changedForFeed.length) saveNotificationHistory(changedForFeed);
     renderNotifications();
-    if (!silent && !fromCache) showToast("تم تحديث أسعار الدولار");
+    if (!silent && !nonLive) showToast("تم تحديث أسعار الدولار");
   } catch (e) {
     window.setLiveRatesError(e.message || "تعذر قراءة البيانات");
   }
