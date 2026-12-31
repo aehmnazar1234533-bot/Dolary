@@ -55,6 +55,7 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
+import java.time.Instant
 import java.util.Locale
 import java.util.concurrent.Executors
 
@@ -1253,10 +1254,9 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun setUpdateIntervalMinutes(minutes: Int) {
-            val safe = when (minutes) {
-                40 -> 40
-                else -> 40
-            }
+            // The deployed rate pipeline uses one coherent 40-minute contract across
+            // GitHub cache cadence, Android WorkManager and the settings UI.
+            val safe = 40
             prefs.edit().putInt(KEY_INTERVAL_MIN, safe).apply()
             if (prefs.getBoolean(KEY_AUTO_UPDATE, true)) {
                 RateWorker.cancel(applicationContext)
@@ -1752,6 +1752,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun hasUsableRates(json: JSONObject): Boolean {
+        val updatedAt = json.optString("updated_at", "")
+        val updatedMillis = runCatching { Instant.parse(updatedAt).toEpochMilli() }.getOrNull() ?: return false
+        val ageMillis = System.currentTimeMillis() - updatedMillis
+        if (ageMillis < -60 * 60 * 1000L || ageMillis > 12 * 60 * 60 * 1000L) return false
+
         val cities = json.optJSONArray("cities") ?: return false
         for (i in 0 until cities.length()) {
             val city = cities.optJSONObject(i) ?: continue
