@@ -31,6 +31,16 @@ test("watchdog rejects empty or undersized rates", () => {
   assert.equal(validateRatesPayload({ updated_at: new Date().toISOString(), cities: [goodCity("baghdad")] }).ok, false);
 });
 
+test("watchdog rejects a future-dated snapshot", () => {
+  const cities = Array.from({ length: 19 }, (_, i) => goodCity("city-" + i));
+  const result = validateRatesPayload({
+    updated_at: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+    cities
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "updated_at_in_future");
+});
+
 test("watchdog flags a too-old snapshot", () => {
   const cities = Array.from({ length: 19 }, (_, i) => goodCity("city-" + i));
   const result = validateRatesPayload({
