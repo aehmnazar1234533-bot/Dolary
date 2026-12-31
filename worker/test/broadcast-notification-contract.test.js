@@ -93,9 +93,9 @@ test("admin image picker preserves JS state and does not treat transient empty D
   assert.ok(worker.includes('imageInput.addEventListener("change",event=>'));
   assert.ok(worker.includes('const file=event.currentTarget?.files?.[0]||null'));
   assert.ok(worker.indexOf('imageInput.addEventListener("change",event=>') < worker.indexOf('stats();setInterval(stats,30000);'));
-  assert.ok(worker.includes('if(/\\.jpe?g$/.test(name))return "image/jpeg"'));
-  assert.ok(worker.includes('if(/\\.png$/.test(name))return "image/png"'));
-  assert.ok(worker.includes('if(/\\.webp$/.test(name))return "image/webp"'));
+  assert.ok(worker.includes(String.raw`if(/\\.jpe?g$/.test(name))return "image/jpeg"`));
+  assert.ok(worker.includes(String.raw`if(/\\.png$/.test(name))return "image/png"`));
+  assert.ok(worker.includes(String.raw`if(/\\.webp$/.test(name))return "image/webp"`));
   assert.doesNotMatch(worker, /notificationImagePickerPoll/);
   assert.doesNotMatch(worker, /captureNotificationImageSelection/);
   assert.doesNotMatch(worker, /recoverNotificationImageSelection/);

@@ -1,8 +1,9 @@
+import { marketRateFreshness } from "./rates-freshness.js";
+
 const WATCHDOG_STATE_KEY = "watchdog:state:v1";
 const WATCHDOG_LOCK_KEY = "watchdog:lock:v1";
 const WATCHDOG_ISSUE_PREFIX = "watchdog:issue:v1:";
 const WATCHDOG_VERSION = "1.1.0";
-const MAX_RATE_AGE_MS = 12 * 60 * 60 * 1000;
 const WARN_RATE_AGE_MS = 90 * 60 * 1000;
 const PROBE_TIMEOUT_MS = 8000;
 const MIN_CITY_COUNT = 15;
@@ -53,12 +54,13 @@ export function validateRatesPayload(data, now = Date.now()) {
     return { ok: false, reason: "missing_updated_at", cityCount: validCities.length };
   }
 
-  const stale = updatedMs > MAX_RATE_AGE_MS;
+  const freshness = marketRateFreshness(updatedAt, now);
+  const stale = !freshness.ok;
   const aging = updatedMs > WARN_RATE_AGE_MS;
 
   return {
     ok: !stale,
-    reason: stale ? "rate_snapshot_too_old" : null,
+    reason: stale ? freshness.reason : null,
     cityCount: validCities.length,
     updatedAt,
     ageMinutes: Math.round(updatedMs / 60000),

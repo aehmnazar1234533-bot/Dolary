@@ -6,6 +6,7 @@ import { checkAdminPassword, createDevSession, verifyDevSession, destroyDevSessi
 import { sanitizeDolaryConfig, configToJs, DEFAULT_DOLARY_CONFIG } from "./dev-config.js";
 import { normalizeDevIcon, iconChanges, iconManifest, iconDescriptor, iconPreviewAsset, normalizeDevVisual, visualChanges, visualDescriptor, visualPreviewAsset } from "./dev-icon.js";
 import { getDevDraft, putDevDraft, createDevPreviewToken, getDevPreview, listDevHistory, addDevHistory, getDevIcon, putDevIcon, clearDevIcon, getDevPublishedIcon, putDevPublishedIcon, getDevVisual, putDevVisual, clearDevVisual, getDevPublishedVisual, putDevPublishedVisual } from "./dev-storage.js";
+import { marketRateFreshness } from "./rates-freshness.js";
 import { publishFilesAtomically, readBranchHead } from "./dev-github.js";
 import { renderDevLoginPage, renderDevPage } from "./dev-ui.js";
 
@@ -469,8 +470,7 @@ function parseMarketUpdatedAt(pageText) {
     );
   }
 
-  const ageMs = now.getTime() - timestamp.getTime();
-  if (ageMs < -60 * 60 * 1000 || ageMs > 72 * 60 * 60 * 1000) return null;
+  if (!marketRateFreshness(timestamp.toISOString(), now.getTime()).ok) return null;
   return timestamp.toISOString();
 }
 
@@ -494,9 +494,9 @@ async function fetchCachedMarketRates() {
     throw new Error("GitHub rates cache is invalid");
   }
 
-  const updatedAt = Date.parse(String(payload.updated_at || ""));
-  if (!Number.isFinite(updatedAt) || (Date.now() - updatedAt) > 72 * 60 * 60 * 1000) {
-    throw new Error("GitHub rates cache is stale");
+  const freshness = marketRateFreshness(payload.updated_at);
+  if (!freshness.ok) {
+    throw new Error("GitHub rates cache is stale: " + freshness.reason);
   }
 
   return {
@@ -506,23 +506,6 @@ async function fetchCachedMarketRates() {
     source_url: MARKET_RATES_CACHE_URL,
     fallback: true
   };
-}
-
-async function fetchCachedMarketRatesAllowStale() {
-  const cacheUrl = new URL(MARKET_RATES_CACHE_URL);
-  cacheUrl.searchParams.set("_", String(Date.now()));
-  const response = await fetchWithTimeout(cacheUrl.toString(), {
-    cache: "no-store",
-    headers: {
-      "Accept": "application/json",
-      "Cache-Control": "no-cache",
-      "Pragma": "no-cache"
-    }
-  }, 10000);
-  if (!response.ok) throw new Error("GitHub rates cache returned " + response.status);
-  const payload = await response.json();
-  if (!payload || !Array.isArray(payload.cities) || payload.cities.length < 3) throw new Error("GitHub rates cache is invalid");
-  return { ...payload, ok: true, source: "dolary-github-rates-cache", source_url: MARKET_RATES_CACHE_URL, fallback: true, stale: true };
 }
 
 async function fetchMarketRates({ crossCheck = false } = {}) {
@@ -861,6 +844,7 @@ async function getSharedRateSnapshot(env) {
   try {
     const snapshot = await env.PUSH_STORE.get(SHARED_RATE_KEY, "json");
     if (!snapshot || !Array.isArray(snapshot.cities) || snapshot.cities.length < 3) return null;
+    if (!marketRateFreshness(snapshot.updated_at).ok) return null;
     return snapshot;
   } catch (_) { return null; }
 }
@@ -1021,7 +1005,7 @@ async function api(request, env) {
           await putSharedRateSnapshot(env, data);
         } catch (cacheError) {
           data = await getSharedRateSnapshot(env);
-          if (!data) data = await fetchCachedMarketRatesAllowStale();
+          if (!data) throw new Error("No fresh shared market rate snapshot available");
           data.fallback = true;
           data.fallback_reason = "live_source_unavailable_shared_last_known_snapshot";
         }
