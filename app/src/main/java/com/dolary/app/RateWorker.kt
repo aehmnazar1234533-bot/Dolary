@@ -27,6 +27,7 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
+import java.time.Instant
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -41,10 +42,7 @@ class RateWorker(context: Context, params: WorkerParameters) : Worker(context, p
         private const val KEY_NOTIFICATION_BASELINE = "notification_rates_baseline"
 
         fun schedule(context: Context, intervalMinutes: Int) {
-            val minutes = when (intervalMinutes) {
-                40 -> 40
-                else -> 40
-            }.toLong()
+            val minutes = 40L
             val request = PeriodicWorkRequestBuilder<RateWorker>(minutes, TimeUnit.MINUTES)
                 .setConstraints(
                     Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
@@ -88,6 +86,7 @@ class RateWorker(context: Context, params: WorkerParameters) : Worker(context, p
                 InputStreamReader(connection.inputStream, StandardCharsets.UTF_8)
             ).use { it.readText() }
             val parsed = JSONObject(response)
+            if (!hasFreshRates(parsed)) return Result.retry()
             if (parsed.optJSONArray("cities") == null) return Result.retry()
             val currentRates = parseRates(response)
             // Never replace a known-good cache with an empty, malformed, or unusable response.
@@ -251,6 +250,13 @@ class RateWorker(context: Context, params: WorkerParameters) : Worker(context, p
             val from = a[0] * 60 + a[1]; val to = b[0] * 60 + b[1]
             if (from < to) current >= from && current < to else current >= from || current < to
         } catch (_: Exception) { false }
+    }
+
+    private fun hasFreshRates(json: JSONObject): Boolean {
+        val updatedAt = json.optString("updated_at", "")
+        val updatedMillis = runCatching { Instant.parse(updatedAt).toEpochMilli() }.getOrNull() ?: return false
+        val ageMillis = System.currentTimeMillis() - updatedMillis
+        return ageMillis >= -60 * 60 * 1000L && ageMillis <= 12 * 60 * 60 * 1000L
     }
 
     private fun parseRates(json: String): Map<String, Int> {
