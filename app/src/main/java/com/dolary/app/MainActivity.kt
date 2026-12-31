@@ -1182,8 +1182,8 @@ class MainActivity : AppCompatActivity() {
 
                 // Translation updates the on-screen position without requesting a full
                 // FrameLayout measure/layout pass for every scroll frame.
-                adContainer.x = targetX
-                adContainer.y = targetY
+                adContainer.translationX = targetX
+                adContainer.translationY = targetY
                 adContainer.visibility = View.VISIBLE
                 adFrameLabel?.bringToFront()
             }
