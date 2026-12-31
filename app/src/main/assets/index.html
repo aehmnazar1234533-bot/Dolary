@@ -2543,7 +2543,10 @@ window.initCommercialAdSlots=function(nextProvince){
     const state=commercialAdState[key];
     const slot=document.getElementById(state.slotId);
     const keepCurrentCampaign=hasProvince&&(!state.targetProvince||state.targetProvince===province);
-    if(keepCurrentCampaign)return;
+    if(keepCurrentCampaign){
+      if(slot)slot.dataset.commercialProvince=province;
+      return;
+    }
 
     state.payload=null;
     state.signature=null;
