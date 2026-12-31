@@ -436,9 +436,20 @@ class MainActivity : AppCompatActivity() {
     private fun loadCommercialAds(clearPrevious: Boolean = false) {
         if (!mainPageLoaded || isFinishing || isDestroyed) return
 
+        val requestId = synchronized(this) {
+            latestCommercialRequestId += 1
+            latestCommercialRequestId
+        }
+
         val provinceName = prefs.getString(KEY_SELECTED_PROVINCE, "بغداد").orEmpty()
         val province = AdProvinceMapper.toCampaignSlug(provinceName)
         if (province == null) {
+            if (clearPrevious) {
+                webView.evaluateJavascript(
+                    "window.initCommercialAdSlots && window.initCommercialAdSlots('');",
+                    null
+                )
+            }
             Log.w("DolaryCommercial", "Skipping campaign request: unsupported selected province")
             return
         }
@@ -451,11 +462,6 @@ class MainActivity : AppCompatActivity() {
                     JSONObject.quote(province) + ");",
                 null
             )
-        }
-
-        val requestId = synchronized(this) {
-            latestCommercialRequestId += 1
-            latestCommercialRequestId
         }
 
         val placements = listOf("home_middle", "favorites")
