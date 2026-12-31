@@ -136,14 +136,14 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
         }
         papersCard.addView(papersRemainder, LinearLayout.LayoutParams(-1, dp(14)))
         secondary.addView(papersCard, LinearLayout.LayoutParams(0, dp(62), 1f))
-        root.addView(secondary, LinearLayout.LayoutParams(-1, dp(62)).apply { topMargin = dp(5) })
+        root.addView(secondary, LinearLayout.LayoutParams(-1, dp(62)).apply { topMargin = dp(4) })
 
         val inputCard = card().apply { setPadding(dp(14),dp(6),dp(14),dp(6)) }
         val ih = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         ih.addView(text("المبلغ", 12f, true), LinearLayout.LayoutParams(0, dp(18), 1f))
         inputUnit = text("USD", 11f, true).apply { setTextColor(primary()); gravity = Gravity.CENTER; background = rounded(if (isDark()) Color.parseColor("#14294A") else Color.parseColor("#E8F0FF"), 999); setPadding(dp(9),0,dp(9),0); textDirection = View.TEXT_DIRECTION_LTR }; ih.addView(inputUnit, LinearLayout.LayoutParams(dp(52), dp(23))); inputCard.addView(ih)
         inputValue = text("100", 28f, true).apply { textDirection = View.TEXT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL; contentDescription = "المبلغ المدخل" }; inputCard.addView(inputValue, LinearLayout.LayoutParams(-1, dp(36)))
-        root.addView(inputCard, LinearLayout.LayoutParams(-1, dp(70)).apply { topMargin = dp(5) })
+        root.addView(inputCard, LinearLayout.LayoutParams(-1, dp(70)).apply { topMargin = dp(4) })
         val quick = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         listOf("10","50","100").forEachIndexed { i,v -> val b=quickButton(v); b.setOnClickListener { rawAmount=v; render() }; quick.addView(b, LinearLayout.LayoutParams(0,dp(38),1f).apply { if(i>0) marginStart=dp(6) }) }; root.addView(quick, LinearLayout.LayoutParams(-1,dp(38)).apply { topMargin=dp(5) })
         val keypad = LinearLayout(context).apply {
