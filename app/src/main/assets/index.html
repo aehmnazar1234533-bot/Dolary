@@ -1138,6 +1138,154 @@ button:disabled {
 @media(max-width:380px){#notificationsScreen .notification-card{padding:12px}#notificationsScreen .notification-card-head strong{font-size:12.5px}#notificationsScreen .notification-card-rate b{font-size:15px}#notificationsScreen .notification-type-pill{padding-inline:7px}}
 
 </style>
+
+<style id="ayham-app-design-system">
+/* تصميم تطبيق أيهم — visual-only system for the Android app */
+:root{
+  --bg:#F4F7FB;
+  --surface:#FFFFFF;
+  --surface-2:#EEF2F7;
+  --text:#111B2B;
+  --muted:#68778D;
+  --primary:#1769FF;
+  --primary-soft:#E9F0FF;
+  --border:#E3E9F1;
+  --nav-bg:#FFFFFF;
+  --action-text:#FFFFFF;
+  --subtle:var(--surface-2);
+  --ink:var(--text);
+  --accent:var(--primary);
+  --space-1:4px;
+  --space-2:8px;
+  --space-3:12px;
+  --space-4:16px;
+  --space-6:24px;
+  --space-8:32px;
+  --radius-control:12px;
+  --radius-inner:14px;
+  --radius-card:18px;
+  --radius-sheet:22px;
+  --shadow:0 4px 14px rgba(17,32,55,.06);
+  --shadow-sm:none;
+}
+.theme-dark{
+  --bg:#0A1422;
+  --surface:#121E2D;
+  --surface-2:#1A293B;
+  --text:#F3F6FC;
+  --muted:#9BAAC0;
+  --primary:#79ABFF;
+  --primary-soft:#1B3352;
+  --border:#293A50;
+  --nav-bg:#121E2D;
+  --action-text:#07111F;
+  --shadow:none;
+  --shadow-sm:none;
+}
+html,body{background:var(--bg);color:var(--text)}
+.topbar{background:var(--surface);border-bottom-color:var(--border)}
+.brand-logo{border-radius:12px;box-shadow:none}
+.icon-btn{
+  background:var(--surface-2);
+  border-color:var(--border);
+  border-radius:12px;
+  box-shadow:none;
+}
+.hero-card{
+  background:#122943;
+  border:1px solid rgba(255,255,255,.10);
+  border-radius:20px;
+  box-shadow:none;
+}
+.hero-glow,.hero-coin{display:none}
+.hero-title{font-size:13px;color:#D0DCEB}
+.hero-price{
+  font-size:clamp(32px,9.5vw,40px);
+  letter-spacing:normal;
+  line-height:1.2;
+}
+.hero-price span{font-size:15px;color:#C3D1E2}
+.hero-meta{font-size:12px}
+.stats-row{gap:8px}
+.stat{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  box-shadow:none;
+  padding:12px 10px;
+}
+.stat span{font-size:12px}
+.stat strong{font-size:15px;margin-top:6px}
+.stat em{font-size:11px}
+.section-head h2,.page-title h2{font-size:19px;letter-spacing:normal}
+.section-head p,.page-title p{font-size:12px;line-height:1.65}
+.rate-list{gap:8px}
+.rate-row{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  box-shadow:none;
+  padding:12px;
+  gap:12px;
+}
+.rate-value{font-size:16px}
+.rate-unit{font-size:11px}
+.notify-master,.settings-card,.about-card,.target-alert-card,.notification-page-head-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:18px;
+  box-shadow:none;
+}
+.setting-row{min-height:72px}
+.notify-copy strong,.setting-row strong,.setting-block strong{font-size:14px}
+.notify-copy span,.setting-row span,.setting-block>span{font-size:12px;line-height:1.65}
+.setting-action{
+  min-height:48px;
+  border-radius:12px;
+  background:var(--primary);
+  color:var(--action-text);
+  box-shadow:none;
+}
+.about-card strong{font-size:14px}
+.about-card span:not(.version){font-size:12px;line-height:1.6}
+.info-card{border-radius:16px;box-shadow:none}
+.info-card p{font-size:12px;line-height:1.7}
+.daily-share-heading h2{font-size:18px}
+.daily-share-heading p{font-size:12px;line-height:1.6}
+.daily-share-preview{
+  border-radius:18px;
+  box-shadow:none;
+}
+.daily-share-button{
+  min-height:52px;
+  border-radius:14px;
+  background:var(--primary);
+  color:var(--action-text);
+  box-shadow:none;
+}
+.bottom-nav{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:18px;
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+.nav-item{font-size:11px;border-radius:14px}
+.nav-item.active{box-shadow:none}
+.nav-item.active:before{border-radius:12px}
+.modal-sheet{border-radius:22px 22px 0 0}
+@media(prefers-reduced-motion:reduce){
+  .hero-price.rate-changed,.screen.active .hero-card,.screen.active .stats-row,
+  .screen.active .section-head,.screen.active .rate-list,.screen.active .info-card,
+  .screen.active .daily-share-section,.screen.active .page-title,
+  .screen.active .settings-card,.screen.active .about-card,
+  .screen.active .notify-master,.screen.active .notification-feed{
+    animation:none!important;
+  }
+}
+</style>
+
 </head>
 <body>
   <div class="app-shell">
