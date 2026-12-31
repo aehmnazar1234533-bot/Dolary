@@ -256,3 +256,10 @@ test("commercial campaign form is not nested inside broadcast form", async () =>
   assert.match(html, /history[^<]*<\/div><\/form><\/section><section id="commercialPanel"/);
   assert.match(html, /<form id="campaignForm" class="campaign-form" novalidate>/);
 });
+
+test("commercial ad endpoint excludes province-targeted campaigns from other provinces", async () => {
+  const source = await readFile(new URL("../src/business-api.js", import.meta.url), "utf8");
+  assert.ok(source.includes("target_province_slug IS NULL OR c.target_province_slug = ?"));
+  assert.ok(source.includes("if (province) {"));
+  assert.ok(source.includes('const province = text(url.searchParams.get("province"), 80)'));
+});

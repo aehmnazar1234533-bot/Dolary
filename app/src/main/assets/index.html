@@ -2368,8 +2368,8 @@ document.getElementById("provinceModal").addEventListener("click", e => {
 });
 
 const commercialAdState={
-  home_middle:{slotId:"homeAdSlot",payload:null},
-  favorites:{slotId:"favoritesAdSlot",payload:null}
+  home_middle:{slotId:"homeAdSlot",payload:null,signature:null,targetProvince:""},
+  favorites:{slotId:"favoritesAdSlot",payload:null,signature:null,targetProvince:""}
 };
 const commercialImpressions={};
 
@@ -2423,10 +2423,11 @@ function commercialObserveImpression(slot,ad,province){
   if(!id)return;
   const key=slot.id+":"+id;
   if(commercialImpressions[key])return;
+  const currentProvince=()=>commercialText(slot.dataset.commercialProvince)||province;
   const mark=()=>{
     if(commercialImpressions[key])return;
     commercialImpressions[key]=true;
-    commercialTrack(ad,"ad_impression",province);
+    commercialTrack(ad,"ad_impression",currentProvince());
   };
   if("IntersectionObserver" in window){
     const observer=new IntersectionObserver(entries=>{
@@ -2452,6 +2453,7 @@ function commercialRender(slot,data){
   }
   const ads=payload&&Array.isArray(payload.ads)?payload.ads:[];
   const province=commercialText(payload&&payload.province)||"baghdad";
+  slot.dataset.commercialProvince=province;
   const ad=ads[0];
   if(!ad)return;
 
@@ -2470,7 +2472,7 @@ function commercialRender(slot,data){
   card.href="#";
   card.addEventListener("click",event=>{
     event.preventDefault();
-    commercialOpen(ad,province);
+    commercialOpen(ad,commercialText(slot.dataset.commercialProvince)||province);
   });
 
   if(commercialUrl(ad.creative_url)){
@@ -2534,11 +2536,25 @@ function commercialSyncNativeOverride(){
     }
   }catch(_){}
 }
-window.initCommercialAdSlots=function(){
+window.initCommercialAdSlots=function(nextProvince){
+  const province=commercialText(nextProvince);
+  const hasProvince=arguments.length>0;
   Object.keys(commercialAdState).forEach(key=>{
-    const slot=document.getElementById(commercialAdState[key].slotId);
+    const state=commercialAdState[key];
+    const slot=document.getElementById(state.slotId);
+    const keepCurrentCampaign=hasProvince&&(!state.targetProvince||state.targetProvince===province);
+    if(keepCurrentCampaign){
+      if(slot)slot.dataset.commercialProvince=province;
+      return;
+    }
+
+    state.payload=null;
+    state.signature=null;
+    state.targetProvince="";
     if(slot){
+      slot.replaceChildren();
       slot.dataset.commercialAdReady="0";
+      delete slot.dataset.commercialTargetProvince;
       slot.classList.remove("commercial-ad-ready");
     }
   });
@@ -2548,8 +2564,36 @@ window.initCommercialAdSlots=function(){
 window.setCommercialAdData=function(placement,payload){
   const state=commercialAdState[placement];
   if(!state)return;
-  state.payload=payload;
-  commercialRender(document.getElementById(state.slotId),payload);
+
+  let normalized=payload;
+  if(typeof normalized==="string"){
+    try{normalized=JSON.parse(normalized);}catch(_){normalized=null;}
+  }
+  const ads=normalized&&Array.isArray(normalized.ads)?normalized.ads:[];
+  const ad=ads[0]||null;
+  const signature=JSON.stringify(ads.slice(0,1).map(item=>[
+    item&&item.id,
+    item&&item.name,
+    item&&item.business_name,
+    item&&item.business_type,
+    item&&item.creative_url,
+    item&&item.destination_url,
+    item&&item.target_province_slug
+  ]));
+
+  state.payload=normalized;
+  const slot=document.getElementById(state.slotId);
+  if(slot)slot.dataset.commercialProvince=commercialText(normalized&&normalized.province)||"baghdad";
+  if(state.signature===signature)return;
+
+  state.signature=signature;
+  state.targetProvince=commercialText(ad&&ad.target_province_slug);
+  commercialRender(document.getElementById(state.slotId),normalized);
+  const slot=document.getElementById(state.slotId);
+  if(slot){
+    if(state.targetProvince)slot.dataset.commercialTargetProvince=state.targetProvince;
+    else delete slot.dataset.commercialTargetProvince;
+  }
   commercialSyncNativeOverride();
   requestNativeAdSlotSync();
 };
