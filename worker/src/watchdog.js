@@ -23,7 +23,7 @@ function truncate(value, max = 240) {
 
 function ageMs(iso, now = Date.now()) {
   const parsed = Date.parse(text(iso));
-  return Number.isFinite(parsed) ? Math.max(0, now - parsed) : null;
+  return Number.isFinite(parsed) ? now - parsed : null;
 }
 
 function validRateCity(city) {
@@ -53,6 +53,10 @@ export function validateRatesPayload(data, now = Date.now()) {
     return { ok: false, reason: "missing_updated_at", cityCount: validCities.length };
   }
 
+  if (updatedMs < -60 * 60 * 1000) {
+    return { ok: false, reason: "updated_at_in_future", cityCount: validCities.length, updatedAt };
+  }
+
   const stale = updatedMs > MAX_RATE_AGE_MS;
   const aging = updatedMs > WARN_RATE_AGE_MS;
 
@@ -61,7 +65,7 @@ export function validateRatesPayload(data, now = Date.now()) {
     reason: stale ? "rate_snapshot_too_old" : null,
     cityCount: validCities.length,
     updatedAt,
-    ageMinutes: Math.round(updatedMs / 60000),
+    ageMinutes: Math.round(Math.max(0, updatedMs) / 60000),
     aging,
     stale,
     source: text(data.source, "unknown"),
