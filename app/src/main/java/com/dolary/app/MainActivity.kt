@@ -1184,22 +1184,8 @@ class MainActivity : AppCompatActivity() {
                 // FrameLayout measure/layout pass for every scroll frame.
                 adContainer.x = targetX
                 adContainer.y = targetY
-                adContainer.animate().cancel()
-                adContainer.clearAnimation()
                 adContainer.visibility = View.VISIBLE
-
-
-                // Avoid forcing a new layout on every scroll frame.
-                // Only apply the position when it actually changed.
-                val currentLp = adContainer.layoutParams as? FrameLayout.LayoutParams
-                val changed = currentLp == null ||
-                    currentLp.width != lp.width ||
-                    currentLp.height != lp.height ||
-                    currentLp.leftMargin != lp.leftMargin ||
-                    currentLp.topMargin != lp.topMargin
-                if (changed) {
-                    adContainer.layoutParams = lp
-                }
+                adFrameLabel?.bringToFront()
             }
         }
         @JavascriptInterface
