@@ -39,27 +39,27 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun isDark() = prefs.getBoolean(MainActivity.KEY_DARK_MODE, (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES)
-    private fun bg() = Color.parseColor(if (isDark()) "#09111E" else "#F3F6FB")
-    private fun surface() = Color.parseColor(if (isDark()) "#101A29" else "#FFFFFF")
-    private fun surface2() = Color.parseColor(if (isDark()) "#172334" else "#EEF2F8")
-    private fun primary() = Color.parseColor(if (isDark()) "#6AA3FF" else "#1769FF")
-    private fun textColor() = Color.parseColor(if (isDark()) "#F1F5FB" else "#0F1A2B")
-    private fun muted() = Color.parseColor(if (isDark()) "#9AA9BD" else "#6A7789")
-    private fun border() = Color.parseColor(if (isDark()) "#1F3047" else "#E6ECF4")
+    private fun bg() = Color.parseColor(if (isDark()) "#0A1422" else "#F4F7FB")
+    private fun surface() = Color.parseColor(if (isDark()) "#121E2D" else "#FFFFFF")
+    private fun surface2() = Color.parseColor(if (isDark()) "#1A293B" else "#EEF2F7")
+    private fun primary() = Color.parseColor(if (isDark()) "#79ABFF" else "#1769FF")
+    private fun textColor() = Color.parseColor(if (isDark()) "#F3F6FC" else "#111B2B")
+    private fun muted() = Color.parseColor(if (isDark()) "#9BAAC0" else "#68778D")
+    private fun border() = Color.parseColor(if (isDark()) "#293A50" else "#E3E9F1")
     private fun danger() = Color.parseColor(if (isDark()) "#FF7C92" else "#E0475A")
     private fun rounded(color: Int, radius: Int, stroke: Int? = null) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat(); if (stroke != null) setStroke(dp(1), stroke) }
     private fun text(value: String, size: Float, bold: Boolean = false) = TextView(context).apply { text = value; textSize = size; setTextColor(textColor()); includeFontPadding = false; gravity = Gravity.CENTER_VERTICAL; typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL) }
-    private fun card() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(8), dp(14), dp(8)); background = rounded(surface(), 18, border()); elevation = dp(1).toFloat() }
+    private fun card() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(8), dp(14), dp(8)); background = rounded(surface(), 16, border()); elevation = 0f }
 
     init { layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(bg()); isClickable = true; build(); refreshFromPrefs() }
 
     private fun build() {
-        val root = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(dp(16), dp(8), dp(16), dp(7)) }
+        val root = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(dp(16), dp(8), dp(16), dp(8)) }
         addView(root, LayoutParams(-1, -1))
         val top = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         val titleCol = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
         titleCol.addView(text("حاسبة الدولار", 20f, true), LinearLayout.LayoutParams(-1, dp(24)))
-        titleCol.addView(text("احسب قيمة الدولار وأوراق الـ100", 9f).apply { setTextColor(muted()) }, LinearLayout.LayoutParams(-1, dp(17)))
+        titleCol.addView(text("احسب قيمة الدولار وأوراق الـ100", 11f).apply { setTextColor(muted()) }, LinearLayout.LayoutParams(-1, dp(17)))
         top.addView(titleCol, LinearLayout.LayoutParams(0, dp(42), 1f))
 
         root.addView(top, LinearLayout.LayoutParams(-1, dp(42)))
@@ -69,10 +69,10 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         conversionHead.addView(
-            text("التحويل", 10.5f, true),
+            text("التحويل", 12f, true),
             LinearLayout.LayoutParams(0, dp(20), 1f)
         )
-        resultLabel = text("إلى دينار", 8.5f).apply { setTextColor(muted()) }
+        resultLabel = text("إلى دينار", 10f).apply { setTextColor(muted()) }
         conversionHead.addView(resultLabel, LinearLayout.LayoutParams(dp(70), dp(20)))
         conversionCard.addView(conversionHead, LinearLayout.LayoutParams(-1, dp(20)))
 
@@ -84,14 +84,14 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
             textDirection = View.TEXT_DIRECTION_LTR
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
         }
-        resultUnit = text("د.ع", 10f, true).apply {
+        resultUnit = text("د.ع", 11f, true).apply {
             setTextColor(primary())
             textDirection = View.TEXT_DIRECTION_LTR
         }
         resultRow.addView(resultValue, LinearLayout.LayoutParams(0, dp(40), 1f))
         resultRow.addView(resultUnit, LinearLayout.LayoutParams(dp(40), dp(32)))
         conversionCard.addView(resultRow, LinearLayout.LayoutParams(-1, dp(40)))
-        root.addView(conversionCard, LinearLayout.LayoutParams(-1, dp(84)).apply { topMargin = dp(5) })
+        root.addView(conversionCard, LinearLayout.LayoutParams(-1, dp(84)).apply { topMargin = dp(4) })
 
         val secondary = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -104,10 +104,10 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         remHead.addView(
-            text("المتبقي", 9.5f, true),
+            text("المتبقي", 11f, true),
             LinearLayout.LayoutParams(0, dp(17), 1f)
         )
-        remainingIqd = text("—", 7.8f).apply {
+        remainingIqd = text("—", 10f).apply {
             setTextColor(muted())
             textDirection = View.TEXT_DIRECTION_LTR
         }
@@ -122,7 +122,7 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
 
         val papersCard = card().apply { setPadding(dp(12),dp(6),dp(12),dp(6)) }
         papersCard.addView(
-            text("الأوراق", 9.5f, true).apply { setTextColor(muted()) },
+            text("الأوراق", 11f, true).apply { setTextColor(muted()) },
             LinearLayout.LayoutParams(-1, dp(17))
         )
         papersValue = text("0 ورقة", 14.5f, true).apply {
@@ -130,7 +130,7 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
         }
         papersCard.addView(papersValue, LinearLayout.LayoutParams(-1, dp(22)))
-        papersRemainder = text("المتبقي 0 USD", 7.8f).apply {
+        papersRemainder = text("المتبقي 0 USD", 10f).apply {
             setTextColor(muted())
             textDirection = View.TEXT_DIRECTION_LTR
         }
@@ -140,8 +140,8 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
 
         val inputCard = card().apply { setPadding(dp(14),dp(6),dp(14),dp(6)) }
         val ih = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        ih.addView(text("المبلغ", 10f, true), LinearLayout.LayoutParams(0, dp(18), 1f))
-        inputUnit = text("USD", 9f, true).apply { setTextColor(primary()); gravity = Gravity.CENTER; background = rounded(if (isDark()) Color.parseColor("#14294A") else Color.parseColor("#E8F0FF"), 999); setPadding(dp(9),0,dp(9),0); textDirection = View.TEXT_DIRECTION_LTR }; ih.addView(inputUnit, LinearLayout.LayoutParams(dp(52), dp(23))); inputCard.addView(ih)
+        ih.addView(text("المبلغ", 12f, true), LinearLayout.LayoutParams(0, dp(18), 1f))
+        inputUnit = text("USD", 11f, true).apply { setTextColor(primary()); gravity = Gravity.CENTER; background = rounded(if (isDark()) Color.parseColor("#14294A") else Color.parseColor("#E8F0FF"), 999); setPadding(dp(9),0,dp(9),0); textDirection = View.TEXT_DIRECTION_LTR }; ih.addView(inputUnit, LinearLayout.LayoutParams(dp(52), dp(23))); inputCard.addView(ih)
         inputValue = text("100", 28f, true).apply { textDirection = View.TEXT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL; contentDescription = "المبلغ المدخل" }; inputCard.addView(inputValue, LinearLayout.LayoutParams(-1, dp(36)))
         root.addView(inputCard, LinearLayout.LayoutParams(-1, dp(70)).apply { topMargin = dp(5) })
         val quick = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
@@ -178,11 +178,11 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
                 }
             )
         }
-        root.addView(keypad, LinearLayout.LayoutParams(-1, dp(312)).apply { topMargin = dp(7) })
+        root.addView(keypad, LinearLayout.LayoutParams(-1, dp(312)).apply { topMargin = dp(8) })
     }
     private fun quickButton(value:String)=Button(context).apply {
         text=value
-        textSize=11f
+        textSize=12f
         typeface=Typeface.DEFAULT_BOLD
         gravity=Gravity.CENTER
         minHeight=0
@@ -193,7 +193,7 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
         setTextColor(textColor())
         elevation=0f
         stateListAnimator=null
-        background=statefulBackground(surface2(),primary(),999)
+        background=statefulBackground(surface2(),primary(),14)
         setOnTouchListener { v,event ->
             when(event.actionMasked){
                 android.view.MotionEvent.ACTION_DOWN -> animatePressDown(v)
@@ -216,7 +216,7 @@ class NativeCalculatorView(context: Context) : FrameLayout(context) {
         setTextColor(when(key){"C"->danger();"⌫"->muted();"$ ⇄ د.ع"->primary();else->textColor()})
         elevation=0f
         stateListAnimator=null
-        background=statefulBackground(surface(),when(key){"C"->danger();"$ ⇄ د.ع"->primary();else->border()},999)
+        background=statefulBackground(surface(),when(key){"C"->danger();"$ ⇄ د.ع"->primary();else->border()},14)
         setOnTouchListener { v,event ->
             when(event.actionMasked){
                 android.view.MotionEvent.ACTION_DOWN -> animatePressDown(v)
