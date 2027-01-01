@@ -2738,7 +2738,14 @@ function requestNativeAdSlotSync(){
     syncNativeAdSlot();
   });
 }
-window.addEventListener("scroll",requestNativeAdSlotSync,{passive:true});
+let nativeAdScrollResyncTimer=0;
+window.addEventListener("scroll",function(){
+  if(nativeAdScrollResyncTimer)clearTimeout(nativeAdScrollResyncTimer);
+  nativeAdScrollResyncTimer=setTimeout(function(){
+    nativeAdScrollResyncTimer=0;
+    requestNativeAdSlotSync();
+  },120);
+},{passive:true});
 window.addEventListener("resize",requestCalculatorAdSlotSync,{passive:true});
 
 const SCREEN_ORDER = ["homeScreen","favoritesScreen","calculatorScreen","settingsScreen","notificationsScreen"];
