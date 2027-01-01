@@ -85,6 +85,11 @@ class MainActivity : AppCompatActivity() {
     private var commercialAdOverrideActive = false
     private var normalAdLoaded = false
     private var normalAdHeightPx = 0
+    // Fixed viewport clipping boundaries for the native banner. These are stored
+    // in root coordinates so scroll-time clipping never loses its position when
+    // the banner temporarily moves completely outside the viewport.
+    private var nativeAdSafeTopPx = 0f
+    private var nativeAdSafeBottomPx = 0f
     private var mainPageLoaded = false
     private var adConsentReady = false
     private var adsRequested = false
@@ -279,23 +284,30 @@ class MainActivity : AppCompatActivity() {
             ) {
                 val deltaY = scrollY - oldScrollY
                 if (deltaY != 0) {
-                    // Move the native overlay with the WebView immediately, then move
-                    // its clip window by the same amount. This keeps the banner visually
-                    // attached to the HTML slot while preventing it from painting over
-                    // the fixed top bar / bottom navigation during fast scrolling.
+                    // Move the native overlay immediately with the WebView.
                     adContainer.translationY -= deltaY.toFloat()
 
-                    val clip = adContainer.clipBounds
-                    if (clip != null) {
-                        val height = adContainer.height.coerceAtLeast(1)
-                        val shiftedTop = (clip.top + deltaY).coerceIn(0, height)
-                        val shiftedBottom = (clip.bottom + deltaY).coerceIn(shiftedTop, height)
-                        adContainer.clipBounds = android.graphics.Rect(
-                            clip.left,
-                            shiftedTop,
-                            clip.right.coerceAtMost(adContainer.width),
-                            shiftedBottom
-                        )
+                    // Recompute clipping from fixed viewport boundaries instead of
+                    // accumulating a clipped Rect. The old approach clamped the Rect
+                    // to zero when the ad left the viewport, then had no information
+                    // left to restore it when the ad came back into view.
+                    val height = adContainer.height.coerceAtLeast(1)
+                    val currentTop = adContainer.translationY
+                    val clipTop = (nativeAdSafeTopPx - currentTop)
+                        .toInt()
+                        .coerceIn(0, height)
+                    val clipBottom = (nativeAdSafeBottomPx - currentTop)
+                        .toInt()
+                        .coerceIn(clipTop, height)
+                    val currentClip = adContainer.clipBounds
+                    val nextClip = android.graphics.Rect(
+                        0,
+                        clipTop,
+                        adContainer.width.coerceAtLeast(1),
+                        clipBottom
+                    )
+                    if (currentClip != nextClip) {
+                        adContainer.clipBounds = nextClip
                     }
                 }
             }
@@ -1200,6 +1212,12 @@ class MainActivity : AppCompatActivity() {
 
                 val clipTopPx = (clipTop * pixelsPerCssPixel).toInt().coerceIn(0, slotHeightPx)
                 val clipBottomPx = (clipBottom * pixelsPerCssPixel).toInt().coerceIn(clipTopPx, slotHeightPx)
+
+                // Store the fixed viewport clipping boundaries in root coordinates.
+                // They remain stable while the HTML document scrolls.
+                nativeAdSafeTopPx = targetY + clipTopPx
+                nativeAdSafeBottomPx = targetY + clipBottomPx
+
                 val nextClipBounds = android.graphics.Rect(0, clipTopPx, slotWidthPx, clipBottomPx)
                 styleNormalAdContainer()
                 adContainer.clipChildren = true
