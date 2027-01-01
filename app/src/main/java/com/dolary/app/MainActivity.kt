@@ -279,7 +279,24 @@ class MainActivity : AppCompatActivity() {
             ) {
                 val deltaY = scrollY - oldScrollY
                 if (deltaY != 0) {
+                    // Move the native overlay with the WebView immediately, then move
+                    // its clip window by the same amount. This keeps the banner visually
+                    // attached to the HTML slot while preventing it from painting over
+                    // the fixed top bar / bottom navigation during fast scrolling.
                     adContainer.translationY -= deltaY.toFloat()
+
+                    val clip = adContainer.clipBounds
+                    if (clip != null) {
+                        val height = adContainer.height.coerceAtLeast(1)
+                        val shiftedTop = (clip.top + deltaY).coerceIn(0, height)
+                        val shiftedBottom = (clip.bottom + deltaY).coerceIn(shiftedTop, height)
+                        adContainer.clipBounds = android.graphics.Rect(
+                            clip.left,
+                            shiftedTop,
+                            clip.right.coerceAtMost(adContainer.width),
+                            shiftedBottom
+                        )
+                    }
                 }
             }
         }
