@@ -1125,8 +1125,11 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 val density = resources.displayMetrics.density
-                val webScale = webView.scale.takeIf { it.isFinite() && it > 0f } ?: 1f
-                val pixelsPerCssPixel = density * webScale
+                // getBoundingClientRect() is reported in CSS pixels; this WebView uses
+                // the device-density mapping for its bundled viewport. Do not multiply
+                // by WebView.scale again here, or high-density devices double-scale the
+                // native overlay and push it off the HTML slot.
+                val pixelsPerCssPixel = density
                 val webLocation = IntArray(2)
                 val rootLocation = IntArray(2)
                 webView.getLocationOnScreen(webLocation)
