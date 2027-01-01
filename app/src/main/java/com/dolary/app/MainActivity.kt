@@ -266,6 +266,24 @@ class MainActivity : AppCompatActivity() {
         // Keep the startup surface visually unified until the custom splash exits.
         applySystemBars(true)
 
+        // Keep the native AdMob overlay locked to WebView scroll movement locally.
+        // Re-querying getBoundingClientRect() through JS on every scroll frame causes
+        // a one-frame lag, which makes the native banner visibly float/flicker.
+        webView.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
+            if (
+                normalAdLoaded &&
+                !calculatorAdActive &&
+                !commercialAdOverrideActive &&
+                !adSuppressedByModal &&
+                adContainer.visibility == View.VISIBLE
+            ) {
+                val deltaY = scrollY - oldScrollY
+                if (deltaY != 0) {
+                    adContainer.translationY -= deltaY.toFloat()
+                }
+            }
+        }
+
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         webView.settings.allowFileAccess = false
